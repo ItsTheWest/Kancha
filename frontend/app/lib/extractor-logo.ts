@@ -1,32 +1,23 @@
+import {
+  ajustarBrillo,
+  generarOpcionesPaleta,
+  rgbAHex,
+  type OpcionPaleta,
+} from '../../lib/tema';
+
 export interface ResultadoLogo {
   dataUrl: string;
   tieneFondoDetectado: boolean;
   colorFondoDetectado?: string;
+  coloresDetectados: string[];
   paletaSugerida: [string, string, string]; // [Primario, Secundario, Acento]
-}
-
-function rgbAHex(r: number, g: number, b: number): string {
-  const aHex = (c: number) => c.toString(16).padStart(2, '0');
-  return `#${aHex(r)}${aHex(g)}${aHex(b)}`;
+  opcionesPaleta: OpcionPaleta[];
 }
 
 function distanciaColor(r1: number, g1: number, b1: number, r2: number, g2: number, b2: number): number {
   return Math.sqrt(
     Math.pow(r1 - r2, 2) + Math.pow(g1 - g2, 2) + Math.pow(b1 - b2, 2)
   );
-}
-
-function ajustarBrillo(hex: string, porcentaje: number): string {
-  const num = parseInt(hex.replace('#', ''), 16);
-  let r = (num >> 16) + Math.round(255 * (porcentaje / 100));
-  let g = ((num >> 8) & 0x00ff) + Math.round(255 * (porcentaje / 100));
-  let b = (num & 0x0000ff) + Math.round(255 * (porcentaje / 100));
-
-  r = Math.min(255, Math.max(0, r));
-  g = Math.min(255, Math.max(0, g));
-  b = Math.min(255, Math.max(0, b));
-
-  return rgbAHex(r, g, b);
 }
 
 export async function analizarYProcesarLogo(
@@ -129,7 +120,7 @@ export async function analizarYProcesarLogo(
           if (distanciaColor(r, g, b, bgR, bgG, bgB) < 25) continue;
         }
 
-        // Descartar tonos extremos que no aportan identidad deportiva (blanco o negro puro como color primario)
+        // Descartar tonos extremos no identitarios (blanco o negro puro como color de marca)
         const brillo = (r + g + b) / 3;
         if (brillo < 15 || brillo > 245) continue;
 
@@ -150,12 +141,12 @@ export async function analizarYProcesarLogo(
       // Ordenar colores por frecuencia
       const ordenados = Array.from(mapaColores.values()).sort((a, b) => b.count - a.count);
 
-      // Elegir hasta 3 colores distintivos con distancia visual suficiente
+      // Elegir hasta 6 colores distintivos para el muestrario
       const seleccionados: { r: number; g: number; b: number }[] = [];
-      const distMinima = 50;
+      const distMinima = 40;
 
       for (const col of ordenados) {
-        if (seleccionados.length >= 3) break;
+        if (seleccionados.length >= 6) break;
         const esDistinto = seleccionados.every(
           (s) => distanciaColor(s.r, s.g, s.b, col.r, col.g, col.b) >= distMinima
         );
@@ -164,30 +155,34 @@ export async function analizarYProcesarLogo(
         }
       }
 
-      // Generar paleta completa de 3 colores
-      let hex1 = '#3ecf8e';
-      let hex2 = '#1f7a52';
-      let hex3 = '#6ef0b0';
+      const coloresHex = seleccionados.map((c) => rgbAHex(c.r, c.g, c.b));
 
-      if (seleccionados.length === 1) {
-        hex1 = rgbAHex(seleccionados[0].r, seleccionados[0].g, seleccionados[0].b);
-        hex2 = ajustarBrillo(hex1, -25);
-        hex3 = ajustarBrillo(hex1, 30);
-      } else if (seleccionados.length === 2) {
-        hex1 = rgbAHex(seleccionados[0].r, seleccionados[0].g, seleccionados[0].b);
-        hex2 = rgbAHex(seleccionados[1].r, seleccionados[1].g, seleccionados[1].b);
-        hex3 = ajustarBrillo(hex1, 35);
-      } else if (seleccionados.length >= 3) {
-        hex1 = rgbAHex(seleccionados[0].r, seleccionados[0].g, seleccionados[0].b);
-        hex2 = rgbAHex(seleccionados[1].r, seleccionados[1].g, seleccionados[1].b);
-        hex3 = rgbAHex(seleccionados[2].r, seleccionados[2].g, seleccionados[2].b);
+      // Si no se encontraron suficientes colores (logo monocromático o minimalista), complementar
+      if (coloresHex.length === 0) {
+        coloresHex.push('#3ecf8e');
       }
+      if (coloresHex.length === 1) {
+        coloresHex.push(ajustarBrillo(coloresHex[0], -25));
+        coloresHex.push(ajustarBrillo(coloresHex[0], 35));
+      } else if (coloresHex.length === 2) {
+        coloresHex.push(ajustarBrillo(coloresHex[0], 35));
+      }
+
+      // Generar 4 propuestas completas de paleta
+      const opcionesPaleta = generarOpcionesPaleta(coloresHex);
+      const paletaSugerida: [string, string, string] = [
+        coloresHex[0],
+        coloresHex[1] || ajustarBrillo(coloresHex[0], -25),
+        coloresHex[2] || ajustarBrillo(coloresHex[0], 35),
+      ];
 
       resolve({
         dataUrl: canvas.toDataURL('image/png'),
         tieneFondoDetectado: tieneFondoUniforme,
         colorFondoDetectado,
-        paletaSugerida: [hex1, hex2, hex3],
+        coloresDetectados: coloresHex,
+        paletaSugerida,
+        opcionesPaleta,
       });
     };
 

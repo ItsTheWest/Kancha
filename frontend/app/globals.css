@@ -8,6 +8,16 @@
   --color-club-primario: #3ecf8e;
   --color-club-secundario: #1f7a52;
   --color-club-acento: #6ef0b0;
+  --color-texto-boton-primario: #04130c;
+  --color-texto-boton-secundario: #e8edf3;
+  --header-bg: var(--superficie);
+  --header-texto: var(--texto);
+  --header-borde: var(--borde);
+  --menu-bg: var(--superficie);
+  --menu-texto: var(--texto-suave);
+  --menu-hover-bg: rgba(255, 255, 255, 0.08);
+  --menu-hover-texto: var(--texto);
+  --menu-activo: var(--color-club-primario);
   --ok: var(--color-club-primario, #3ecf8e);
   --error: #ff6b6b;
 }
@@ -25,6 +35,7 @@ body {
   display: grid;
   place-items: center;
   padding: 1.5rem;
+  transition: background-color 0.3s ease, color 0.3s ease;
 }
 
 main {
@@ -47,6 +58,7 @@ h1 {
   border: 1px solid var(--borde);
   border-radius: 0.75rem;
   padding: 1rem 1.25rem;
+  transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
 .tarjeta h2 {
@@ -95,10 +107,12 @@ body:has(.barra) {
   align-items: center;
   gap: 1rem;
   padding: 0.75rem 1.5rem;
-  background: var(--superficie);
-  border-bottom: 1px solid var(--borde);
+  background: var(--header-bg, var(--superficie));
+  border-bottom: 1px solid var(--header-borde, var(--borde));
+  color: var(--header-texto, var(--texto));
   font-size: 0.9rem;
   z-index: 50;
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
 }
 
 .suave {
@@ -204,15 +218,16 @@ select.con-error:focus-visible {
   display: inline-block;
   width: 100%;
   padding: 0.65rem 1rem;
-  border: 1px solid var(--ok);
+  border: 1px solid var(--color-club-primario, var(--ok));
   border-radius: 0.5rem;
-  background: var(--ok);
-  color: #04130c;
+  background: var(--color-club-primario, var(--ok));
+  color: var(--color-texto-boton-primario, #04130c);
   font: inherit;
   font-weight: 600;
   text-align: center;
   text-decoration: none;
   cursor: pointer;
+  transition: transform 0.1s ease, filter 0.15s ease;
 }
 
 .boton:disabled {
@@ -222,7 +237,7 @@ select.con-error:focus-visible {
 
 .boton-secundario {
   background: transparent;
-  color: var(--texto);
+  color: var(--color-texto-boton-secundario, var(--texto));
   border-color: var(--borde);
 }
 
@@ -273,11 +288,11 @@ a {
 }
 
 .boton:is(a) {
-  color: #04130c;
+  color: var(--color-texto-boton-primario, #04130c);
 }
 
 .boton-secundario:is(a) {
-  color: var(--texto);
+  color: var(--color-texto-boton-secundario, var(--texto));
 }
 
 /* Barra de Navegación Inferior Móvil (Bottom Navigation) */
@@ -287,8 +302,8 @@ a {
   left: 0;
   right: 0;
   height: 3.75rem;
-  background: var(--superficie);
-  border-top: 1px solid var(--borde);
+  background: var(--menu-bg, var(--superficie));
+  border-top: 1px solid var(--header-borde, var(--borde));
   display: flex;
   justify-content: space-around;
   align-items: center;
@@ -296,6 +311,7 @@ a {
   padding-bottom: env(safe-area-inset-bottom, 0);
   z-index: 100;
   box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.4);
+  transition: background-color 0.3s ease, border-color 0.3s ease;
 }
 
 .boton-nav {
@@ -306,7 +322,7 @@ a {
   justify-content: center;
   gap: 0.25rem;
   padding: 0.35rem 0.2rem;
-  color: var(--texto-suave);
+  color: var(--menu-texto, var(--texto-suave));
   text-decoration: none;
   background: transparent;
   border: none;
@@ -314,17 +330,19 @@ a {
   font-size: 0.72rem;
   font-weight: 500;
   cursor: pointer;
-  transition: color 0.15s ease;
+  transition: color 0.15s ease, background-color 0.15s ease;
   min-height: 48px;
+  border-radius: 0.5rem;
 }
 
 .boton-nav:hover,
 .boton-nav:focus-visible {
-  color: var(--texto);
+  color: var(--menu-hover-texto, var(--texto));
+  background-color: var(--menu-hover-bg, rgba(255, 255, 255, 0.08));
 }
 
 .boton-nav.activo {
-  color: var(--ok);
+  color: var(--menu-activo, var(--ok));
   font-weight: 600;
 }
 
@@ -339,5 +357,35 @@ body:has(.barra-inferior) {
   }
   body:has(.barra-inferior) {
     padding-bottom: 1.5rem;
+  }
+}
+
+/* Animaciones para la identidad visual y cambio de tema */
+@keyframes pulsoEscudo {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+@keyframes ondaColor {
+  0% {
+    transform: scale(0.6);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@keyframes fadeInTema {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
   }
 }

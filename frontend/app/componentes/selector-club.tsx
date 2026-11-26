@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { ClubItem } from '../../lib/api';
 import { cambiarClubActivo } from '../acciones/clubes';
+import { AnimacionTema } from './animacion-tema';
 
 interface SelectorClubProps {
   clubes: ClubItem[];
@@ -15,13 +16,26 @@ export function SelectorClub({ clubes, clubActivoId }: SelectorClubProps) {
   const router = useRouter();
   const [desplegado, setDesplegado] = useState(false);
   const [modalProAbierto, setModalProAbierto] = useState(false);
+  const [clubCambiando, setClubCambiando] = useState<ClubItem | null>(null);
 
   const clubActual = clubes.find((c) => c.id === clubActivoId) || clubes[0] || null;
   const tieneClubPropio = clubes.some((c) => c.esPropietario);
 
-  const alSeleccionarClub = async (id: string) => {
+  const alSeleccionarClub = (id: string) => {
     setDesplegado(false);
+    if (id === clubActual?.id) return;
+
+    const proximoClub = clubes.find((c) => c.id === id);
+    if (proximoClub) {
+      setClubCambiando(proximoClub);
+    }
+  };
+
+  const finalizarCambioClub = async () => {
+    if (!clubCambiando) return;
+    const id = clubCambiando.id;
     await cambiarClubActivo(id);
+    setClubCambiando(null);
     router.refresh();
   };
 
@@ -54,6 +68,16 @@ export function SelectorClub({ clubes, clubActivoId }: SelectorClubProps) {
 
   return (
     <div style={{ position: 'relative' }}>
+      {/* Animación de carga cinemática al alternar club activo */}
+      <AnimacionTema
+        activo={clubCambiando !== null}
+        nombreClub={clubCambiando?.nombre || ''}
+        logoUrl={clubCambiando?.logoUrl || undefined}
+        colorPrimario={clubCambiando?.colorPrimario || '#3ecf8e'}
+        colorAcento={clubCambiando?.colorAcento || '#6ef0b0'}
+        alTerminar={finalizarCambioClub}
+      />
+
       {/* Botón Selector */}
       <button
         type="button"
@@ -219,8 +243,7 @@ export function SelectorClub({ clubes, clubActivoId }: SelectorClubProps) {
               Límite de Clubes del Plan
             </h2>
             <p style={{ fontSize: '0.88rem', color: 'var(--texto-suave)', lineHeight: 1.5, margin: '0 0 1.25rem' }}>
-              Tu cuenta ya posee el club <strong>{clubActual?.nombre}</strong>. En el plan gratuito se incluye la administración de <strong>1 club propio</strong>.
-            </p>
+              Tu cuenta ya posee el club <strong>{clubActual?.nombre}</strong>. En el plan gratuito se incluye la administración de <strong>1 club propio</strong>.\n            </p>
             <div
               style={{
                 background: 'rgba(62, 207, 142, 0.08)',

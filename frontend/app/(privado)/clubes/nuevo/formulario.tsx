@@ -4,6 +4,7 @@ import { useActionState, useState } from 'react';
 import { crearClubAction } from '../../../acciones/clubes';
 import { ModalPaletaClub } from '../../../componentes/modal-paleta-club';
 import { analizarYProcesarLogo } from '../../../lib/extractor-logo';
+import { calcularContrasteTexto, type OpcionPaleta } from '../../../../lib/tema';
 
 export function FormularioCrearClub() {
   const [estado, accion, pendiente] = useActionState(crearClubAction, undefined);
@@ -18,6 +19,8 @@ export function FormularioCrearClub() {
   const [removerFondo, setRemoverFondo] = useState(false);
   const [tieneFondo, setTieneFondo] = useState(false);
   const [colores, setColores] = useState<[string, string, string]>(['#3ecf8e', '#1f7a52', '#6ef0b0']);
+  const [coloresDetectados, setColoresDetectados] = useState<string[]>([]);
+  const [opcionesPaleta, setOpcionesPaleta] = useState<OpcionPaleta[]>([]);
   const [modalAbierto, setModalAbierto] = useState(false);
 
   const alSeleccionarArchivo = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -30,7 +33,9 @@ export function FormularioCrearClub() {
       setLogoPreview(res.dataUrl);
       setTieneFondo(res.tieneFondoDetectado);
       setColores(res.paletaSugerida);
-      // Abrir modal de vista previa para que el usuario admire y confirme su paleta
+      setColoresDetectados(res.coloresDetectados);
+      setOpcionesPaleta(res.opcionesPaleta);
+      // Abrir modal de personalización y vista previa en tiempo real
       setModalAbierto(true);
     } catch (err) {
       console.error('Error procesando logo:', err);
@@ -43,6 +48,8 @@ export function FormularioCrearClub() {
       const res = await analizarYProcesarLogo(archivoOriginal, activo);
       setLogoPreview(res.dataUrl);
       setColores(res.paletaSugerida);
+      setColoresDetectados(res.coloresDetectados);
+      setOpcionesPaleta(res.opcionesPaleta);
     }
   };
 
@@ -53,6 +60,8 @@ export function FormularioCrearClub() {
       return copia;
     });
   };
+
+  const textoBotonPrimario = calcularContrasteTexto(colores[0]);
 
   return (
     <form action={accion} className="formulario" noValidate>
@@ -144,7 +153,7 @@ export function FormularioCrearClub() {
                   onClick={() => setModalAbierto(true)}
                   className="boton boton-secundario boton-chico"
                 >
-                  Personalizar colores y vista previa
+                  Personalizar colores y vista previa en vivo
                 </button>
                 <label className="boton boton-secundario boton-chico" style={{ cursor: 'pointer' }}>
                   Cambiar imagen
@@ -161,10 +170,10 @@ export function FormularioCrearClub() {
             <label style={{ cursor: 'pointer', display: 'block' }}>
               <div style={{ fontSize: '1.75rem', marginBottom: '0.25rem' }}>🛡️</div>
               <span style={{ fontSize: '0.85rem', color: 'var(--ok)', fontWeight: 500 }}>
-                Sube tu logo para extraer su paleta de colores
+                Sube tu logo para escanear y generar paletas de colores
               </span>
               <p style={{ fontSize: '0.75rem', color: 'var(--texto-suave)', margin: '0.25rem 0 0' }}>
-                PNG, JPG, SVG o WebP. Se detectará y sugerirá la paleta de 3 colores automáticamente.
+                PNG, JPG, SVG o WebP. Detecta paletas automáticas y previsualiza la plataforma completa en tiempo real.
               </p>
               <input
                 type="file"
@@ -179,7 +188,7 @@ export function FormularioCrearClub() {
 
       {/* Muestra rápida de los 3 colores seleccionados */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.5rem 0.75rem', borderRadius: '0.5rem', background: 'var(--superficie)', border: '1px solid var(--borde)' }}>
-        <span style={{ fontSize: '0.82rem', color: 'var(--texto-suave)' }}>Colores del Club:</span>
+        <span style={{ fontSize: '0.82rem', color: 'var(--texto-suave)' }}>Identidad de Color:</span>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
           <span style={{ width: '18px', height: '18px', borderRadius: '50%', backgroundColor: colores[0] }} title={`Primario: ${colores[0]}`} />
           <span style={{ width: '18px', height: '18px', borderRadius: '50%', backgroundColor: colores[1] }} title={`Secundario: ${colores[1]}`} />
@@ -189,7 +198,7 @@ export function FormularioCrearClub() {
             onClick={() => setModalAbierto(true)}
             style={{ background: 'transparent', border: 'none', color: 'var(--ok)', fontSize: '0.78rem', cursor: 'pointer', textDecoration: 'underline' }}
           >
-            Editar
+            Personalizar
           </button>
         </div>
       </div>
@@ -200,11 +209,19 @@ export function FormularioCrearClub() {
         </div>
       )}
 
-      <button className="boton" type="submit" disabled={pendiente} style={{ backgroundColor: colores[0] }}>
+      <button
+        className="boton"
+        type="submit"
+        disabled={pendiente}
+        style={{
+          backgroundColor: colores[0],
+          color: textoBotonPrimario,
+        }}
+      >
         {pendiente ? 'Creando club…' : 'Crear mi club'}
       </button>
 
-      {/* Modal interactivo de paleta */}
+      {/* Modal interactivo de paleta con layout en tiempo real y animación */}
       <ModalPaletaClub
         abierto={modalAbierto}
         alCerrar={() => setModalAbierto(false)}
@@ -215,6 +232,8 @@ export function FormularioCrearClub() {
         tieneFondoDetectado={tieneFondo}
         removerFondoActivo={removerFondo}
         alAlternarRemoverFondo={alAlternarFondo}
+        coloresDetectados={coloresDetectados}
+        opcionesPaleta={opcionesPaleta}
         alConfirmar={() => setModalAbierto(false)}
       />
     </form>
