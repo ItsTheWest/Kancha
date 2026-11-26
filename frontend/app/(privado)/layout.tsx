@@ -35,6 +35,7 @@ export default async function LayoutPrivado({ children }: { children: ReactNode 
       {/* Inyección directa en el DOM para que html y body adopten el fondo y colores sin cajas residuales */}
       {estiloTema && (
         <style
+          id="kancha-tema-servidor"
           dangerouslySetInnerHTML={{
             __html: `
               :root, html, body {
@@ -43,6 +44,11 @@ export default async function LayoutPrivado({ children }: { children: ReactNode 
                   .join('\n')}
                 background-color: var(--fondo) !important;
                 color: var(--texto) !important;
+              }
+              .barra {
+                background: var(--header-bg, var(--superficie)) !important;
+                border-bottom: 1px solid var(--header-borde, var(--borde)) !important;
+                color: var(--header-texto, var(--texto)) !important;
               }
             `,
           }}

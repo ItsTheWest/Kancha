@@ -11,6 +11,7 @@ export interface OpcionPaleta {
 }
 
 export interface VariablesTema {
+  [key: string]: string;
   '--color-club-primario': string;
   '--color-club-secundario': string;
   '--color-club-acento': string;
@@ -229,4 +230,34 @@ export function calcularVariablesTema(
     '--menu-activo': colorAcento,
     '--ok': colorPrimario,
   };
+}
+
+/**
+ * Aplica de forma inmediata y en tiempo real las variables de tema al DOM global (head style, html, body y barra).
+ */
+export function aplicarTemaAlDocumento(vars: VariablesTema | Record<string, string>) {
+  if (typeof document === 'undefined') return;
+  let styleEl = document.getElementById('kancha-tema-dinamico') as HTMLStyleElement | null;
+  if (!styleEl) {
+    styleEl = document.createElement('style');
+    styleEl.id = 'kancha-tema-dinamico';
+    document.head.appendChild(styleEl);
+  }
+  const cssReglas = Object.entries(vars)
+    .map(([k, v]) => `${k}: ${v} !important;`)
+    .join('\n');
+  styleEl.textContent = `
+    :root, html, body {
+      ${cssReglas}
+      background-color: var(--fondo) !important;
+      color: var(--texto) !important;
+    }
+    .barra {
+      background: var(--header-bg, var(--superficie)) !important;
+      border-bottom: 1px solid var(--header-borde, var(--borde)) !important;
+      color: var(--header-texto, var(--texto)) !important;
+    }
+  `;
+  if (vars['--fondo']) document.body.style.backgroundColor = vars['--fondo'];
+  if (vars['--texto']) document.body.style.color = vars['--texto'];
 }

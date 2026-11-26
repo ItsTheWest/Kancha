@@ -1,8 +1,13 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import type { ClubItem } from '../../../../lib/api';
-import { calcularContrasteTexto, type OpcionPaleta } from '../../../../lib/tema';
+import {
+  aplicarTemaAlDocumento,
+  calcularContrasteTexto,
+  calcularVariablesTema,
+  type OpcionPaleta,
+} from '../../../../lib/tema';
 import { actualizarClubAction } from '../../../acciones/clubes';
 import { ModalPaletaClub } from '../../../componentes/modal-paleta-club';
 import { analizarYProcesarLogo } from '../../../lib/extractor-logo';
@@ -12,6 +17,7 @@ interface FormularioEditarClubProps {
 }
 
 export function FormularioEditarClub({ club }: FormularioEditarClubProps) {
+  const formRef = useRef<HTMLFormElement>(null);
   const [estado, accion, pendiente] = useActionState(actualizarClubAction, undefined);
 
   const [nombre, setNombre] = useState(club.nombre);
@@ -32,6 +38,12 @@ export function FormularioEditarClub({ club }: FormularioEditarClubProps) {
   const [coloresDetectados, setColoresDetectados] = useState<string[]>([]);
   const [opcionesPaleta, setOpcionesPaleta] = useState<OpcionPaleta[]>([]);
   const [modalAbierto, setModalAbierto] = useState(false);
+
+  // APLICACIÓN EN TIEMPO REAL: Cada cambio de color en el formulario actualiza inmediatamente el fondo, navbar y botones
+  useEffect(() => {
+    const vars = calcularVariablesTema(colores[0], colores[1], colores[2], colorFondo);
+    aplicarTemaAlDocumento(vars);
+  }, [colores, colorFondo]);
 
   const alSeleccionarArchivo = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -70,10 +82,40 @@ export function FormularioEditarClub({ club }: FormularioEditarClubProps) {
     });
   };
 
+  const alConfirmarModal = (
+    nuevosColores: [string, string, string],
+    nuevoFondo: string,
+    guardarInmediatamente?: boolean
+  ) => {
+    setColores(nuevosColores);
+    setColorFondo(nuevoFondo);
+    setModalAbierto(false);
+
+    // Aplicar inmediatamente al DOM global
+    const vars = calcularVariablesTema(nuevosColores[0], nuevosColores[1], nuevosColores[2], nuevoFondo);
+    aplicarTemaAlDocumento(vars);
+
+    // Si el usuario presionó "Guardar y Aplicar a Toda la Plataforma", persistir inmediatamente en base de datos
+    if (guardarInmediatamente && formRef.current) {
+      const form = formRef.current;
+      const elPrimario = form.elements.namedItem('colorPrimario') as HTMLInputElement | null;
+      const elSecundario = form.elements.namedItem('colorSecundario') as HTMLInputElement | null;
+      const elAcento = form.elements.namedItem('colorAcento') as HTMLInputElement | null;
+      const elFondo = form.elements.namedItem('colorFondo') as HTMLInputElement | null;
+
+      if (elPrimario) elPrimario.value = nuevosColores[0];
+      if (elSecundario) elSecundario.value = nuevosColores[1];
+      if (elAcento) elAcento.value = nuevosColores[2];
+      if (elFondo) elFondo.value = nuevoFondo;
+
+      form.requestSubmit();
+    }
+  };
+
   const textoBotonPrimario = calcularContrasteTexto(colores[0]);
 
   return (
-    <form action={accion} className="formulario" noValidate>
+    <form ref={formRef} action={accion} className="formulario" noValidate>
       {/* Campos ocultos de clubId, colores, fondo y logo */}
       <input type="hidden" name="clubId" value={club.id} />
       <input type="hidden" name="colorPrimario" value={colores[0]} />
@@ -248,11 +290,7 @@ export function FormularioEditarClub({ club }: FormularioEditarClubProps) {
         alAlternarRemoverFondo={alAlternarFondo}
         coloresDetectados={coloresDetectados}
         opcionesPaleta={opcionesPaleta}
-        alConfirmar={(nuevosColores, nuevoFondo) => {
-          if (nuevosColores) setColores(nuevosColores);
-          if (nuevoFondo) setColorFondo(nuevoFondo);
-          setModalAbierto(false);
-        }}
+        alConfirmar={alConfirmarModal}
       />
     </form>
   );

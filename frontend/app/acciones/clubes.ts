@@ -205,6 +205,11 @@ export async function actualizarClubAction(
     };
   }
 
+  // Activar y sincronizar la cookie con el club recién actualizado para que el layout SSR refleje los nuevos colores
+  const jar = await cookies();
+  jar.set(COOKIE_CLUB_ACTIVO, clubId, opcionesCookieCliente(TTL_CLUB_ACTIVO_SEG));
+
   revalidatePath('/', 'layout');
+  revalidatePath('/clubes/editar');
   redirect('/');
 }

@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  aplicarTemaAlDocumento,
   calcularContrasteTexto,
   calcularRatioContraste,
   calcularVariablesTema,
@@ -23,7 +24,7 @@ interface ModalPaletaClubProps {
   alAlternarRemoverFondo?: (activo: boolean) => void;
   coloresDetectados?: string[];
   opcionesPaleta?: OpcionPaleta[];
-  alConfirmar: (colores?: [string, string, string], colorFondo?: string) => void;
+  alConfirmar: (colores: [string, string, string], colorFondo: string, guardarInmediatamente?: boolean) => void;
 }
 
 export function ModalPaletaClub({
@@ -48,12 +49,41 @@ export function ModalPaletaClub({
   const [animandoAplicacion, setAnimandoAplicacion] = useState(false);
   const [colorSeleccionadoMuestrario, setColorSeleccionadoMuestrario] = useState<string | null>(null);
 
-  if (!abierto && !animandoAplicacion) return null;
+  // Guardar el tema original al abrir para restaurarlo si el usuario cancela
+  const temaOriginalRef = useRef<Record<string, string> | null>(null);
+
+  useEffect(() => {
+    if (abierto && !temaOriginalRef.current) {
+      temaOriginalRef.current = calcularVariablesTema(colores[0], colores[1], colores[2], colorFondo);
+    }
+  }, [abierto, colores, colorFondo]);
+
+  // Sincronizar colorFondoLocal si cambia la prop
+  useEffect(() => {
+    setColorFondoLocal(colorFondo);
+  }, [colorFondo]);
 
   // Calculamos variables en tiempo real con fondo y header personalizados
   const varsTema = calcularVariablesTema(colorPrimario, colorSecundario, colorAcento, colorFondoLocal);
   const ratioPrimario = calcularRatioContraste(colorPrimario, varsTema['--color-texto-boton-primario']).toFixed(1);
   const ratioHeader = calcularRatioContraste(varsTema['--header-bg'], varsTema['--header-texto']).toFixed(1);
+
+  // ACTUALIZACIÓN VISUAL EN TIEMPO REAL: Cada cambio que el usuario haga en el modal se refleja instantáneamente en toda la página
+  useEffect(() => {
+    if (abierto) {
+      aplicarTemaAlDocumento(varsTema);
+    }
+  }, [abierto, varsTema]);
+
+  if (!abierto && !animandoAplicacion) return null;
+
+  const alCancelar = () => {
+    if (temaOriginalRef.current) {
+      aplicarTemaAlDocumento(temaOriginalRef.current);
+    }
+    temaOriginalRef.current = null;
+    alCerrar();
+  };
 
   const alActualizarFondo = (hex: string) => {
     setColorFondoLocal(hex);
@@ -78,22 +108,15 @@ export function ModalPaletaClub({
   };
 
   const ejecutarAplicacion = () => {
-    // Aplicar inmediatamente al DOM global (HTML y BODY) para actualización visual instantánea
-    if (typeof document !== 'undefined') {
-      const root = document.documentElement;
-      Object.entries(varsTema).forEach(([prop, val]) => {
-        root.style.setProperty(prop, val);
-      });
-      document.body.style.backgroundColor = varsTema['--fondo'];
-      document.body.style.color = varsTema['--texto'];
-    }
-
+    // Aplicar inmediatamente al DOM global (HTML, BODY y BARRA)
+    aplicarTemaAlDocumento(varsTema);
+    temaOriginalRef.current = null;
     setAnimandoAplicacion(true);
   };
 
   const finalizarAplicacion = () => {
     setAnimandoAplicacion(false);
-    alConfirmar(colores, colorFondoLocal);
+    alConfirmar(colores, colorFondoLocal, true);
   };
 
   return (
@@ -150,7 +173,7 @@ export function ModalPaletaClub({
               </div>
               <button
                 type="button"
-                onClick={alCerrar}
+                onClick={alCancelar}
                 style={{
                   background: 'transparent',
                   border: 'none',
@@ -547,20 +570,12 @@ export function ModalPaletaClub({
                 >
                   {[
                     { id: 'inicio', label: 'Inicio', activo: true },
-                    { id: 'equipos', label: 'Equipos', activo: false },
-                    { id: 'canchas', label: 'Canchas', activo: false },
-                    { id: 'pagos', label: 'Finanzas', activo: false },
+                    { id: 'atletas', label: 'Atletas', activo: false },
+                    { id: 'partidos', label: 'Partidos', activo: false },
+                    { id: 'finanzas', label: 'Finanzas', activo: false },
                   ].map((item) => {
-                    const esActivo = item.activo;
-                    const enHover = itemHover === item.id;
-
-                    const colorTextoItem = esActivo
-                      ? varsTema['--menu-activo']
-                      : enHover
-                      ? varsTema['--menu-hover-texto']
-                      : varsTema['--menu-texto'];
-
-                    const fondoItem = enHover ? varsTema['--menu-hover-bg'] : 'transparent';
+                    const isHovered = itemHover === item.id;
+                    const isActive = item.activo;
 
                     return (
                       <div
@@ -568,20 +583,28 @@ export function ModalPaletaClub({
                         onMouseEnter={() => setItemHover(item.id)}
                         onMouseLeave={() => setItemHover(null)}
                         style={{
-                          padding: '0.35rem 0.7rem',
+                          padding: '0.35rem 0.65rem',
                           borderRadius: '0.35rem',
                           fontSize: '0.75rem',
-                          fontWeight: esActivo ? 600 : 500,
-                          color: colorTextoItem,
-                          backgroundColor: fondoItem,
+                          fontWeight: isActive ? 600 : 400,
                           cursor: 'pointer',
-                          transition: 'all 0.15s ease',
                           display: 'flex',
                           alignItems: 'center',
-                          gap: '0.3rem',
+                          gap: '0.35rem',
+                          transition: 'all 0.15s ease',
+                          backgroundColor: isActive
+                            ? varsTema['--menu-hover-bg']
+                            : isHovered
+                              ? varsTema['--menu-hover-bg']
+                              : 'transparent',
+                          color: isActive
+                            ? varsTema['--header-texto']
+                            : isHovered
+                              ? varsTema['--menu-hover-texto']
+                              : varsTema['--menu-texto'],
                         }}
                       >
-                        {esActivo && (
+                        {isActive && (
                           <span
                             style={{
                               width: '6px',
@@ -603,15 +626,17 @@ export function ModalPaletaClub({
                     Panel de Administración del Club
                   </h3>
 
-                  {/* Tarjeta simulada */}
+                  {/* Tarjeta simulada sin shorthand conflictivo */}
                   <div
                     style={{
                       background: varsTema['--superficie'],
-                      border: `1px solid ${varsTema['--borde']}`,
+                      borderTop: `1px solid ${varsTema['--borde']}`,
+                      borderRight: `1px solid ${varsTema['--borde']}`,
+                      borderBottom: `1px solid ${varsTema['--borde']}`,
+                      borderLeft: `4px solid ${colorPrimario}`,
                       borderRadius: '0.65rem',
                       padding: '0.85rem',
                       marginBottom: '0.85rem',
-                      borderLeft: `4px solid ${colorPrimario}`,
                       boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
                     }}
                   >
@@ -759,7 +784,7 @@ export function ModalPaletaClub({
 
             {/* Botones de acción del modal */}
             <div style={{ display: 'flex', gap: '0.75rem' }}>
-              <button type="button" onClick={alCerrar} className="boton boton-secundario">
+              <button type="button" onClick={alCancelar} className="boton boton-secundario">
                 Cerrar
               </button>
               <button
@@ -776,7 +801,7 @@ export function ModalPaletaClub({
                 }}
               >
                 <span>✨</span>
-                <span>Aplicar a la Plataforma Completa</span>
+                <span>Guardar y Aplicar a Toda la Plataforma</span>
               </button>
             </div>
           </div>
