@@ -4,19 +4,27 @@ import { cookies, headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { ipDe, llamarApi } from '../../lib/api';
-import type { ClubItem, RespuestaApi } from '../../lib/api';
+import type { ClubItem } from '../../lib/api';
 import {
   COOKIE_ACCESO,
   COOKIE_CLUB_ACTIVO,
   TTL_CLUB_ACTIVO_SEG,
   opcionesCookieCliente,
-  rutaSegura,
 } from '../../lib/cookies';
 
 export type EstadoCrearClub =
   | {
       error?: string;
       limiteAlcanzado?: boolean;
+      errores?: Record<string, string>;
+      campos?: Record<string, string>;
+      exito?: boolean;
+    }
+  | undefined;
+
+export type EstadoActualizarClub =
+  | {
+      error?: string;
       errores?: Record<string, string>;
       campos?: Record<string, string>;
       exito?: boolean;
@@ -123,6 +131,73 @@ export async function crearClubAction(
   // Activar automáticamente el club recién creado
   const jar = await cookies();
   jar.set(COOKIE_CLUB_ACTIVO, respuesta.datos.id, opcionesCookieCliente(TTL_CLUB_ACTIVO_SEG));
+
+  revalidatePath('/', 'layout');
+  redirect('/');
+}
+
+export async function actualizarClubAction(
+  _anterior: EstadoActualizarClub,
+  datos: FormData
+): Promise<EstadoActualizarClub> {
+  const token = (await cookies()).get(COOKIE_ACCESO)?.value;
+  if (!token) redirect('/login');
+
+  const clubId = texto(datos, 'clubId');
+  if (!clubId) {
+    return { error: 'Identificador del club no proporcionado.' };
+  }
+
+  const nombre = texto(datos, 'nombre');
+  const deporte = texto(datos, 'deporte') || 'futbol';
+  const ciudad = texto(datos, 'ciudad') || undefined;
+  const logoUrl = texto(datos, 'logoUrl') || undefined;
+  const colorPrimario = texto(datos, 'colorPrimario') || '#3ecf8e';
+  const colorSecundario = texto(datos, 'colorSecundario') || '#1f7a52';
+  const colorAcento = texto(datos, 'colorAcento') || '#6ef0b0';
+
+  const campos = {
+    clubId,
+    nombre,
+    deporte,
+    ciudad: ciudad ?? '',
+    colorPrimario,
+    colorSecundario,
+    colorAcento,
+  };
+
+  const errores: Record<string, string> = {};
+  if (!nombre) {
+    errores.nombre = 'Ingresa el nombre del club.';
+  } else if (nombre.length < 2) {
+    errores.nombre = 'El nombre debe tener al menos 2 caracteres.';
+  }
+
+  if (Object.keys(errores).length > 0) {
+    return { errores, campos };
+  }
+
+  const respuesta = await llamarApi<ClubItem>(`/clubes/${clubId}`, {
+    metodo: 'PATCH',
+    token,
+    cuerpo: {
+      nombre,
+      deporte,
+      ciudad,
+      logoUrl,
+      colorPrimario,
+      colorSecundario,
+      colorAcento,
+    },
+    ...(await metaCliente()),
+  });
+
+  if (!respuesta.ok || !respuesta.datos) {
+    return {
+      error: 'No pudimos actualizar los datos del club. Verifica los datos e inténtalo nuevamente.',
+      campos,
+    };
+  }
 
   revalidatePath('/', 'layout');
   redirect('/');

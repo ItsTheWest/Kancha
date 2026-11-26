@@ -188,6 +188,29 @@ export function SelectorClub({ clubes, clubActivoId }: SelectorClubProps) {
 
           <div style={{ height: '1px', background: 'var(--borde)', margin: '0.35rem 0' }} />
 
+          {clubActual?.esPropietario && (
+            <Link
+              href="/clubes/editar"
+              onClick={() => setDesplegado(false)}
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.5rem',
+                padding: '0.5rem 0.6rem',
+                borderRadius: '0.35rem',
+                background: 'transparent',
+                color: 'var(--texto)',
+                textDecoration: 'none',
+                fontWeight: 500,
+                cursor: 'pointer',
+                fontSize: '0.82rem',
+              }}
+            >
+              <span>✏️</span> Modificar club activo
+            </Link>
+          )}
+
           <button
             type="button"
             onClick={alIntentarCrear}
@@ -243,7 +266,8 @@ export function SelectorClub({ clubes, clubActivoId }: SelectorClubProps) {
               Límite de Clubes del Plan
             </h2>
             <p style={{ fontSize: '0.88rem', color: 'var(--texto-suave)', lineHeight: 1.5, margin: '0 0 1.25rem' }}>
-              Tu cuenta ya posee el club <strong>{clubActual?.nombre}</strong>. En el plan gratuito se incluye la administración de <strong>1 club propio</strong>.\n            </p>
+              Tu cuenta ya posee el club <strong>{clubActual?.nombre}</strong>. En el plan gratuito se incluye la administración de <strong>1 club propio</strong>.
+            </p>
             <div
               style={{
                 background: 'rgba(62, 207, 142, 0.08)',

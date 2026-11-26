@@ -119,6 +119,24 @@ export default async function Inicio() {
               />
             </div>
           </div>
+
+          {clubActivo.esPropietario && (
+            <div style={{ marginTop: '0.85rem', paddingTop: '0.75rem', borderTop: '1px solid var(--borde)', display: 'flex', justifyContent: 'flex-end' }}>
+              <Link
+                href="/clubes/editar"
+                className="boton boton-secundario boton-chico"
+                style={{
+                  textDecoration: 'none',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.4rem',
+                  fontSize: '0.82rem',
+                }}
+              >
+                ✏️ Modificar club y colores
+              </Link>
+            </div>
+          )}
         </section>
       ) : (
         <section
