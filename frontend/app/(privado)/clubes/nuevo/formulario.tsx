@@ -13,12 +13,13 @@ export function FormularioCrearClub() {
   const [deporte, setDeporte] = useState('futbol');
   const [ciudad, setCiudad] = useState('');
 
-  // Estados de logo y paleta
+  // Estados de logo, paleta y fondo
   const [archivoOriginal, setArchivoOriginal] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string>('');
   const [removerFondo, setRemoverFondo] = useState(false);
   const [tieneFondo, setTieneFondo] = useState(false);
   const [colores, setColores] = useState<[string, string, string]>(['#3ecf8e', '#1f7a52', '#6ef0b0']);
+  const [colorFondo, setColorFondo] = useState<string>('#0b0f14');
   const [coloresDetectados, setColoresDetectados] = useState<string[]>([]);
   const [opcionesPaleta, setOpcionesPaleta] = useState<OpcionPaleta[]>([]);
   const [modalAbierto, setModalAbierto] = useState(false);
@@ -65,10 +66,11 @@ export function FormularioCrearClub() {
 
   return (
     <form action={accion} className="formulario" noValidate>
-      {/* Campos ocultos de colores y logo */}
+      {/* Campos ocultos de colores, fondo y logo */}
       <input type="hidden" name="colorPrimario" value={colores[0]} />
       <input type="hidden" name="colorSecundario" value={colores[1]} />
       <input type="hidden" name="colorAcento" value={colores[2]} />
+      <input type="hidden" name="colorFondo" value={colorFondo} />
       <input type="hidden" name="logoUrl" value={logoPreview} />
 
       <label>
@@ -144,7 +146,7 @@ export function FormularioCrearClub() {
                   maxWidth: '80px',
                   objectFit: 'contain',
                   borderRadius: '0.5rem',
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+                  boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
                 }}
               />
               <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
@@ -153,7 +155,7 @@ export function FormularioCrearClub() {
                   onClick={() => setModalAbierto(true)}
                   className="boton boton-secundario boton-chico"
                 >
-                  Personalizar colores y vista previa en vivo
+                  Personalizar colores, header y fondo en vivo
                 </button>
                 <label className="boton boton-secundario boton-chico" style={{ cursor: 'pointer' }}>
                   Cambiar imagen
@@ -173,7 +175,7 @@ export function FormularioCrearClub() {
                 Sube tu logo para escanear y generar paletas de colores
               </span>
               <p style={{ fontSize: '0.75rem', color: 'var(--texto-suave)', margin: '0.25rem 0 0' }}>
-                PNG, JPG, SVG o WebP. Detecta paletas automáticas y previsualiza la plataforma completa en tiempo real.
+                PNG, JPG, SVG o WebP. Elige entre fondos blancos u oscuros y previsualiza en tiempo real.
               </p>
               <input
                 type="file"
@@ -186,13 +188,14 @@ export function FormularioCrearClub() {
         </div>
       </div>
 
-      {/* Muestra rápida de los 3 colores seleccionados */}
+      {/* Muestra rápida de la paleta y fondo seleccionado */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.5rem 0.75rem', borderRadius: '0.5rem', background: 'var(--superficie)', border: '1px solid var(--borde)' }}>
-        <span style={{ fontSize: '0.82rem', color: 'var(--texto-suave)' }}>Identidad de Color:</span>
+        <span style={{ fontSize: '0.82rem', color: 'var(--texto-suave)' }}>Identidad Visual:</span>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-          <span style={{ width: '18px', height: '18px', borderRadius: '50%', backgroundColor: colores[0] }} title={`Primario: ${colores[0]}`} />
-          <span style={{ width: '18px', height: '18px', borderRadius: '50%', backgroundColor: colores[1] }} title={`Secundario: ${colores[1]}`} />
-          <span style={{ width: '18px', height: '18px', borderRadius: '50%', backgroundColor: colores[2] }} title={`Acento: ${colores[2]}`} />
+          <span style={{ width: '18px', height: '18px', borderRadius: '50%', backgroundColor: colores[0], border: '1px solid var(--borde)' }} title={`Primario: ${colores[0]}`} />
+          <span style={{ width: '18px', height: '18px', borderRadius: '50%', backgroundColor: colores[1], border: '1px solid var(--borde)' }} title={`Header: ${colores[1]}`} />
+          <span style={{ width: '18px', height: '18px', borderRadius: '50%', backgroundColor: colores[2], border: '1px solid var(--borde)' }} title={`Acento: ${colores[2]}`} />
+          <span style={{ width: '18px', height: '18px', borderRadius: '50%', backgroundColor: colorFondo, border: '2px solid var(--texto-suave)' }} title={`Fondo: ${colorFondo}`} />
           <button
             type="button"
             onClick={() => setModalAbierto(true)}
@@ -229,12 +232,18 @@ export function FormularioCrearClub() {
         logoDataUrl={logoPreview}
         colores={colores}
         alCambiarColor={alCambiarColor}
+        colorFondo={colorFondo}
+        alCambiarColorFondo={(nuevoFondo) => setColorFondo(nuevoFondo)}
         tieneFondoDetectado={tieneFondo}
         removerFondoActivo={removerFondo}
         alAlternarRemoverFondo={alAlternarFondo}
         coloresDetectados={coloresDetectados}
         opcionesPaleta={opcionesPaleta}
-        alConfirmar={() => setModalAbierto(false)}
+        alConfirmar={(nuevosColores, nuevoFondo) => {
+          if (nuevosColores) setColores(nuevosColores);
+          if (nuevoFondo) setColorFondo(nuevoFondo);
+          setModalAbierto(false);
+        }}
       />
     </form>
   );

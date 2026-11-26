@@ -1,75 +1,80 @@
-/**
- * Prueba de integración: Modificación de Club y Colores Institucionales
- */
-const BASE_URL = process.env.TEST_API_URL ?? 'http://localhost:53001';
+// Test E2E de creación y edición completa de club con personalización de colores y fondo blanco
 
-function afirmar(condicion, mensaje) {
+const BASE_URL = process.env.API_URL || 'http://localhost:53001';
+
+function afirmar(condicion, mensaje, detalle = '') {
   if (!condicion) {
-    console.error(`  ✗ FALLO: ${mensaje}`);
-    process.exitCode = 1;
-    throw new Error(mensaje);
+    console.error(`❌ FALLÓ: ${mensaje}`, detalle);
+    process.exit(1);
   }
-  console.log(`  ✓ ${mensaje}`);
+  console.log(`✅ OK: ${mensaje}`);
 }
 
 async function ejecutar() {
-  console.log(`[kancha-test] Probando modificación de club y colores en ${BASE_URL}...\n`);
+  console.log('--- Iniciando verificación de Modificación de Club y Color de Fondo ---');
 
-  // 1. Crear usuario de prueba
-  const timestamp = Date.now();
-  const correo = `owner_${timestamp}@kanchatest.com`;
-  const cedula = `V${Math.floor(10000000 + Math.random() * 80000000)}`;
+  const random = Math.floor(1000000 + Math.random() * 9000000);
+  const email = `propietario_${random}@kancha.test`;
+  const contrasena = 'Password123!';
+  const cedula = `V${random}`;
 
+  // 1. Registro de usuario con rol propietario
+  console.log('\n1. Registro de usuario propietario');
   const resReg = await fetch(`${BASE_URL}/auth/registro`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      nombres: 'Owner',
-      apellidos: 'Prueba',
-      correo,
+      correo: email,
+      contrasena,
       cedula,
+      nombres: 'Carlos',
+      apellidos: 'Pérez',
       rol: 'propietario',
-      contrasena: 'ClaveSegura123!',
     }),
   });
 
   const dataReg = await resReg.json();
-  afirmar(resReg.status === 201, 'Usuario registrado con éxito (HTTP 201)');
+  afirmar(resReg.status === 201, 'Registro exitoso (HTTP 201)', dataReg);
   const token = dataReg.accessToken;
+  afirmar(Boolean(token), 'Access token obtenido');
 
-  // 2. Crear club con colores iniciales
+  // 2. Creación inicial del club
   console.log('\n2. Creación de club inicial');
-  const resCrear = await fetch(`${BASE_URL}/clubes`, {
+  const clubInicial = {
+    nombre: `Club Inicial ${random}`,
+    deporte: 'futbol',
+    ciudad: 'Caracas',
+    colorPrimario: '#10b981',
+    colorSecundario: '#0f172a',
+    colorAcento: '#34d399',
+    colorFondo: '#0b0f14',
+  };
+
+  const resClub = await fetch(`${BASE_URL}/clubes`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({
-      nombre: 'Club Halcones FC',
-      deporte: 'futbol',
-      ciudad: 'Caracas',
-      colorPrimario: '#3ecf8e',
-      colorSecundario: '#1f7a52',
-      colorAcento: '#6ef0b0',
-    }),
+    body: JSON.stringify(clubInicial),
   });
 
-  const dataCrear = await resCrear.json();
-  afirmar(resCrear.status === 201, 'Club creado exitosamente');
-  afirmar(dataCrear.nombre === 'Club Halcones FC', 'Nombre inicial verificado');
-  afirmar(dataCrear.colorPrimario === '#3ecf8e', 'Color primario inicial verificado');
-  const clubId = dataCrear.id;
+  const dataClub = await resClub.json();
+  afirmar(resClub.status === 201, 'Creación de club exitosa (HTTP 201)', dataClub);
+  const clubId = dataClub.id;
+  afirmar(Boolean(clubId), 'ID de club generado');
+  afirmar(dataClub.colorFondo === '#0b0f14', 'Color de fondo inicial verificado');
 
-  // 3. Modificar datos y colores del club (PATCH)
+  // 3. Modificar datos y colores del club (PATCH con modo blanco/claro)
   console.log('\n3. Modificar datos y colores del club');
   const nuevosColores = {
     nombre: 'Halcones Dorados BBC',
     deporte: 'beisbol',
     ciudad: 'Maracay',
     colorPrimario: '#f59e0b',
-    colorSecundario: '#78350f',
+    colorSecundario: '#1e3a8a',
     colorAcento: '#fde68a',
+    colorFondo: '#ffffff',
   };
 
   const resPatch = await fetch(`${BASE_URL}/clubes/${clubId}`, {
@@ -82,13 +87,14 @@ async function ejecutar() {
   });
 
   const dataPatch = await resPatch.json();
-  afirmar(resPatch.status === 200, 'Modificación de club exitosa (HTTP 200)');
+  afirmar(resPatch.status === 200, 'Modificación de club exitosa (HTTP 200)', dataPatch);
   afirmar(dataPatch.nombre === 'Halcones Dorados BBC', 'Nombre actualizado verificado');
   afirmar(dataPatch.deporte === 'beisbol', 'Deporte actualizado verificado');
   afirmar(dataPatch.ciudad === 'Maracay', 'Ciudad actualizada verificada');
   afirmar(dataPatch.colorPrimario === '#f59e0b', 'Color primario actualizado verificado');
-  afirmar(dataPatch.colorSecundario === '#78350f', 'Color secundario actualizado verificado');
+  afirmar(dataPatch.colorSecundario === '#1e3a8a', 'Color secundario (header) actualizado verificado');
   afirmar(dataPatch.colorAcento === '#fde68a', 'Color acento actualizado verificado');
+  afirmar(dataPatch.colorFondo === '#ffffff', 'Color de fondo blanco actualizado verificado');
 
   // 4. Verificar en mis-clubes que los cambios persistan
   console.log('\n4. Verificación de persistencia en mis-clubes');
@@ -99,14 +105,14 @@ async function ejecutar() {
   const clubActualizado = misClubes.find((c) => c.id === clubId);
   afirmar(Boolean(clubActualizado), 'Club listado en mis-clubes');
   afirmar(clubActualizado.colorPrimario === '#f59e0b', 'Color primario persiste correctamente');
+  afirmar(clubActualizado.colorSecundario === '#1e3a8a', 'Color secundario (header) persiste correctamente');
+  afirmar(clubActualizado.colorFondo === '#ffffff', 'Color de fondo blanco persiste correctamente');
   afirmar(clubActualizado.nombre === 'Halcones Dorados BBC', 'Nombre persiste correctamente');
 
-  console.log('\n========================================');
-  console.log('Resultado: Todas las pruebas de modificación superadas con éxito.');
-  console.log('========================================\n');
+  console.log('\n🎉 ¡TODAS LAS PRUEBAS DE EDICIÓN Y FONDO BLANCO PASARON CON ÉXITO!\n');
 }
 
 ejecutar().catch((err) => {
-  console.error('Error durante la ejecución del test:', err);
+  console.error('Error inesperado:', err);
   process.exit(1);
 });

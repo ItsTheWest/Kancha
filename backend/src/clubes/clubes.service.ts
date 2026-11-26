@@ -74,6 +74,13 @@ export class ClubesService {
 
     const clubId = (resultado.rows[0] as { crear_club: string }).crear_club;
 
+    if (dto.colorFondo) {
+      await this.db
+        .update(clubes)
+        .set({ colorFondo: dto.colorFondo })
+        .where(eq(clubes.id, clubId));
+    }
+
     const [club] = await this.db
       .select()
       .from(clubes)
@@ -95,6 +102,7 @@ export class ClubesService {
         colorPrimario: clubes.colorPrimario,
         colorSecundario: clubes.colorSecundario,
         colorAcento: clubes.colorAcento,
+        colorFondo: clubes.colorFondo,
         creadorId: clubes.creadorId,
         esPropietario: sql<boolean>`${clubes.creadorId} = ${usuarioId}`,
         estadoMiembro: miembrosClub.estado,
@@ -123,6 +131,7 @@ export class ClubesService {
           colorPrimario: f.colorPrimario,
           colorSecundario: f.colorSecundario,
           colorAcento: f.colorAcento,
+          colorFondo: f.colorFondo ?? '#0b0f14',
           esPropietario: f.esPropietario,
           estadoMiembro: f.estadoMiembro,
           miembroId: f.miembroId,
@@ -235,6 +244,7 @@ export class ClubesService {
     if (dto.colorPrimario !== undefined) camposActualizar.colorPrimario = dto.colorPrimario.trim();
     if (dto.colorSecundario !== undefined) camposActualizar.colorSecundario = dto.colorSecundario.trim();
     if (dto.colorAcento !== undefined) camposActualizar.colorAcento = dto.colorAcento.trim();
+    if (dto.colorFondo !== undefined) camposActualizar.colorFondo = dto.colorFondo.trim();
 
     const [actualizado] = await this.db
       .update(clubes)

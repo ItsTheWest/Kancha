@@ -16,12 +16,14 @@ interface ModalPaletaClubProps {
   logoDataUrl?: string;
   colores: [string, string, string];
   alCambiarColor: (indice: 0 | 1 | 2, nuevoHex: string) => void;
+  colorFondo?: string;
+  alCambiarColorFondo?: (nuevoHex: string) => void;
   tieneFondoDetectado?: boolean;
   removerFondoActivo?: boolean;
   alAlternarRemoverFondo?: (activo: boolean) => void;
   coloresDetectados?: string[];
   opcionesPaleta?: OpcionPaleta[];
-  alConfirmar: () => void;
+  alConfirmar: (colores?: [string, string, string], colorFondo?: string) => void;
 }
 
 export function ModalPaletaClub({
@@ -31,6 +33,8 @@ export function ModalPaletaClub({
   logoDataUrl,
   colores,
   alCambiarColor,
+  colorFondo = '#0b0f14',
+  alCambiarColorFondo,
   tieneFondoDetectado,
   removerFondoActivo,
   alAlternarRemoverFondo,
@@ -39,36 +43,49 @@ export function ModalPaletaClub({
   alConfirmar,
 }: ModalPaletaClubProps) {
   const [colorPrimario, colorSecundario, colorAcento] = colores;
+  const [colorFondoLocal, setColorFondoLocal] = useState(colorFondo);
   const [itemHover, setItemHover] = useState<string | null>(null);
   const [animandoAplicacion, setAnimandoAplicacion] = useState(false);
   const [colorSeleccionadoMuestrario, setColorSeleccionadoMuestrario] = useState<string | null>(null);
 
   if (!abierto && !animandoAplicacion) return null;
 
-  // Calculamos variables en tiempo real para el layout simulado
-  const varsTema = calcularVariablesTema(colorPrimario, colorSecundario, colorAcento);
+  // Calculamos variables en tiempo real con fondo y header personalizados
+  const varsTema = calcularVariablesTema(colorPrimario, colorSecundario, colorAcento, colorFondoLocal);
   const ratioPrimario = calcularRatioContraste(colorPrimario, varsTema['--color-texto-boton-primario']).toFixed(1);
+  const ratioHeader = calcularRatioContraste(varsTema['--header-bg'], varsTema['--header-texto']).toFixed(1);
 
-  const alSeleccionarPreset = (presetColores: [string, string, string]) => {
-    alCambiarColor(0, presetColores[0]);
-    alCambiarColor(1, presetColores[1]);
-    alCambiarColor(2, presetColores[2]);
+  const alActualizarFondo = (hex: string) => {
+    setColorFondoLocal(hex);
+    if (alCambiarColorFondo) alCambiarColorFondo(hex);
   };
 
-  const alAsignarColorMuestrario = (indice: 0 | 1 | 2) => {
-    if (colorSeleccionadoMuestrario) {
-      alCambiarColor(indice, colorSeleccionadoMuestrario);
-      setColorSeleccionadoMuestrario(null);
+  const alSeleccionarPreset = (opcion: OpcionPaleta) => {
+    alCambiarColor(0, opcion.colores[0]);
+    alCambiarColor(1, opcion.colores[1]);
+    alCambiarColor(2, opcion.colores[2]);
+    alActualizarFondo(opcion.colorFondo);
+  };
+
+  const alAsignarColorMuestrario = (destino: 0 | 1 | 2 | 'fondo') => {
+    if (!colorSeleccionadoMuestrario) return;
+    if (destino === 'fondo') {
+      alActualizarFondo(colorSeleccionadoMuestrario);
+    } else {
+      alCambiarColor(destino, colorSeleccionadoMuestrario);
     }
+    setColorSeleccionadoMuestrario(null);
   };
 
   const ejecutarAplicacion = () => {
-    // Aplicar inmediatamente al DOM global para transición en vivo
+    // Aplicar inmediatamente al DOM global (HTML y BODY) para actualización visual instantánea
     if (typeof document !== 'undefined') {
       const root = document.documentElement;
       Object.entries(varsTema).forEach(([prop, val]) => {
         root.style.setProperty(prop, val);
       });
+      document.body.style.backgroundColor = varsTema['--fondo'];
+      document.body.style.color = varsTema['--texto'];
     }
 
     setAnimandoAplicacion(true);
@@ -76,7 +93,7 @@ export function ModalPaletaClub({
 
   const finalizarAplicacion = () => {
     setAnimandoAplicacion(false);
-    alConfirmar();
+    alConfirmar(colores, colorFondoLocal);
   };
 
   return (
@@ -111,7 +128,7 @@ export function ModalPaletaClub({
             className="tarjeta"
             style={{
               width: '100%',
-              maxWidth: '46rem',
+              maxWidth: '48rem',
               maxHeight: '92vh',
               overflowY: 'auto',
               background: 'var(--superficie)',
@@ -128,7 +145,7 @@ export function ModalPaletaClub({
                   Personalizador de Identidad Visual
                 </h2>
                 <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: 'var(--texto-suave)' }}>
-                  Visualiza en tiempo real cómo lucirá el header, menú, fondo y botones de Kancha para tu club.
+                  Ajusta el fondo de la página (blanco u oscuro), el color del header/navbar y los botones de tu club.
                 </p>
               </div>
               <button
@@ -149,14 +166,103 @@ export function ModalPaletaClub({
               </button>
             </div>
 
-            {/* Opción de remoción de fondo si se detectó */}
+            {/* Selector rápido de Modo de Fondo */}
+            <div
+              style={{
+                background: 'rgba(255, 255, 255, 0.04)',
+                border: '1px solid var(--borde)',
+                borderRadius: '0.65rem',
+                padding: '0.75rem',
+                marginBottom: '1rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '0.75rem',
+              }}
+            >
+              <div>
+                <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--texto)', display: 'block' }}>
+                  Fondo de la página:
+                </span>
+                <span style={{ fontSize: '0.72rem', color: 'var(--texto-suave)' }}>
+                  Elige si prefieres una interfaz clara o nocturna
+                </span>
+              </div>
+
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => alActualizarFondo('#ffffff')}
+                  style={{
+                    padding: '0.35rem 0.65rem',
+                    borderRadius: '0.4rem',
+                    background: colorFondoLocal === '#ffffff' ? '#ffffff' : 'rgba(255,255,255,0.08)',
+                    color: colorFondoLocal === '#ffffff' ? '#0b0f14' : 'var(--texto)',
+                    border: '1px solid var(--borde)',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  ☀️ Fondo Blanco
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => alActualizarFondo('#f8fafc')}
+                  style={{
+                    padding: '0.35rem 0.65rem',
+                    borderRadius: '0.4rem',
+                    background: colorFondoLocal === '#f8fafc' ? '#f8fafc' : 'rgba(255,255,255,0.08)',
+                    color: colorFondoLocal === '#f8fafc' ? '#0b0f14' : 'var(--texto)',
+                    border: '1px solid var(--borde)',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  🌫️ Gris Perla
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => alActualizarFondo('#0b0f14')}
+                  style={{
+                    padding: '0.35rem 0.65rem',
+                    borderRadius: '0.4rem',
+                    background: colorFondoLocal === '#0b0f14' ? '#1f2937' : 'rgba(255,255,255,0.08)',
+                    color: '#ffffff',
+                    border: colorFondoLocal === '#0b0f14' ? `2px solid ${colorPrimario}` : '1px solid var(--borde)',
+                    fontSize: '0.75rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  🌙 Fondo Oscuro
+                </button>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                  <input
+                    type="color"
+                    value={colorFondoLocal}
+                    onChange={(e) => alActualizarFondo(e.target.value)}
+                    style={{ width: '1.9rem', height: '1.9rem', padding: 0, border: 'none', cursor: 'pointer', borderRadius: '0.25rem' }}
+                    title="Color de fondo personalizado"
+                  />
+                  <span style={{ fontSize: '0.72rem', fontFamily: 'monospace' }}>{colorFondoLocal}</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Opción de remoción de fondo si se detectó en logo */}
             {tieneFondoDetectado && alAlternarRemoverFondo && (
               <div
                 style={{
                   background: 'rgba(255, 255, 255, 0.04)',
                   border: '1px solid var(--borde)',
                   borderRadius: '0.6rem',
-                  padding: '0.65rem 0.9rem',
+                  padding: '0.6rem 0.9rem',
                   marginBottom: '1rem',
                   display: 'flex',
                   alignItems: 'center',
@@ -200,14 +306,14 @@ export function ModalPaletaClub({
                         boxShadow: colorSeleccionadoMuestrario === hex ? `0 0 10px ${hex}` : 'none',
                         cursor: 'pointer',
                         transform: colorSeleccionadoMuestrario === hex ? 'scale(1.15)' : 'scale(1)',
-                        transition: 'transform 0.15s ease, border-color 0.15s ease',
+                        transition: 'transform 0.15s ease',
                       }}
                       title={`Color detectado: ${hex}`}
                     />
                   ))}
 
                   {colorSeleccionadoMuestrario && (
-                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginLeft: '0.5rem' }}>
+                    <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', marginLeft: '0.5rem', flexWrap: 'wrap' }}>
                       <span style={{ fontSize: '0.75rem', color: 'var(--texto-suave)' }}>
                         Asignar {colorSeleccionadoMuestrario} a:
                       </span>
@@ -225,7 +331,7 @@ export function ModalPaletaClub({
                         className="boton boton-secundario boton-chico"
                         style={{ padding: '0.2rem 0.5rem', fontSize: '0.7rem' }}
                       >
-                        Secundario
+                        Header / Navbar
                       </button>
                       <button
                         type="button"
@@ -235,30 +341,39 @@ export function ModalPaletaClub({
                       >
                         Acento
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => alAsignarColorMuestrario('fondo')}
+                        className="boton boton-secundario boton-chico"
+                        style={{ padding: '0.2rem 0.5rem', fontSize: '0.7rem' }}
+                      >
+                        Fondo
+                      </button>
                     </div>
                   )}
                 </div>
               </div>
             )}
 
-            {/* Variantes de Paleta sugeridas (Coolors / Adobe Color style) */}
+            {/* Variantes de Paleta sugeridas */}
             {opcionesPaleta.length > 0 && (
               <div style={{ marginBottom: '1.25rem' }}>
                 <span style={{ fontSize: '0.8rem', color: 'var(--texto-suave)', display: 'block', marginBottom: '0.45rem' }}>
-                  Estilos de paleta pregenerados:
+                  Estilos de paleta predefinidos:
                 </span>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.5rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.5rem' }}>
                   {opcionesPaleta.map((opcion) => {
                     const activa =
                       colores[0] === opcion.colores[0] &&
                       colores[1] === opcion.colores[1] &&
-                      colores[2] === opcion.colores[2];
+                      colores[2] === opcion.colores[2] &&
+                      colorFondoLocal === opcion.colorFondo;
 
                     return (
                       <button
                         key={opcion.id}
                         type="button"
-                        onClick={() => alSeleccionarPreset(opcion.colores)}
+                        onClick={() => alSeleccionarPreset(opcion)}
                         style={{
                           background: activa ? 'rgba(255, 255, 255, 0.08)' : 'rgba(255, 255, 255, 0.02)',
                           border: activa ? `2px solid ${colorPrimario}` : '1px solid var(--borde)',
@@ -269,7 +384,6 @@ export function ModalPaletaClub({
                           display: 'flex',
                           flexDirection: 'column',
                           gap: '0.4rem',
-                          transition: 'border-color 0.15s ease, background 0.15s ease',
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -278,10 +392,11 @@ export function ModalPaletaClub({
                           </span>
                           {activa && <span style={{ fontSize: '0.65rem', color: colorPrimario }}>✓</span>}
                         </div>
-                        <div style={{ display: 'flex', height: '14px', borderRadius: '4px', overflow: 'hidden' }}>
-                          <span style={{ flex: 1, backgroundColor: opcion.colores[0] }} />
-                          <span style={{ flex: 1, backgroundColor: opcion.colores[1] }} />
-                          <span style={{ flex: 1, backgroundColor: opcion.colores[2] }} />
+                        <div style={{ display: 'flex', height: '14px', borderRadius: '4px', overflow: 'hidden', border: '1px solid var(--borde)' }}>
+                          <span style={{ flex: 1, backgroundColor: opcion.colorFondo }} title={`Fondo: ${opcion.colorFondo}`} />
+                          <span style={{ flex: 1, backgroundColor: opcion.colores[1] }} title={`Header: ${opcion.colores[1]}`} />
+                          <span style={{ flex: 1, backgroundColor: opcion.colores[0] }} title={`Primario: ${opcion.colores[0]}`} />
+                          <span style={{ flex: 1, backgroundColor: opcion.colores[2] }} title={`Acento: ${opcion.colores[2]}`} />
                         </div>
                       </button>
                     );
@@ -292,22 +407,36 @@ export function ModalPaletaClub({
 
             {/* VISTA PREVIA EN TIEMPO REAL: Layout General de Kancha */}
             <div style={{ marginBottom: '1.25rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem', flexWrap: 'wrap', gap: '0.5rem' }}>
                 <span style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--texto)' }}>
-                  Vista previa interactiva del layout general:
+                  Vista previa interactiva del layout completo en tiempo real:
                 </span>
-                <span
-                  style={{
-                    fontSize: '0.72rem',
-                    padding: '0.15rem 0.45rem',
-                    borderRadius: '0.25rem',
-                    background: 'rgba(255,255,255,0.06)',
-                    color: varsTema['--color-club-acento'],
-                    border: '1px solid var(--borde)',
-                  }}
-                >
-                  Contraste botón: {ratioPrimario}:1 (WCAG AA)
-                </span>
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <span
+                    style={{
+                      fontSize: '0.72rem',
+                      padding: '0.15rem 0.45rem',
+                      borderRadius: '0.25rem',
+                      background: 'rgba(255,255,255,0.06)',
+                      color: varsTema['--color-club-acento'],
+                      border: '1px solid var(--borde)',
+                    }}
+                  >
+                    Botón: {ratioPrimario}:1
+                  </span>
+                  <span
+                    style={{
+                      fontSize: '0.72rem',
+                      padding: '0.15rem 0.45rem',
+                      borderRadius: '0.25rem',
+                      background: 'rgba(255,255,255,0.06)',
+                      color: varsTema['--header-texto'],
+                      border: '1px solid var(--borde)',
+                    }}
+                  >
+                    Header: {ratioHeader}:1
+                  </span>
+                </div>
               </div>
 
               {/* Contenedor del Mockup con variables en vivo */}
@@ -321,38 +450,37 @@ export function ModalPaletaClub({
                   transition: 'background-color 0.3s ease, border-color 0.3s ease',
                 }}
               >
-                {/* 1. Header simulado */}
+                {/* 1. Header / Navbar simulado */}
                 <div
                   style={{
                     background: varsTema['--header-bg'],
                     borderBottom: `1px solid ${varsTema['--header-borde']}`,
-                    padding: '0.6rem 1rem',
+                    padding: '0.65rem 1rem',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     transition: 'background-color 0.3s ease',
                   }}
                 >
-                  {/* Selector y logo */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
                     {logoDataUrl ? (
                       <img
                         src={logoDataUrl}
                         alt="Logo"
-                        style={{ width: '26px', height: '26px', objectFit: 'contain', borderRadius: '0.35rem' }}
+                        style={{ width: '28px', height: '28px', objectFit: 'contain', borderRadius: '0.35rem' }}
                       />
                     ) : (
                       <div
                         style={{
-                          width: '26px',
-                          height: '26px',
+                          width: '28px',
+                          height: '28px',
                           borderRadius: '0.35rem',
                           background: colorPrimario,
                           color: varsTema['--color-texto-boton-primario'],
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          fontSize: '0.7rem',
+                          fontSize: '0.75rem',
                           fontWeight: 700,
                         }}
                       >
@@ -361,8 +489,8 @@ export function ModalPaletaClub({
                     )}
                     <span
                       style={{
-                        fontSize: '0.85rem',
-                        fontWeight: 600,
+                        fontSize: '0.88rem',
+                        fontWeight: 700,
                         color: varsTema['--header-texto'],
                         maxWidth: '9rem',
                         overflow: 'hidden',
@@ -377,8 +505,8 @@ export function ModalPaletaClub({
                         fontSize: '0.65rem',
                         padding: '0.1rem 0.35rem',
                         borderRadius: '0.25rem',
-                        background: colorSecundario,
-                        color: calcularContrasteTexto(colorSecundario),
+                        background: colorPrimario,
+                        color: varsTema['--color-texto-boton-primario'],
                         fontWeight: 600,
                       }}
                     >
@@ -386,9 +514,8 @@ export function ModalPaletaClub({
                     </span>
                   </div>
 
-                  {/* Perfil y Salir */}
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                    <span style={{ fontSize: '0.75rem', color: varsTema['--texto-suave'] }}>
+                    <span style={{ fontSize: '0.75rem', color: varsTema['--header-texto'], opacity: 0.85 }}>
                       Administrador
                     </span>
                     <span
@@ -396,8 +523,9 @@ export function ModalPaletaClub({
                         fontSize: '0.7rem',
                         padding: '0.2rem 0.5rem',
                         borderRadius: '0.3rem',
-                        border: `1px solid ${varsTema['--borde']}`,
-                        color: varsTema['--texto'],
+                        border: `1px solid ${varsTema['--header-texto']}`,
+                        color: varsTema['--header-texto'],
+                        opacity: 0.9,
                       }}
                     >
                       Salir
@@ -405,11 +533,11 @@ export function ModalPaletaClub({
                   </div>
                 </div>
 
-                {/* 2. Menú de navegación simulado con soporte de HOVER */}
+                {/* 2. Menú de navegación simulado con HOVER interactivo */}
                 <div
                   style={{
                     background: varsTema['--menu-bg'],
-                    borderBottom: `1px solid ${varsTema['--borde']}`,
+                    borderBottom: `1px solid ${varsTema['--header-borde']}`,
                     padding: '0.25rem 0.75rem',
                     display: 'flex',
                     alignItems: 'center',
@@ -469,9 +597,13 @@ export function ModalPaletaClub({
                   })}
                 </div>
 
-                {/* 3. Área de contenido principal simulada */}
-                <div style={{ padding: '1rem', background: varsTema['--fondo'] }}>
-                  {/* Tarjeta de métricas simulada */}
+                {/* 3. Área de contenido con fondo dinámico */}
+                <div style={{ padding: '1.25rem', background: varsTema['--fondo'], transition: 'background-color 0.3s ease' }}>
+                  <h3 style={{ margin: '0 0 0.75rem', fontSize: '1rem', color: varsTema['--texto'] }}>
+                    Panel de Administración del Club
+                  </h3>
+
+                  {/* Tarjeta simulada */}
                   <div
                     style={{
                       background: varsTema['--superficie'],
@@ -480,28 +612,29 @@ export function ModalPaletaClub({
                       padding: '0.85rem',
                       marginBottom: '0.85rem',
                       borderLeft: `4px solid ${colorPrimario}`,
+                      boxShadow: '0 1px 4px rgba(0,0,0,0.06)',
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
                       <span style={{ fontSize: '0.78rem', fontWeight: 600, color: varsTema['--texto'] }}>
                         Resumen de la Temporada
                       </span>
-                      <span style={{ fontSize: '0.7rem', color: colorAcento }}>
+                      <span style={{ fontSize: '0.7rem', color: colorAcento, fontWeight: 600 }}>
                         En curso
                       </span>
                     </div>
 
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem', textAlign: 'center' }}>
-                      <div style={{ background: 'rgba(255,255,255,0.03)', padding: '0.4rem', borderRadius: '0.4rem' }}>
+                      <div style={{ background: 'rgba(0,0,0,0.03)', padding: '0.4rem', borderRadius: '0.4rem', border: `1px solid ${varsTema['--borde']}` }}>
                         <div style={{ fontSize: '1rem', fontWeight: 700, color: varsTema['--texto'] }}>4</div>
                         <div style={{ fontSize: '0.65rem', color: varsTema['--texto-suave'] }}>Categorías</div>
                       </div>
-                      <div style={{ background: 'rgba(255,255,255,0.03)', padding: '0.4rem', borderRadius: '0.4rem' }}>
-                        <div style={{ fontSize: '1rem', fontWeight: 700, color: colorAcento }}>68</div>
+                      <div style={{ background: 'rgba(0,0,0,0.03)', padding: '0.4rem', borderRadius: '0.4rem', border: `1px solid ${varsTema['--borde']}` }}>
+                        <div style={{ fontSize: '1rem', fontWeight: 700, color: colorPrimario }}>68</div>
                         <div style={{ fontSize: '0.65rem', color: varsTema['--texto-suave'] }}>Atletas</div>
                       </div>
-                      <div style={{ background: 'rgba(255,255,255,0.03)', padding: '0.4rem', borderRadius: '0.4rem' }}>
-                        <div style={{ fontSize: '1rem', fontWeight: 700, color: colorPrimario }}>94%</div>
+                      <div style={{ background: 'rgba(0,0,0,0.03)', padding: '0.4rem', borderRadius: '0.4rem', border: `1px solid ${varsTema['--borde']}` }}>
+                        <div style={{ fontSize: '1rem', fontWeight: 700, color: colorAcento }}>94%</div>
                         <div style={{ fontSize: '0.65rem', color: varsTema['--texto-suave'] }}>Asistencia</div>
                       </div>
                     </div>
@@ -524,7 +657,7 @@ export function ModalPaletaClub({
                         boxShadow: `0 2px 10px ${colorPrimario}40`,
                       }}
                     >
-                      Inscribir Atleta (Botón Principal)
+                      Botón Principal
                     </button>
                     <button
                       type="button"
@@ -538,15 +671,15 @@ export function ModalPaletaClub({
                         cursor: 'default',
                       }}
                     >
-                      Ver Calendario
+                      Botón Secundario
                     </button>
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Ajuste fino manual de los 3 colores */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.75rem', marginBottom: '1.25rem' }}>
+            {/* Ajuste fino manual de los 4 elementos de color */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.75rem', marginBottom: '1.25rem' }}>
               <div>
                 <label style={{ fontSize: '0.78rem', color: 'var(--texto-suave)', display: 'block', marginBottom: '0.25rem' }}>
                   Color Primario
@@ -561,14 +694,14 @@ export function ModalPaletaClub({
                   />
                   <div>
                     <span style={{ fontSize: '0.75rem', fontFamily: 'monospace', display: 'block' }}>{colorPrimario}</span>
-                    <span style={{ fontSize: '0.65rem', color: 'var(--texto-suave)' }}>Botones & Enlaces</span>
+                    <span style={{ fontSize: '0.65rem', color: 'var(--texto-suave)' }}>Botones</span>
                   </div>
                 </div>
               </div>
 
               <div>
                 <label style={{ fontSize: '0.78rem', color: 'var(--texto-suave)', display: 'block', marginBottom: '0.25rem' }}>
-                  Color Secundario
+                  Header / Navbar
                 </label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
                   <input
@@ -576,11 +709,11 @@ export function ModalPaletaClub({
                     value={colorSecundario}
                     onChange={(e) => alCambiarColor(1, e.target.value)}
                     style={{ width: '2.4rem', height: '2.4rem', padding: 0, border: 'none', cursor: 'pointer', borderRadius: '0.35rem' }}
-                    title="Elegir color secundario"
+                    title="Elegir color del Header / Navbar"
                   />
                   <div>
                     <span style={{ fontSize: '0.75rem', fontFamily: 'monospace', display: 'block' }}>{colorSecundario}</span>
-                    <span style={{ fontSize: '0.65rem', color: 'var(--texto-suave)' }}>Header & Badges</span>
+                    <span style={{ fontSize: '0.65rem', color: 'var(--texto-suave)' }}>Encabezado</span>
                   </div>
                 </div>
               </div>
@@ -599,7 +732,26 @@ export function ModalPaletaClub({
                   />
                   <div>
                     <span style={{ fontSize: '0.75rem', fontFamily: 'monospace', display: 'block' }}>{colorAcento}</span>
-                    <span style={{ fontSize: '0.65rem', color: 'var(--texto-suave)' }}>Menú Activo & Foco</span>
+                    <span style={{ fontSize: '0.65rem', color: 'var(--texto-suave)' }}>Detalles</span>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ fontSize: '0.78rem', color: 'var(--texto-suave)', display: 'block', marginBottom: '0.25rem' }}>
+                  Fondo de Página
+                </label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <input
+                    type="color"
+                    value={colorFondoLocal}
+                    onChange={(e) => alActualizarFondo(e.target.value)}
+                    style={{ width: '2.4rem', height: '2.4rem', padding: 0, border: 'none', cursor: 'pointer', borderRadius: '0.35rem' }}
+                    title="Elegir color de fondo de la página"
+                  />
+                  <div>
+                    <span style={{ fontSize: '0.75rem', fontFamily: 'monospace', display: 'block' }}>{colorFondoLocal}</span>
+                    <span style={{ fontSize: '0.65rem', color: 'var(--texto-suave)' }}>Fondo general</span>
                   </div>
                 </div>
               </div>

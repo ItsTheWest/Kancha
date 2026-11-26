@@ -114,6 +114,7 @@ export const clubes = pgTable('clubes', {
   colorPrimario: text('color_primario').notNull().default('#3ecf8e'),
   colorSecundario: text('color_secundario').notNull().default('#1f7a52'),
   colorAcento: text('color_acento').notNull().default('#6ef0b0'),
+  colorFondo: text('color_fondo').notNull().default('#0b0f14'),
   creadorId: uuid('creador_id')
     .notNull()
     .references(() => usuarios.id, { onDelete: 'restrict' }),

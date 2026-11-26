@@ -1,11 +1,12 @@
 // Motor de Color, Contraste WCAG 2.1 y Tematización Dinámica para Kancha
 
 export interface OpcionPaleta {
-  id: 'vibrante' | 'elegante' | 'fresco' | 'monocromatico';
+  id: string;
   nombre: string;
   descripcion: string;
   icono: string;
-  colores: [string, string, string]; // [Primario, Secundario, Acento]
+  colores: [string, string, string]; // [Primario, Secundario (Header), Acento]
+  colorFondo: string;
   tipoFondo: 'oscuro' | 'claro';
 }
 
@@ -80,7 +81,6 @@ export function calcularRatioContraste(hex1: string, hex2: string): number {
  */
 export function calcularContrasteTexto(hexFondo: string): string {
   const lum = calcularLuminancia(hexFondo);
-  // Un threshold de ~0.42 equilibra el contraste perceptual
   return lum > 0.42 ? '#0b0f14' : '#ffffff';
 }
 
@@ -107,94 +107,106 @@ export function mezclarColores(hex1: string, hex2: string, peso: number): string
 }
 
 /**
- * Genera 4 paletas inteligentes a partir de los colores detectados en el logo:
- * 1. Vibrante (Identidad de alto impacto)
- * 2. Oscuro Elegante (Fondo profundo matizado con acentos de neón)
- * 3. Fresco / Deportivo Pro (Limpio y equilibrado)
- * 4. Monocromático Armónico (Variaciones tonales del color principal)
+ * Genera opciones inteligentes de temas (Fondo Blanco, Vibrante, Oscuro Pro, etc.)
  */
 export function generarOpcionesPaleta(coloresDetectados: string[]): OpcionPaleta[] {
   const c1 = coloresDetectados[0] || '#3ecf8e';
   const c2 = coloresDetectados[1] || ajustarBrillo(c1, -25);
   const c3 = coloresDetectados[2] || ajustarBrillo(c1, 35);
-  const c4 = coloresDetectados[3] || ajustarBrillo(c2, 45);
 
   return [
     {
+      id: 'fresco',
+      nombre: 'Fondo Blanco Limpio',
+      descripcion: 'Interfaz luminosa con fondo blanco institucional y header corporativo.',
+      icono: '☀️',
+      colores: [c1, c2, c3],
+      colorFondo: '#ffffff',
+      tipoFondo: 'claro',
+    },
+    {
       id: 'vibrante',
       nombre: 'Vibrante Oficial',
-      descripcion: 'Máxima energía de club deportivo, con acentos brillantes y contraste vivo.',
+      descripcion: 'Máxima energía de club deportivo, con acentos vivos sobre fondo nocturno.',
       icono: '⚡',
       colores: [c1, c2, c3],
+      colorFondo: '#0b0f14',
       tipoFondo: 'oscuro',
     },
     {
       id: 'elegante',
       nombre: 'Oscuro Pro',
-      descripcion: 'Atmósfera sobria y moderna de alta gama, ideal para juego nocturno.',
+      descripcion: 'Atmósfera sobria y moderna en carbón profundo para alto rendimiento.',
       icono: '🌙',
       colores: [
         ajustarBrillo(c1, 15),
         mezclarColores('#0d1117', c2, 0.4),
         ajustarBrillo(c3, 30),
       ],
-      tipoFondo: 'oscuro',
-    },
-    {
-      id: 'fresco',
-      nombre: 'Fresco y Dinámico',
-      descripcion: 'Paleta limpia y despejada que resalta la claridad institucional.',
-      icono: '☀️',
-      colores: [
-        c2.length ? c2 : c1,
-        c3.length ? c3 : ajustarBrillo(c1, -15),
-        c1,
-      ],
+      colorFondo: '#080c10',
       tipoFondo: 'oscuro',
     },
     {
       id: 'monocromatico',
-      nombre: 'Monocromo Armónico',
-      descripcion: 'Gradaciones puras del color insignia para una identidad coherente.',
+      nombre: 'Perla y Acentos',
+      descripcion: 'Fondo gris perla sutil con degradados limpios del color insignia.',
       icono: '🎨',
       colores: [
         c1,
         ajustarBrillo(c1, -30),
         ajustarBrillo(c1, 40),
       ],
-      tipoFondo: 'oscuro',
+      colorFondo: '#f1f5f9',
+      tipoFondo: 'claro',
     },
   ];
 }
 
 /**
  * Calcula todas las variables CSS para la aplicación completa Kancha
- * integrando fondo, header, menú, letras del menú y hover según contraste.
+ * adaptando fondo (claro/blanco u oscuro), header/navbar, tarjetas y contrastes.
  */
 export function calcularVariablesTema(
   colorPrimario: string = '#3ecf8e',
   colorSecundario: string = '#1f7a52',
-  colorAcento: string = '#6ef0b0'
+  colorAcento: string = '#6ef0b0',
+  colorFondo: string = '#0b0f14'
 ): VariablesTema {
-  // 1. Textos según contraste con primario y acento
   const textoBotonPrimario = calcularContrasteTexto(colorPrimario);
-  const textoBotonSecundario = '#e8edf3';
+  const textoBotonSecundario = calcularContrasteTexto(colorSecundario);
 
-  // 2. Fondo general matizado sutilmente con el color primario (3% de tinte)
-  const fondoBase = mezclarColores('#0b0f14', colorPrimario, 0.04);
-  const superficieBase = mezclarColores('#141a22', colorSecundario, 0.08);
-  const bordeBase = mezclarColores('#243040', colorPrimario, 0.12);
+  const esFondoClaro = calcularLuminancia(colorFondo) > 0.42;
 
-  // 3. Header y Menú: adaptan su fondo y determinan texto + hover legible
-  const headerBg = mezclarColores('#12171f', colorSecundario, 0.15);
+  let fondoBase: string;
+  let superficieBase: string;
+  let bordeBase: string;
+  let textoBase: string;
+  let textoSuaveBase: string;
+
+  if (esFondoClaro) {
+    fondoBase = colorFondo;
+    superficieBase = '#ffffff';
+    bordeBase = '#e2e8f0';
+    textoBase = '#0f172a';
+    textoSuaveBase = '#64748b';
+  } else {
+    fondoBase = colorFondo;
+    superficieBase = mezclarColores('#141a22', colorSecundario, 0.08);
+    bordeBase = mezclarColores('#243040', colorPrimario, 0.12);
+    textoBase = '#e8edf3';
+    textoSuaveBase = '#93a1b3';
+  }
+
+  // Header y Menú: el colorSecundario viste directamente el Header / Navbar
+  const headerBg = colorSecundario;
   const headerTexto = calcularContrasteTexto(headerBg);
-  const headerBorde = mezclarColores('#222d3d', colorPrimario, 0.18);
+  const headerBorde = esFondoClaro ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.1)';
 
-  const menuBg = mezclarColores('#10151c', colorSecundario, 0.12);
+  const menuBg = colorSecundario;
   const lumMenu = calcularLuminancia(menuBg);
-  const menuTexto = lumMenu > 0.4 ? '#475569' : '#94a3b8';
-  const menuHoverBg = lumMenu > 0.4 ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.08)';
-  const menuHoverTexto = lumMenu > 0.4 ? '#0b0f14' : '#ffffff';
+  const menuTexto = lumMenu > 0.4 ? '#334155' : '#cbd5e1';
+  const menuHoverBg = lumMenu > 0.4 ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.12)';
+  const menuHoverTexto = lumMenu > 0.4 ? '#0f172a' : '#ffffff';
 
   return {
     '--color-club-primario': colorPrimario,
@@ -205,8 +217,8 @@ export function calcularVariablesTema(
     '--fondo': fondoBase,
     '--superficie': superficieBase,
     '--borde': bordeBase,
-    '--texto': '#e8edf3',
-    '--texto-suave': '#93a1b3',
+    '--texto': textoBase,
+    '--texto-suave': textoSuaveBase,
     '--header-bg': headerBg,
     '--header-texto': headerTexto,
     '--header-borde': headerBorde,

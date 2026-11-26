@@ -71,6 +71,7 @@ export async function crearClubAction(
   const colorPrimario = texto(datos, 'colorPrimario') || '#3ecf8e';
   const colorSecundario = texto(datos, 'colorSecundario') || '#1f7a52';
   const colorAcento = texto(datos, 'colorAcento') || '#6ef0b0';
+  const colorFondo = texto(datos, 'colorFondo') || '#0b0f14';
 
   const campos = {
     nombre,
@@ -80,6 +81,7 @@ export async function crearClubAction(
     colorPrimario,
     colorSecundario,
     colorAcento,
+    colorFondo,
   };
 
   const errores: Record<string, string> = {};
@@ -109,6 +111,7 @@ export async function crearClubAction(
       colorPrimario,
       colorSecundario,
       colorAcento,
+      colorFondo,
     },
     ...(await metaCliente()),
   });
@@ -155,6 +158,7 @@ export async function actualizarClubAction(
   const colorPrimario = texto(datos, 'colorPrimario') || '#3ecf8e';
   const colorSecundario = texto(datos, 'colorSecundario') || '#1f7a52';
   const colorAcento = texto(datos, 'colorAcento') || '#6ef0b0';
+  const colorFondo = texto(datos, 'colorFondo') || '#0b0f14';
 
   const campos = {
     clubId,
@@ -164,6 +168,7 @@ export async function actualizarClubAction(
     colorPrimario,
     colorSecundario,
     colorAcento,
+    colorFondo,
   };
 
   const errores: Record<string, string> = {};
@@ -188,6 +193,7 @@ export async function actualizarClubAction(
       colorPrimario,
       colorSecundario,
       colorAcento,
+      colorFondo,
     },
     ...(await metaCliente()),
   });

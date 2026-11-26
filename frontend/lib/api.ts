@@ -24,6 +24,7 @@ export interface ClubItem {
   colorPrimario: string;
   colorSecundario: string;
   colorAcento: string;
+  colorFondo?: string;
   esPropietario: boolean;
   estadoMiembro: string;
   miembroId: string;

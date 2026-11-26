@@ -44,4 +44,9 @@ export class CrearClubDto {
   @IsOptional()
   @IsHexColor({ message: 'El color de acento debe ser un código hexadecimal válido (ej: #6ef0b0).' })
   colorAcento?: string;
+
+  @IsString()
+  @IsOptional()
+  @IsHexColor({ message: 'El color de fondo debe ser un código hexadecimal válido (ej: #ffffff o #0b0f14).' })
+  colorFondo?: string;
 }

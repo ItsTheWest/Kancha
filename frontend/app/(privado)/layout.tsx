@@ -25,45 +25,68 @@ export default async function LayoutPrivado({ children }: { children: ReactNode 
     ? (calcularVariablesTema(
         clubActivo.colorPrimario ?? '#3ecf8e',
         clubActivo.colorSecundario ?? '#1f7a52',
-        clubActivo.colorAcento ?? '#6ef0b0'
-      ) as unknown as React.CSSProperties)
-    : undefined;
+        clubActivo.colorAcento ?? '#6ef0b0',
+        clubActivo.colorFondo ?? '#0b0f14'
+      ) as unknown as Record<string, string>)
+    : null;
 
   return (
-    <div
-      style={{
-        width: '100%',
-        minHeight: '100dvh',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        background: 'var(--fondo)',
-        color: 'var(--texto)',
-        transition: 'background-color 0.4s ease, color 0.4s ease',
-        ...estiloTema,
-      }}
-    >
-      <header className="barra">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <SelectorClub clubes={misClubes} clubActivoId={clubActivo?.id} />
-        </div>
+    <>
+      {/* Inyección directa en el DOM para que html y body adopten el fondo y colores sin cajas residuales */}
+      {estiloTema && (
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
+              :root, html, body {
+                ${Object.entries(estiloTema)
+                  .map(([k, v]) => `${k}: ${v};`)
+                  .join('\n')}
+                background-color: var(--fondo) !important;
+                color: var(--texto) !important;
+              }
+            `,
+          }}
+        />
+      )}
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <span className="suave" style={{ fontSize: '0.85rem' }}>
-            <span style={{ color: 'var(--header-texto, var(--texto))', fontWeight: 500 }}>
-              {perfil.nombres} {perfil.apellidos}
-            </span> · {perfil.correo}
-          </span>
-          <form action={cerrarSesion}>
-            <button className="boton boton-secundario boton-chico" type="submit">
-              Salir
-            </button>
-          </form>
-        </div>
-      </header>
+      <div
+        style={{
+          width: '100%',
+          minHeight: '100dvh',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          backgroundColor: 'var(--fondo)',
+          color: 'var(--texto)',
+          paddingTop: '5rem',
+          paddingBottom: '3.5rem',
+          paddingLeft: '1rem',
+          paddingRight: '1rem',
+          transition: 'background-color 0.4s ease, color 0.4s ease',
+        }}
+      >
+        <header className="barra">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <SelectorClub clubes={misClubes} clubActivoId={clubActivo?.id} />
+          </div>
 
-      {children}
-      <NavegacionInferior />
-    </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+            <span className="suave" style={{ fontSize: '0.85rem' }}>
+              <span style={{ color: 'var(--header-texto, var(--texto))', fontWeight: 500 }}>
+                {perfil.nombres} {perfil.apellidos}
+              </span> · {perfil.correo}
+            </span>
+            <form action={cerrarSesion}>
+              <button className="boton boton-secundario boton-chico" type="submit">
+                Salir
+              </button>
+            </form>
+          </div>
+        </header>
+
+        {children}
+        <NavegacionInferior />
+      </div>
+    </>
   );
 }
