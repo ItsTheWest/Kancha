@@ -27,7 +27,7 @@ export class CrearClubDto {
 
   @IsString()
   @IsOptional()
-  @MaxLength(500)
+  @MaxLength(5_000_000, { message: 'El logo o imagen no puede exceder los 5MB.' })
   logoUrl?: string;
 
   @IsString()

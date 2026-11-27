@@ -7,6 +7,7 @@ import {
   calcularRatioContraste,
   calcularVariablesTema,
   type OpcionPaleta,
+  type VariablesTema,
 } from '../../lib/tema';
 import { AnimacionTema } from './animacion-tema';
 
@@ -50,7 +51,7 @@ export function ModalPaletaClub({
   const [colorSeleccionadoMuestrario, setColorSeleccionadoMuestrario] = useState<string | null>(null);
 
   // Guardar el tema original al abrir para restaurarlo si el usuario cancela
-  const temaOriginalRef = useRef<Record<string, string> | null>(null);
+  const temaOriginalRef = useRef<VariablesTema | null>(null);
 
   useEffect(() => {
     if (abierto && !temaOriginalRef.current) {
@@ -60,7 +61,8 @@ export function ModalPaletaClub({
 
   // Sincronizar colorFondoLocal si cambia la prop
   useEffect(() => {
-    setColorFondoLocal(colorFondo);
+    const fondoAjustado = colorFondo.toLowerCase() === '#ffffff' ? '#f8fafc' : colorFondo;
+    setColorFondoLocal(fondoAjustado);
   }, [colorFondo]);
 
   // Calculamos variables en tiempo real con fondo y header personalizados
@@ -86,8 +88,10 @@ export function ModalPaletaClub({
   };
 
   const alActualizarFondo = (hex: string) => {
-    setColorFondoLocal(hex);
-    if (alCambiarColorFondo) alCambiarColorFondo(hex);
+    // Si intentan usar blanco puro (#ffffff), se convierte al gris perla (#f8fafc) para máxima legibilidad
+    const fondoAjustado = hex.toLowerCase() === '#ffffff' ? '#f8fafc' : hex;
+    setColorFondoLocal(fondoAjustado);
+    if (alCambiarColorFondo) alCambiarColorFondo(fondoAjustado);
   };
 
   const alSeleccionarPreset = (opcion: OpcionPaleta) => {
@@ -168,7 +172,7 @@ export function ModalPaletaClub({
                   Personalizador de Identidad Visual
                 </h2>
                 <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: 'var(--texto-suave)' }}>
-                  Ajusta el fondo de la página (blanco u oscuro), el color del header/navbar y los botones de tu club.
+                  Ajusta el fondo de la página (gris perla u oscuro), el color del header/navbar y los botones de tu club.
                 </p>
               </div>
               <button
@@ -189,7 +193,7 @@ export function ModalPaletaClub({
               </button>
             </div>
 
-            {/* Selector rápido de Modo de Fondo */}
+            {/* Selector rápido de Modo de Fondo (Sin blanco puro, usando Gris Perla descansado) */}
             <div
               style={{
                 background: 'rgba(255, 255, 255, 0.04)',
@@ -209,60 +213,45 @@ export function ModalPaletaClub({
                   Fondo de la página:
                 </span>
                 <span style={{ fontSize: '0.72rem', color: 'var(--texto-suave)' }}>
-                  Elige si prefieres una interfaz clara o nocturna
+                  Elige entre un fondo claro gris perla o modo oscuro profesional
                 </span>
               </div>
 
-              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
-                <button
-                  type="button"
-                  onClick={() => alActualizarFondo('#ffffff')}
-                  style={{
-                    padding: '0.35rem 0.65rem',
-                    borderRadius: '0.4rem',
-                    background: colorFondoLocal === '#ffffff' ? '#ffffff' : 'rgba(255,255,255,0.08)',
-                    color: colorFondoLocal === '#ffffff' ? '#0b0f14' : 'var(--texto)',
-                    border: '1px solid var(--borde)',
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  ☀️ Fondo Blanco
-                </button>
-
+              <div style={{ display: 'flex', gap: '0.6rem', alignItems: 'center', flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   onClick={() => alActualizarFondo('#f8fafc')}
                   style={{
-                    padding: '0.35rem 0.65rem',
-                    borderRadius: '0.4rem',
-                    background: colorFondoLocal === '#f8fafc' ? '#f8fafc' : 'rgba(255,255,255,0.08)',
-                    color: colorFondoLocal === '#f8fafc' ? '#0b0f14' : 'var(--texto)',
-                    border: '1px solid var(--borde)',
-                    fontSize: '0.75rem',
+                    padding: '0.4rem 0.8rem',
+                    borderRadius: '0.45rem',
+                    background: colorFondoLocal === '#f8fafc' ? 'var(--texto)' : 'var(--superficie)',
+                    color: colorFondoLocal === '#f8fafc' ? 'var(--fondo)' : 'var(--texto)',
+                    border: colorFondoLocal === '#f8fafc' ? `2px solid ${colorPrimario}` : '1px solid var(--borde)',
+                    fontSize: '0.78rem',
                     fontWeight: 600,
                     cursor: 'pointer',
+                    boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
                   }}
                 >
-                  🌫️ Gris Perla
+                  🌫️ Fondo Claro (Gris Perla)
                 </button>
 
                 <button
                   type="button"
                   onClick={() => alActualizarFondo('#0b0f14')}
                   style={{
-                    padding: '0.35rem 0.65rem',
-                    borderRadius: '0.4rem',
-                    background: colorFondoLocal === '#0b0f14' ? '#1f2937' : 'rgba(255,255,255,0.08)',
-                    color: '#ffffff',
+                    padding: '0.4rem 0.8rem',
+                    borderRadius: '0.45rem',
+                    background: colorFondoLocal === '#0b0f14' ? 'var(--texto)' : 'var(--superficie)',
+                    color: colorFondoLocal === '#0b0f14' ? 'var(--fondo)' : 'var(--texto)',
                     border: colorFondoLocal === '#0b0f14' ? `2px solid ${colorPrimario}` : '1px solid var(--borde)',
-                    fontSize: '0.75rem',
+                    fontSize: '0.78rem',
                     fontWeight: 600,
                     cursor: 'pointer',
+                    boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
                   }}
                 >
-                  🌙 Fondo Oscuro
+                  🌙 Fondo Oscuro (Noche Pro)
                 </button>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
@@ -273,7 +262,7 @@ export function ModalPaletaClub({
                     style={{ width: '1.9rem', height: '1.9rem', padding: 0, border: 'none', cursor: 'pointer', borderRadius: '0.25rem' }}
                     title="Color de fondo personalizado"
                   />
-                  <span style={{ fontSize: '0.72rem', fontFamily: 'monospace' }}>{colorFondoLocal}</span>
+                  <span style={{ fontSize: '0.72rem', fontFamily: 'monospace', color: 'var(--texto)' }}>{colorFondoLocal}</span>
                 </div>
               </div>
             </div>
@@ -378,7 +367,7 @@ export function ModalPaletaClub({
               </div>
             )}
 
-            {/* Variantes de Paleta sugeridas */}
+            {/* Variantes de Paleta sugeridas (sin fondo blanco puro) */}
             {opcionesPaleta.length > 0 && (
               <div style={{ marginBottom: '1.25rem' }}>
                 <span style={{ fontSize: '0.8rem', color: 'var(--texto-suave)', display: 'block', marginBottom: '0.45rem' }}>
@@ -440,8 +429,8 @@ export function ModalPaletaClub({
                       fontSize: '0.72rem',
                       padding: '0.15rem 0.45rem',
                       borderRadius: '0.25rem',
-                      background: 'rgba(255,255,255,0.06)',
-                      color: varsTema['--color-club-acento'],
+                      background: 'var(--superficie)',
+                      color: 'var(--texto)',
                       border: '1px solid var(--borde)',
                     }}
                   >
@@ -452,8 +441,8 @@ export function ModalPaletaClub({
                       fontSize: '0.72rem',
                       padding: '0.15rem 0.45rem',
                       borderRadius: '0.25rem',
-                      background: 'rgba(255,255,255,0.06)',
-                      color: varsTema['--header-texto'],
+                      background: 'var(--superficie)',
+                      color: 'var(--texto)',
                       border: '1px solid var(--borde)',
                     }}
                   >
@@ -718,7 +707,7 @@ export function ModalPaletaClub({
                     title="Elegir color primario"
                   />
                   <div>
-                    <span style={{ fontSize: '0.75rem', fontFamily: 'monospace', display: 'block' }}>{colorPrimario}</span>
+                    <span style={{ fontSize: '0.75rem', fontFamily: 'monospace', color: 'var(--texto)', display: 'block' }}>{colorPrimario}</span>
                     <span style={{ fontSize: '0.65rem', color: 'var(--texto-suave)' }}>Botones</span>
                   </div>
                 </div>
@@ -737,7 +726,7 @@ export function ModalPaletaClub({
                     title="Elegir color del Header / Navbar"
                   />
                   <div>
-                    <span style={{ fontSize: '0.75rem', fontFamily: 'monospace', display: 'block' }}>{colorSecundario}</span>
+                    <span style={{ fontSize: '0.75rem', fontFamily: 'monospace', color: 'var(--texto)', display: 'block' }}>{colorSecundario}</span>
                     <span style={{ fontSize: '0.65rem', color: 'var(--texto-suave)' }}>Encabezado</span>
                   </div>
                 </div>
@@ -756,7 +745,7 @@ export function ModalPaletaClub({
                     title="Elegir color de acento"
                   />
                   <div>
-                    <span style={{ fontSize: '0.75rem', fontFamily: 'monospace', display: 'block' }}>{colorAcento}</span>
+                    <span style={{ fontSize: '0.75rem', fontFamily: 'monospace', color: 'var(--texto)', display: 'block' }}>{colorAcento}</span>
                     <span style={{ fontSize: '0.65rem', color: 'var(--texto-suave)' }}>Detalles</span>
                   </div>
                 </div>
@@ -772,10 +761,10 @@ export function ModalPaletaClub({
                     value={colorFondoLocal}
                     onChange={(e) => alActualizarFondo(e.target.value)}
                     style={{ width: '2.4rem', height: '2.4rem', padding: 0, border: 'none', cursor: 'pointer', borderRadius: '0.35rem' }}
-                    title="Elegir color de fondo de la página"
+                    title="Elegir color de fondo de la página (se recomienda tono descansado)"
                   />
                   <div>
-                    <span style={{ fontSize: '0.75rem', fontFamily: 'monospace', display: 'block' }}>{colorFondoLocal}</span>
+                    <span style={{ fontSize: '0.75rem', fontFamily: 'monospace', color: 'var(--texto)', display: 'block' }}>{colorFondoLocal}</span>
                     <span style={{ fontSize: '0.65rem', color: 'var(--texto-suave)' }}>Fondo general</span>
                   </div>
                 </div>
@@ -784,7 +773,17 @@ export function ModalPaletaClub({
 
             {/* Botones de acción del modal */}
             <div style={{ display: 'flex', gap: '0.75rem' }}>
-              <button type="button" onClick={alCancelar} className="boton boton-secundario">
+              <button
+                type="button"
+                onClick={alCancelar}
+                className="boton boton-secundario"
+                style={{
+                  background: 'var(--superficie)',
+                  color: 'var(--texto)',
+                  border: '1px solid var(--borde)',
+                  cursor: 'pointer',
+                }}
+              >
                 Cerrar
               </button>
               <button

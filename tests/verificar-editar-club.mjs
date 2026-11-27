@@ -1,4 +1,4 @@
-// Test E2E de creación y edición completa de club con personalización de colores y fondo blanco
+// Test E2E de creación y edición completa de club con fondo gris perla y subida de logo data URL
 
 const BASE_URL = process.env.API_URL || 'http://localhost:53001';
 
@@ -11,7 +11,7 @@ function afirmar(condicion, mensaje, detalle = '') {
 }
 
 async function ejecutar() {
-  console.log('--- Iniciando verificación de Modificación de Club y Color de Fondo ---');
+  console.log('--- Iniciando verificación de Modificación de Club y Color Gris Perla ---');
 
   const random = Math.floor(1000000 + Math.random() * 9000000);
   const email = `propietario_${random}@kancha.test`;
@@ -65,16 +65,20 @@ async function ejecutar() {
   afirmar(Boolean(clubId), 'ID de club generado');
   afirmar(dataClub.colorFondo === '#0b0f14', 'Color de fondo inicial verificado');
 
-  // 3. Modificar datos y colores del club (PATCH con modo blanco/claro)
-  console.log('\n3. Modificar datos y colores del club');
+  // 3. Modificar datos y colores del club con fondo Gris Perla y Data URL grande
+  console.log('\n3. Modificar datos, logo Data URL y fondo Gris Perla');
+  // Simular logo en base64 de más de 1000 caracteres (lo que antes rompía con @MaxLength(500))
+  const logoDataUrl = 'data:image/png;base64,' + 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkWPjfDwAEfgH5b5KfaQAAAABJRU5ErkJggg=='.repeat(50);
+
   const nuevosColores = {
     nombre: 'Halcones Dorados BBC',
     deporte: 'beisbol',
     ciudad: 'Maracay',
-    colorPrimario: '#f59e0b',
-    colorSecundario: '#1e3a8a',
-    colorAcento: '#fde68a',
-    colorFondo: '#ffffff',
+    logoUrl: logoDataUrl,
+    colorPrimario: '#cfb73f',
+    colorSecundario: '#1f367a',
+    colorAcento: '#f07070',
+    colorFondo: '#f8fafc', // Gris Perla
   };
 
   const resPatch = await fetch(`${BASE_URL}/clubes/${clubId}`, {
@@ -91,10 +95,11 @@ async function ejecutar() {
   afirmar(dataPatch.nombre === 'Halcones Dorados BBC', 'Nombre actualizado verificado');
   afirmar(dataPatch.deporte === 'beisbol', 'Deporte actualizado verificado');
   afirmar(dataPatch.ciudad === 'Maracay', 'Ciudad actualizada verificada');
-  afirmar(dataPatch.colorPrimario === '#f59e0b', 'Color primario actualizado verificado');
-  afirmar(dataPatch.colorSecundario === '#1e3a8a', 'Color secundario (header) actualizado verificado');
-  afirmar(dataPatch.colorAcento === '#fde68a', 'Color acento actualizado verificado');
-  afirmar(dataPatch.colorFondo === '#ffffff', 'Color de fondo blanco actualizado verificado');
+  afirmar(dataPatch.colorPrimario === '#cfb73f', 'Color primario actualizado verificado');
+  afirmar(dataPatch.colorSecundario === '#1f367a', 'Color secundario (header) verificado');
+  afirmar(dataPatch.colorAcento === '#f07070', 'Color acento verificado');
+  afirmar(dataPatch.colorFondo === '#f8fafc', 'Color de fondo Gris Perla verificado');
+  afirmar(Boolean(dataPatch.logoUrl && dataPatch.logoUrl.length > 1000), 'Logo en Data URL grande persistido correctamente');
 
   // 4. Verificar en mis-clubes que los cambios persistan
   console.log('\n4. Verificación de persistencia en mis-clubes');
@@ -104,12 +109,12 @@ async function ejecutar() {
   const misClubes = await resMisClubes.json();
   const clubActualizado = misClubes.find((c) => c.id === clubId);
   afirmar(Boolean(clubActualizado), 'Club listado en mis-clubes');
-  afirmar(clubActualizado.colorPrimario === '#f59e0b', 'Color primario persiste correctamente');
-  afirmar(clubActualizado.colorSecundario === '#1e3a8a', 'Color secundario (header) persiste correctamente');
-  afirmar(clubActualizado.colorFondo === '#ffffff', 'Color de fondo blanco persiste correctamente');
+  afirmar(clubActualizado.colorPrimario === '#cfb73f', 'Color primario persiste correctamente');
+  afirmar(clubActualizado.colorSecundario === '#1f367a', 'Color secundario (header) persiste correctamente');
+  afirmar(clubActualizado.colorFondo === '#f8fafc', 'Color de fondo Gris Perla persiste correctamente');
   afirmar(clubActualizado.nombre === 'Halcones Dorados BBC', 'Nombre persiste correctamente');
 
-  console.log('\n🎉 ¡TODAS LAS PRUEBAS DE EDICIÓN Y FONDO BLANCO PASARON CON ÉXITO!\n');
+  console.log('\n🎉 ¡TODAS LAS PRUEBAS DE EDICIÓN, LOGO DATA URL Y FONDO GRIS PERLA PASARON CON ÉXITO!\n');
 }
 
 ejecutar().catch((err) => {

@@ -108,7 +108,8 @@ export function mezclarColores(hex1: string, hex2: string, peso: number): string
 }
 
 /**
- * Genera opciones inteligentes de temas (Fondo Blanco, Vibrante, Oscuro Pro, etc.)
+ * Genera opciones inteligentes de temas (Gris Perla Suave, Vibrante, Oscuro Pro, etc.)
+ * Se elimina el blanco puro (#ffffff) para evitar deslumbramiento o problemas de legibilidad.
  */
 export function generarOpcionesPaleta(coloresDetectados: string[]): OpcionPaleta[] {
   const c1 = coloresDetectados[0] || '#3ecf8e';
@@ -117,12 +118,12 @@ export function generarOpcionesPaleta(coloresDetectados: string[]): OpcionPaleta
 
   return [
     {
-      id: 'fresco',
-      nombre: 'Fondo Blanco Limpio',
-      descripcion: 'Interfaz luminosa con fondo blanco institucional y header corporativo.',
-      icono: '☀️',
+      id: 'perla',
+      nombre: 'Gris Perla Suave',
+      descripcion: 'Interfaz clara y descansada con fondo gris perla (#f8fafc) y header corporativo.',
+      icono: '🌫️',
       colores: [c1, c2, c3],
-      colorFondo: '#ffffff',
+      colorFondo: '#f8fafc',
       tipoFondo: 'claro',
     },
     {
@@ -149,8 +150,8 @@ export function generarOpcionesPaleta(coloresDetectados: string[]): OpcionPaleta
     },
     {
       id: 'monocromatico',
-      nombre: 'Perla y Acentos',
-      descripcion: 'Fondo gris perla sutil con degradados limpios del color insignia.',
+      nombre: 'Plata y Acentos',
+      descripcion: 'Fondo plata tenue (#f1f5f9) con degradados limpios del color insignia.',
       icono: '🎨',
       colores: [
         c1,
@@ -165,7 +166,7 @@ export function generarOpcionesPaleta(coloresDetectados: string[]): OpcionPaleta
 
 /**
  * Calcula todas las variables CSS para la aplicación completa Kancha
- * adaptando fondo (claro/blanco u oscuro), header/navbar, tarjetas y contrastes.
+ * adaptando fondo (gris perla claro u oscuro), header/navbar, tarjetas y contrastes.
  */
 export function calcularVariablesTema(
   colorPrimario: string = '#3ecf8e',
@@ -174,7 +175,6 @@ export function calcularVariablesTema(
   colorFondo: string = '#0b0f14'
 ): VariablesTema {
   const textoBotonPrimario = calcularContrasteTexto(colorPrimario);
-  const textoBotonSecundario = calcularContrasteTexto(colorSecundario);
 
   const esFondoClaro = calcularLuminancia(colorFondo) > 0.42;
 
@@ -185,11 +185,12 @@ export function calcularVariablesTema(
   let textoSuaveBase: string;
 
   if (esFondoClaro) {
-    fondoBase = colorFondo;
+    // Si intentan usar blanco puro (#ffffff), lo convertimos al Gris Perla (#f8fafc)
+    fondoBase = colorFondo.toLowerCase() === '#ffffff' ? '#f8fafc' : colorFondo;
     superficieBase = '#ffffff';
-    bordeBase = '#e2e8f0';
-    textoBase = '#0f172a';
-    textoSuaveBase = '#64748b';
+    bordeBase = '#cbd5e1'; // Borde contrastado para delimitar tarjetas e inputs sobre gris perla
+    textoBase = '#0f172a'; // Texto oscuro nítido
+    textoSuaveBase = '#475569';
   } else {
     fondoBase = colorFondo;
     superficieBase = mezclarColores('#141a22', colorSecundario, 0.08);
@@ -201,13 +202,16 @@ export function calcularVariablesTema(
   // Header y Menú: el colorSecundario viste directamente el Header / Navbar
   const headerBg = colorSecundario;
   const headerTexto = calcularContrasteTexto(headerBg);
-  const headerBorde = esFondoClaro ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.1)';
+  const headerBorde = esFondoClaro ? 'rgba(0, 0, 0, 0.12)' : 'rgba(255, 255, 255, 0.1)';
 
   const menuBg = colorSecundario;
   const lumMenu = calcularLuminancia(menuBg);
-  const menuTexto = lumMenu > 0.4 ? '#334155' : '#cbd5e1';
+  const menuTexto = lumMenu > 0.4 ? '#1e293b' : '#cbd5e1';
   const menuHoverBg = lumMenu > 0.4 ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.12)';
   const menuHoverTexto = lumMenu > 0.4 ? '#0f172a' : '#ffffff';
+
+  // Los botones secundarios viven sobre el fondo/superficie de la página, su texto debe contrastar con ella:
+  const textoBotonSecundario = esFondoClaro ? '#0f172a' : '#e8edf3';
 
   return {
     '--color-club-primario': colorPrimario,

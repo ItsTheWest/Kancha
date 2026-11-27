@@ -19,7 +19,7 @@ export class ActualizarClubDto {
 
   @IsString()
   @IsOptional()
-  @MaxLength(500)
+  @MaxLength(5_000_000, { message: 'El logo o imagen no puede exceder los 5MB.' })
   logoUrl?: string;
 
   @IsString()
@@ -39,6 +39,6 @@ export class ActualizarClubDto {
 
   @IsString()
   @IsOptional()
-  @IsHexColor({ message: 'El color de fondo debe ser un código hexadecimal válido (ej: #ffffff o #0b0f14).' })
+  @IsHexColor({ message: 'El color de fondo debe ser un código hexadecimal válido (ej: #f8fafc o #0b0f14).' })
   colorFondo?: string;
 }
