@@ -2,7 +2,9 @@ import { sql } from 'drizzle-orm';
 import {
   boolean,
   customType,
+  date,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -29,6 +31,17 @@ export const usuarios = pgTable('usuarios', {
   rol: text('rol', { enum: ['jugador', 'propietario'] }),
   nombres: text('nombres').notNull(),
   apellidos: text('apellidos').notNull(),
+  avatarUrl: text('avatar_url'),
+  fechaNacimiento: date('fecha_nacimiento'),
+  genero: text('genero'),
+  esMenor: boolean('es_menor').notNull().default(false),
+  estadoVerificacion: text('estado_verificacion', {
+    enum: ['no_verificado', 'pendiente', 'verificado', 'rechazado'],
+  })
+    .notNull()
+    .default('no_verificado'),
+  tipoVerificacion: text('tipo_verificacion', { enum: ['propia', 'representante'] }),
+  verificadoEn: timestamp('verificado_en', { withTimezone: true }),
   correoVerificadoEn: timestamp('correo_verificado_en', { withTimezone: true }),
   estado: text('estado', { enum: ['activo', 'suspendido'] }).notNull().default('activo'),
   creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
@@ -187,3 +200,54 @@ export const miembroRoles = pgTable(
   },
   (t) => [primaryKey({ columns: [t.miembroId, t.rolId] })],
 );
+
+// ============================================================================
+// Verificación de Identidad, Representantes y Archivos (Fase 1A)
+// ============================================================================
+
+export const representantesLegales = pgTable('representantes_legales', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  atletaId: uuid('atleta_id')
+    .notNull()
+    .unique()
+    .references(() => usuarios.id, { onDelete: 'cascade' }),
+  nombres: text('nombres').notNull(),
+  apellidos: text('apellidos').notNull(),
+  cedula: text('cedula').notNull(),
+  telefono: text('telefono').notNull(),
+  parentesco: text('parentesco', { enum: ['padre', 'madre', 'tutor_legal', 'otro'] }).notNull(),
+  documentoMenorUrl: text('documento_menor_url'),
+  documentoRepresentanteFrontalUrl: text('documento_representante_frontal_url'),
+  documentoRepresentanteTraseroUrl: text('documento_representante_trasero_url'),
+  creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
+  actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const verificacionesIdentidad = pgTable('verificaciones_identidad', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  usuarioId: uuid('usuario_id')
+    .notNull()
+    .references(() => usuarios.id, { onDelete: 'cascade' }),
+  tipo: text('tipo', { enum: ['cedula_adulto', 'menor_representado'] }).notNull(),
+  documentoFrontalUrl: text('documento_frontal_url').notNull(),
+  documentoTraseroUrl: text('documento_trasero_url'),
+  datosExtraidos: jsonb('datos_extraidos').notNull().default(sql`'{}'::jsonb`),
+  estado: text('estado', { enum: ['pendiente', 'aprobado', 'rechazado'] })
+    .notNull()
+    .default('aprobado'),
+  motivoRechazo: text('motivo_rechazo'),
+  creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const archivos = pgTable('archivos', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  usuarioId: uuid('usuario_id')
+    .notNull()
+    .references(() => usuarios.id, { onDelete: 'cascade' }),
+  clave: text('clave').notNull().unique(),
+  urlPublica: text('url_publica').notNull(),
+  tipoMime: text('tipo_mime').notNull(),
+  tamanoBytes: integer('tamano_bytes').notNull(),
+  proposito: text('proposito').notNull(),
+  creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
+});
