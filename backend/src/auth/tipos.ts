@@ -37,6 +37,13 @@ export interface PerfilUsuario {
   rol: 'jugador' | 'propietario' | null;
   cedula: string | null;
   telefono: string | null;
+  avatarUrl?: string | null;
+  fechaNacimiento?: string | null;
+  genero?: string | null;
+  esMenor: boolean;
+  estadoVerificacion: 'no_verificado' | 'pendiente' | 'verificado' | 'rechazado';
+  tipoVerificacion?: 'propia' | 'representante' | null;
+  verificadoEn?: Date | null;
   correoVerificadoEn: Date | null;
   estado: 'activo' | 'suspendido';
 }

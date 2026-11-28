@@ -53,8 +53,9 @@ export function NavegacionInferior() {
       </Link>
 
       <Link
-        href="/#perfil"
-        className="boton-nav"
+        href="/perfil"
+        className={`boton-nav ${rutaActual.startsWith('/perfil') ? 'activo' : ''}`}
+        aria-current={rutaActual.startsWith('/perfil') ? 'page' : undefined}
       >
         <svg
           xmlns="http://www.w3.org/2000/svg"

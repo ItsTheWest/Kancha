@@ -3,10 +3,10 @@ import { cookies } from 'next/headers';
 import { requerirSesion } from '../../lib/sesion';
 import { COOKIE_CLUB_ACTIVO } from '../../lib/cookies';
 import { calcularVariablesTema } from '../../lib/tema';
-import { cerrarSesion } from '../acciones/auth';
 import { obtenerMisClubes } from '../acciones/clubes';
 import { NavegacionInferior } from '../componentes/navegacion-inferior';
 import { SelectorClub } from '../componentes/selector-club';
+import { MenuUsuario } from '../componentes/menu-usuario';
 
 export const dynamic = 'force-dynamic';
 
@@ -76,17 +76,8 @@ export default async function LayoutPrivado({ children }: { children: ReactNode 
             <SelectorClub clubes={misClubes} clubActivoId={clubActivo?.id} />
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-            <span className="suave" style={{ fontSize: '0.85rem' }}>
-              <span style={{ color: 'var(--header-texto, var(--texto))', fontWeight: 500 }}>
-                {perfil.nombres} {perfil.apellidos}
-              </span> · {perfil.correo}
-            </span>
-            <form action={cerrarSesion}>
-              <button className="boton boton-secundario boton-chico" type="submit">
-                Salir
-              </button>
-            </form>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <MenuUsuario perfil={perfil} />
           </div>
         </header>
 

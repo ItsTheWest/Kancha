@@ -1,6 +1,19 @@
 // Cliente del backend (solo servidor). El navegador nunca habla con el backend: lo hace
 // este BFF por la red interna de Docker.
 
+export interface RepresentanteLegal {
+  id: string;
+  atletaId: string;
+  nombres: string;
+  apellidos: string;
+  cedula: string;
+  telefono: string;
+  parentesco: 'padre' | 'madre' | 'tutor_legal' | 'otro';
+  documentoMenorUrl: string | null;
+  documentoRepresentanteFrontalUrl: string | null;
+  documentoRepresentanteTraseroUrl: string | null;
+}
+
 export interface Perfil {
   id: string;
   codigoPublico: string;
@@ -10,8 +23,32 @@ export interface Perfil {
   rol: 'jugador' | 'propietario' | null;
   cedula: string | null;
   telefono: string | null;
+  avatarUrl: string | null;
+  fechaNacimiento: string | null;
+  genero: string | null;
+  esMenor: boolean;
+  estadoVerificacion: 'no_verificado' | 'pendiente' | 'verificado' | 'rechazado';
+  tipoVerificacion: 'propia' | 'representante' | null;
+  verificadoEn: string | null;
   correoVerificadoEn: string | null;
   estado: 'activo' | 'suspendido';
+}
+
+export interface DetallePerfilCompleto {
+  usuario: Perfil;
+  representante: RepresentanteLegal | null;
+  membresias: Array<{
+    miembroId: string;
+    clubId: string;
+    clubNombre: string;
+    clubSlug: string;
+    clubDeporte: string;
+    clubLogoUrl: string | null;
+    numeroCamiseta: number | null;
+    posicion: string | null;
+    estado: string;
+    rolNombre: string | null;
+  }>;
 }
 
 export interface ClubItem {

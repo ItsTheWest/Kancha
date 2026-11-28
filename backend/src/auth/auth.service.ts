@@ -404,6 +404,13 @@ export class AuthService {
       telefono: usuario.telefono,
       correoVerificadoEn: usuario.correoVerificadoEn,
       estado: usuario.estado,
+      avatarUrl: usuario.avatarUrl,
+      fechaNacimiento: usuario.fechaNacimiento,
+      genero: usuario.genero,
+      esMenor: Boolean(usuario.esMenor),
+      estadoVerificacion: (usuario.estadoVerificacion as any) || 'no_verificado',
+      tipoVerificacion: (usuario.tipoVerificacion as any) || null,
+      verificadoEn: usuario.verificadoEn,
     };
   }
 }
