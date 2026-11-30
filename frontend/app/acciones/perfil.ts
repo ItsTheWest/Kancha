@@ -58,6 +58,40 @@ export async function solicitarPresignedUrl(
   return { ok: true, datos: respuesta.datos };
 }
 
+// Sube un documento de identidad al backend, que calcula el hash del contenido y,
+// si es el frente de una cédula, lee el número con OCR.
+export async function subirDocumento(datos: {
+  proposito: 'cedula_frontal' | 'cedula_trasera' | 'partida_nacimiento';
+  tipoMime: string;
+  nombreArchivo: string;
+  contenidoBase64: string;
+}): Promise<
+  | { ok: true; urlPublica: string; cedulasDetectadas: string[] | null }
+  | { ok: false; error: string }
+> {
+  const token = await obtenerToken();
+  if (!token) {
+    return { ok: false, error: 'Sesión expirada. Inicia sesión nuevamente.' };
+  }
+
+  const respuesta = await llamarApi<{ urlPublica: string; cedulasDetectadas: string[] | null }>(
+    '/storage/documento',
+    { metodo: 'POST', token, cuerpo: datos, timeoutMs: 60_000 },
+  );
+
+  if (!respuesta.ok || !respuesta.datos) {
+    return {
+      ok: false,
+      error:
+        respuesta.codigo === 'sin_conexion'
+          ? 'No pudimos conectar con el servidor. Inténtalo de nuevo.'
+          : respuesta.codigo || 'No pudimos subir la imagen. Intenta con otra foto.',
+    };
+  }
+
+  return { ok: true, ...respuesta.datos };
+}
+
 // La cédula y la fecha de nacimiento las toma el backend del registro del usuario.
 export async function verificarIdentidadAdulto(datos: {
   documentoFrontalUrl: string;

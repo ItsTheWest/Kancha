@@ -82,6 +82,8 @@ interface Opciones {
   cuerpo?: unknown;
   ip?: string;
   agente?: string | null;
+  // Por defecto 15 s; el OCR de documentos necesita más.
+  timeoutMs?: number;
 }
 
 // El backend limita por IP: hay que reenviar la del cliente o todos parecerían el BFF.
@@ -101,7 +103,7 @@ export async function llamarApi<T>(ruta: string, opciones: Opciones = {}): Promi
       headers: cabeceras,
       body: opciones.cuerpo === undefined ? undefined : JSON.stringify(opciones.cuerpo),
       cache: 'no-store',
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(opciones.timeoutMs ?? 15_000),
     });
     let cuerpo: unknown = null;
     try {

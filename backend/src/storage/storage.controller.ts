@@ -1,6 +1,7 @@
 import { Body, Controller, Post } from '@nestjs/common';
 import { StorageService } from './storage.service';
 import { SolicitarPresignedUrlDto } from './dto/presigned-url.dto';
+import { SubirDocumentoDto } from './dto/subir-documento.dto';
 import { UsuarioActual } from '../auth/decoradores/usuario-actual.decorador';
 import type { UsuarioAutenticado } from '../auth/tipos';
 
@@ -20,5 +21,13 @@ export class StorageController {
       dto.tamanoBytes,
       dto.proposito,
     );
+  }
+
+  @Post('documento')
+  async subirDocumento(
+    @UsuarioActual() usuario: UsuarioAutenticado,
+    @Body() dto: SubirDocumentoDto,
+  ) {
+    return this.storageService.subirDocumento(usuario.id, dto);
   }
 }

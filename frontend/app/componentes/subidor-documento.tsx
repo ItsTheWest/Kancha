@@ -1,15 +1,45 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { solicitarPresignedUrl } from '../acciones/perfil';
+import { subirDocumento } from '../acciones/perfil';
 
 interface Props {
   etiqueta: string;
   descripcion: string;
-  proposito: 'cedula_frontal' | 'cedula_trasera' | 'partida_nacimiento' | 'avatar' | 'general';
+  proposito: 'cedula_frontal' | 'cedula_trasera' | 'partida_nacimiento';
   alSubir: (url: string) => void;
   urlActual?: string;
   obligatorio?: boolean;
+}
+
+const TIPOS_ACEPTADOS = ['image/jpeg', 'image/png', 'image/webp'];
+// Hasta este tamaño se envía el archivo original (hash idéntico si se repite la misma foto).
+const TAMANO_SIN_REDUCIR = 4 * 1024 * 1024;
+const LADO_MAXIMO = 2000;
+
+function leerComoDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result as string);
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+}
+
+// Fotos grandes o en formatos no soportados (HEIC…) se reducen a JPEG en un canvas.
+async function prepararImagen(archivo: File): Promise<{ tipoMime: string; dataUrl: string }> {
+  if (TIPOS_ACEPTADOS.includes(archivo.type) && archivo.size <= TAMANO_SIN_REDUCIR) {
+    return { tipoMime: archivo.type, dataUrl: await leerComoDataUrl(archivo) };
+  }
+
+  const bitmap = await createImageBitmap(archivo);
+  const escala = Math.min(1, LADO_MAXIMO / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * escala);
+  canvas.height = Math.round(bitmap.height * escala);
+  canvas.getContext('2d')?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return { tipoMime: 'image/jpeg', dataUrl: canvas.toDataURL('image/jpeg', 0.9) };
 }
 
 export function SubidorDocumento({
@@ -23,63 +53,41 @@ export function SubidorDocumento({
   const [subiendo, setSubiendo] = useState(false);
   const [vistaPrevia, setVistaPrevia] = useState<string | null>(urlActual || null);
   const [error, setError] = useState<string | null>(null);
+  // Resultado del OCR del frente de la cédula: null = no aplica / aún no se sube.
+  const [cedulasLeidas, setCedulasLeidas] = useState<string[] | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   async function manejarSeleccion(e: React.ChangeEvent<HTMLInputElement>) {
     const archivo = e.target.files?.[0];
+    e.target.value = '';
     if (!archivo) return;
 
     setError(null);
+    setCedulasLeidas(null);
     setSubiendo(true);
+    alSubir('');
 
     try {
-      // 1. Mostrar vista previa local inmediata
-      const reader = new FileReader();
-      reader.onload = (evento) => {
-        const resultado = evento.target?.result as string;
-        setVistaPrevia(resultado);
-      };
-      reader.readAsDataURL(archivo);
+      const { tipoMime, dataUrl } = await prepararImagen(archivo);
+      setVistaPrevia(dataUrl);
 
-      // 2. Solicitar presigned URL a Cloudflare R2
-      const res = await solicitarPresignedUrl(
-        archivo.name,
-        archivo.type || 'image/jpeg',
-        archivo.size,
+      const res = await subirDocumento({
         proposito,
-      );
+        tipoMime,
+        nombreArchivo: archivo.name,
+        contenidoBase64: dataUrl.slice(dataUrl.indexOf(',') + 1),
+      });
 
-      if (res.ok && res.datos) {
-        // 3. Subir archivo al bucket de R2 mediante la presigned PUT URL
-        try {
-          const uploadRes = await fetch(res.datos.uploadUrl, {
-            method: 'PUT',
-            headers: {
-              'Content-Type': archivo.type || 'image/jpeg',
-            },
-            body: archivo,
-          });
-
-          if (uploadRes.ok) {
-            alSubir(res.datos.urlPublica);
-          } else {
-            // Fallback a data URL si R2 localmente responde sin acceso
-            alSubir(res.datos.urlPublica || vistaPrevia || '');
-          }
-        } catch {
-          // Si la presigned PUT directa es bloqueada por CORS en navegador local, usar URL generada
-          alSubir(res.datos.urlPublica);
-        }
-      } else {
-        // En caso de modo desarrollo offline, registrar la imagen
-        const dataUrl = await new Promise<string>((resolve) => {
-          const r = new FileReader();
-          r.onload = () => resolve(r.result as string);
-          r.readAsDataURL(archivo);
-        });
-        alSubir(dataUrl);
+      if (!res.ok) {
+        setVistaPrevia(null);
+        setError(res.error);
+        return;
       }
-    } catch (err) {
+
+      setCedulasLeidas(res.cedulasDetectadas);
+      alSubir(res.urlPublica);
+    } catch {
+      setVistaPrevia(null);
       setError('No pudimos procesar la imagen. Intenta con otra foto.');
     } finally {
       setSubiendo(false);
@@ -99,7 +107,7 @@ export function SubidorDocumento({
         <label style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--texto)' }}>
           {etiqueta} {obligatorio && <span style={{ color: 'var(--acento, #ef4444)' }}>*</span>}
         </label>
-        {vistaPrevia && (
+        {vistaPrevia && !subiendo && (
           <span
             style={{
               fontSize: '0.75rem',
@@ -119,7 +127,7 @@ export function SubidorDocumento({
       </p>
 
       <div
-        onClick={() => inputRef.current?.click()}
+        onClick={() => !subiendo && inputRef.current?.click()}
         style={{
           border: `2px dashed ${vistaPrevia ? 'var(--primario, #3ecf8e)' : 'var(--borde, #2b3544)'}`,
           borderRadius: '0.75rem',
@@ -171,7 +179,11 @@ export function SubidorDocumento({
                 borderRadius: '0.25rem',
               }}
             >
-              Toca para cambiar
+              {subiendo
+                ? proposito === 'cedula_frontal'
+                  ? 'Leyendo cédula…'
+                  : 'Subiendo…'
+                : 'Toca para cambiar'}
             </div>
           </div>
         ) : (
@@ -201,8 +213,21 @@ export function SubidorDocumento({
         )}
       </div>
 
+      {cedulasLeidas && !subiendo && (
+        <span
+          style={{
+            fontSize: '0.8rem',
+            color: cedulasLeidas.length > 0 ? 'var(--texto)' : '#f59e0b',
+          }}
+        >
+          {cedulasLeidas.length > 0
+            ? `Número leído: ${cedulasLeidas.map((n) => Number(n).toLocaleString('es-VE')).join(' / ')}`
+            : 'No pudimos leer el número de cédula. Toma otra foto más nítida, con buena luz y sin reflejos.'}
+        </span>
+      )}
+
       {error && (
-        <span style={{ color: '#ef4444', fontSize: '0.8rem', marginTop: '0.25rem' }}>
+        <span role="alert" style={{ color: '#ef4444', fontSize: '0.8rem', marginTop: '0.25rem' }}>
           {error}
         </span>
       )}

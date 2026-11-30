@@ -83,11 +83,19 @@ CREATE TABLE IF NOT EXISTS archivos (
   tipo_mime     text        NOT NULL,
   tamano_bytes  integer     NOT NULL,
   proposito     text        NOT NULL,
+  hash_sha256   text,
+  datos_ocr     jsonb,
   creado_en     timestamptz NOT NULL DEFAULT now(),
 
   CONSTRAINT archivos_tamano_positivo CHECK (tamano_bytes > 0),
+  CONSTRAINT archivos_hash_formato CHECK (hash_sha256 IS NULL OR hash_sha256 ~ '^[0-9a-f]{64}$'),
   CONSTRAINT archivos_proposito_valido CHECK (proposito IN ('avatar', 'cedula_frontal', 'cedula_trasera', 'partida_nacimiento', 'logo_club', 'general'))
 );
 
 CREATE INDEX IF NOT EXISTS archivos_usuario_idx ON archivos(usuario_id);
 CREATE INDEX IF NOT EXISTS archivos_proposito_idx ON archivos(proposito);
+CREATE INDEX IF NOT EXISTS archivos_hash_idx ON archivos(hash_sha256);
+CREATE INDEX IF NOT EXISTS archivos_url_idx ON archivos(url_publica);
+
+COMMENT ON COLUMN archivos.hash_sha256 IS 'SHA-256 del contenido real del archivo (no de la URL). Detecta la misma imagen subida en otra cuenta.';
+COMMENT ON COLUMN archivos.datos_ocr IS 'Resultado del OCR del anverso de la cédula: números detectados y confianza.';

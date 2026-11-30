@@ -1,7 +1,9 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray, ne, or, sql } from 'drizzle-orm';
 import { DB, type Database } from '../database/database.module';
 import {
+  archivos,
+  type DatosOcr,
   clubes,
   miembroRoles,
   miembrosClub,
@@ -11,6 +13,8 @@ import {
   verificacionesIdentidad,
 } from '../database/schema';
 import { esMenorDeEdad, validarFechaNacimiento } from '../auth/fecha-nacimiento';
+import type { PropositoDocumento } from '../storage/dto/subir-documento.dto';
+import { mismaCedula } from '../storage/ocr.service';
 import { ActualizarPerfilDto } from './dto/actualizar-perfil.dto';
 import { VerificarAdultoDto } from './dto/verificar-adulto.dto';
 import { VerificarMenorDto } from './dto/verificar-menor.dto';
@@ -137,6 +141,66 @@ export class PerfilService {
     return { ...usuario, cedula: usuario.cedula, fechaNacimiento: usuario.fechaNacimiento };
   }
 
+  // Busca el archivo subido por ESTE usuario con esa URL. Así no se pueden usar
+  // fotos de otra cuenta ni URLs arbitrarias, y se obtiene el hash real del contenido.
+  private async documentoPropio(
+    url: string,
+    usuarioId: string,
+    proposito: PropositoDocumento,
+    nombre: string,
+  ) {
+    const archivo = await this.db.query.archivos.findFirst({
+      where: and(
+        eq(archivos.urlPublica, url),
+        eq(archivos.usuarioId, usuarioId),
+        eq(archivos.proposito, proposito),
+      ),
+    });
+    if (!archivo?.hashSha256) {
+      throw new BadRequestException(`No encontramos la foto de ${nombre}. Vuelve a subirla.`);
+    }
+    return { ...archivo, hashSha256: archivo.hashSha256 };
+  }
+
+  // ¿Alguna de estas imágenes ya sirvió para verificar OTRA cuenta?
+  private async imagenUsadaEnOtraCuenta(
+    usuarioId: string,
+    tipo: 'cedula_adulto' | 'menor_representado',
+    claves: string[],
+    hashes: string[],
+  ): Promise<boolean> {
+    const condiciones = claves.map(
+      (clave) => inArray(sql`${verificacionesIdentidad.datosExtraidos} ->> ${clave}`, hashes),
+    );
+    const previa = await this.db.query.verificacionesIdentidad.findFirst({
+      columns: { id: true },
+      where: and(
+        ne(verificacionesIdentidad.usuarioId, usuarioId),
+        eq(verificacionesIdentidad.tipo, tipo),
+        eq(verificacionesIdentidad.estado, 'aprobado'),
+        or(...condiciones),
+      ),
+    });
+    return Boolean(previa);
+  }
+
+  // Exige que el OCR del anverso haya leído exactamente la cédula esperada.
+  private exigirCedulaEnFoto(datosOcr: DatosOcr | null, cedulaEsperada: string, quien: string) {
+    const leidas = datosOcr?.cedulas ?? [];
+    if (leidas.length === 0) {
+      throw new BadRequestException(
+        `No pudimos leer el número de cédula en la foto del frente ${quien}. Toma una foto más nítida, con buena luz, sin reflejos y con la cédula completa.`,
+      );
+    }
+    if (!leidas.some((n) => mismaCedula(n, cedulaEsperada))) {
+      const conPuntos = (n: string) => Number(n.replace(/[^0-9]/g, '')).toLocaleString('es-VE');
+      const esperada = `${cedulaEsperada.charAt(0).toUpperCase()}-${conPuntos(cedulaEsperada)}`;
+      throw new BadRequestException(
+        `La cédula de la foto (${conPuntos(leidas[0])}) no coincide con la cédula ${quien} (${esperada}).`,
+      );
+    }
+  }
+
   async verificarAdulto(usuarioId: string, dto: VerificarAdultoDto) {
     const usuario = await this.usuarioParaVerificar(usuarioId);
 
@@ -145,6 +209,24 @@ export class PerfilService {
         'Según tu fecha de nacimiento eres menor de edad: la verificación debe hacerla tu representante legal.',
       );
     }
+
+    const frontal = await this.documentoPropio(dto.documentoFrontalUrl, usuarioId, 'cedula_frontal', 'el frente de tu cédula');
+    const trasero = await this.documentoPropio(dto.documentoTraseroUrl, usuarioId, 'cedula_trasera', 'el reverso de tu cédula');
+
+    if (frontal.hashSha256 === trasero.hashSha256) {
+      throw new BadRequestException(
+        'Subiste la misma foto como frente y reverso. Debes subir ambos lados de la cédula.',
+      );
+    }
+
+    const hashes = [frontal.hashSha256, trasero.hashSha256];
+    if (await this.imagenUsadaEnOtraCuenta(usuarioId, 'cedula_adulto', ['hashFrontal', 'hashTrasero'], hashes)) {
+      throw new BadRequestException(
+        'Esta foto de cédula ya fue usada para verificar otra cuenta. Cada cédula verifica una sola cuenta.',
+      );
+    }
+
+    this.exigirCedulaEnFoto(frontal.datosOcr, usuario.cedula, 'registrada en tu cuenta');
 
     await this.db
       .update(usuarios)
@@ -161,7 +243,12 @@ export class PerfilService {
       tipo: 'cedula_adulto',
       documentoFrontalUrl: dto.documentoFrontalUrl,
       documentoTraseroUrl: dto.documentoTraseroUrl,
-      datosExtraidos: { cedula: usuario.cedula },
+      datosExtraidos: {
+        cedula: usuario.cedula,
+        hashFrontal: frontal.hashSha256,
+        hashTrasero: trasero.hashSha256,
+        ocr: frontal.datosOcr,
+      },
       estado: 'aprobado',
     });
 
@@ -181,6 +268,34 @@ export class PerfilService {
     if (cedulaRep === usuario.cedula.toUpperCase()) {
       throw new BadRequestException('La cédula del representante no puede ser la misma del atleta.');
     }
+
+    const docMenor = await this.documentoPropio(dto.documentoMenorUrl, usuarioId, 'partida_nacimiento', 'la partida de nacimiento');
+    const repFrontal = await this.documentoPropio(
+      dto.documentoRepresentanteFrontalUrl,
+      usuarioId,
+      'cedula_frontal',
+      'el frente de la cédula del representante',
+    );
+    const repTrasero = await this.documentoPropio(
+      dto.documentoRepresentanteTraseroUrl,
+      usuarioId,
+      'cedula_trasera',
+      'el reverso de la cédula del representante',
+    );
+
+    if (repFrontal.hashSha256 === repTrasero.hashSha256) {
+      throw new BadRequestException(
+        'Subiste la misma foto como frente y reverso de la cédula del representante.',
+      );
+    }
+
+    // La partida de nacimiento es única por atleta. La cédula del representante
+    // sí puede repetirse entre cuentas (hermanos con el mismo representante).
+    if (await this.imagenUsadaEnOtraCuenta(usuarioId, 'menor_representado', ['hashDocumentoMenor'], [docMenor.hashSha256])) {
+      throw new BadRequestException('Esta partida de nacimiento ya fue usada para verificar otra cuenta.');
+    }
+
+    this.exigirCedulaEnFoto(repFrontal.datosOcr, cedulaRep, 'indicada para el representante');
 
     await this.db
       .update(usuarios)
@@ -215,6 +330,10 @@ export class PerfilService {
       documentoTraseroUrl: dto.documentoRepresentanteTraseroUrl,
       datosExtraidos: {
         cedulaAtleta: usuario.cedula,
+        hashDocumentoMenor: docMenor.hashSha256,
+        hashRepFrontal: repFrontal.hashSha256,
+        hashRepTrasero: repTrasero.hashSha256,
+        ocr: repFrontal.datosOcr,
         representante: {
           nombres: dto.representanteNombres,
           apellidos: dto.representanteApellidos,

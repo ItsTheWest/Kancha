@@ -248,5 +248,14 @@ export const archivos = pgTable('archivos', {
   tipoMime: text('tipo_mime').notNull(),
   tamanoBytes: integer('tamano_bytes').notNull(),
   proposito: text('proposito').notNull(),
+  hashSha256: text('hash_sha256'),
+  datosOcr: jsonb('datos_ocr').$type<DatosOcr>(),
   creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
 });
+
+export interface DatosOcr {
+  // Números de cédula (solo dígitos) leídos en la imagen.
+  cedulas: string[];
+  // Confianza media de Tesseract (0-100).
+  confianza: number;
+}
