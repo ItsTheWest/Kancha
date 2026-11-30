@@ -12,6 +12,7 @@ import type { Database } from '../database/database.module';
 import { credencialesAcceso, sesiones, usuarios } from '../database/schema';
 import { REDIS } from '../redis/redis.module';
 import { ContrasenasService } from './contrasenas.service';
+import { esMenorDeEdad, validarFechaNacimiento } from './fecha-nacimiento';
 import { CorreoService } from './correo.service';
 import type { CompletarPerfilDto } from './dto/completar-perfil.dto';
 import type { InicioSesionDto } from './dto/inicio-sesion.dto';
@@ -30,6 +31,10 @@ const CLAVE_RESULTADO = (hash: string) => `auth:refresco:resultado:${hash}`;
 const CLAVE_CERROJO = (hash: string) => `auth:refresco:cerrojo:${hash}`;
 const VENTANA_IDEMPOTENCIA_SEG = 30;
 const ESPERA_MAX_MS = 5000;
+
+// El perfil está completo cuando tiene rol, cédula y fecha de nacimiento.
+const perfilCompleto = (u: Pick<FilaUsuario, 'rol' | 'cedula' | 'fechaNacimiento'> | undefined) =>
+  Boolean(u?.rol && u?.cedula && u?.fechaNacimiento);
 
 const esViolacionUnica = (error: unknown): boolean => {
   const e = error as { code?: string; cause?: { code?: string } };
@@ -54,6 +59,7 @@ export class AuthService {
     const correo = dto.correo.trim().toLowerCase();
     const cedula = dto.cedula.trim().toUpperCase();
     const telefono = dto.telefono ? dto.telefono.trim() : null;
+    validarFechaNacimiento(dto.fechaNacimiento);
     const passwordHash = await this.contrasenas.hashear(dto.contrasena);
     let usuario: FilaUsuario;
     try {
@@ -67,6 +73,8 @@ export class AuthService {
             rol: dto.rol,
             cedula,
             telefono,
+            fechaNacimiento: dto.fechaNacimiento,
+            esMenor: esMenorDeEdad(dto.fechaNacimiento),
           })
           .returning();
         await tx
@@ -221,7 +229,7 @@ export class AuthService {
       if (resultado.tipo === 'invalida') throw new UnauthorizedException('sesion_invalida');
 
       const [usuario] = await this.db.select().from(usuarios).where(eq(usuarios.id, resultado.usuarioId));
-      const estaCompleto = Boolean(usuario?.rol && usuario?.cedula);
+      const estaCompleto = perfilCompleto(usuario);
 
       const acceso = this.tokens.firmarAcceso(resultado.usuarioId, resultado.familiaId, estaCompleto);
       const emitidos: TokensEmitidos = {
@@ -261,6 +269,7 @@ export class AuthService {
   async completarPerfil(usuarioId: string, dto: CompletarPerfilDto, meta: MetaPeticion): Promise<RespuestaSesion> {
     const cedula = dto.cedula.trim().toUpperCase();
     const telefono = dto.telefono ? dto.telefono.trim() : null;
+    validarFechaNacimiento(dto.fechaNacimiento);
     let actualizado: FilaUsuario;
     try {
       const [u] = await this.db
@@ -269,6 +278,8 @@ export class AuthService {
           rol: dto.rol,
           cedula,
           telefono,
+          fechaNacimiento: dto.fechaNacimiento,
+          esMenor: esMenorDeEdad(dto.fechaNacimiento),
           actualizadoEn: new Date(),
         })
         .where(eq(usuarios.id, usuarioId))
@@ -309,8 +320,8 @@ export class AuthService {
     if (vinculo.revocarSesionesPrevias) await this.tokens.revocarUsuario(vinculo.usuario.id);
 
     const respuesta = await this.abrirSesion(vinculo.usuario, meta);
-    // Si el usuario no tiene rol ni cédula, se le envía a completar perfil.
-    const perfilIncompleto = !vinculo.usuario.rol || !vinculo.usuario.cedula;
+    // Si le falta rol, cédula o fecha de nacimiento, se le envía a completar perfil.
+    const perfilIncompleto = !perfilCompleto(vinculo.usuario);
     const destinoFinal = perfilIncompleto ? '/completar-perfil' : identidad.siguiente;
 
     return { ...respuesta, siguiente: destinoFinal };
@@ -370,7 +381,7 @@ export class AuthService {
 
   private async abrirSesion(usuario: FilaUsuario, meta: MetaPeticion): Promise<RespuestaSesion> {
     const { refreshToken, familiaId } = await this.sesiones.iniciar(usuario.id, meta);
-    const estaCompleto = Boolean(usuario.rol && usuario.cedula);
+    const estaCompleto = perfilCompleto(usuario);
     const acceso = this.tokens.firmarAcceso(usuario.id, familiaId, estaCompleto);
     return {
       usuario: this.aPerfil(usuario),

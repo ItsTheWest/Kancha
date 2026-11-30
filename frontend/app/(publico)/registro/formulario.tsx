@@ -87,6 +87,23 @@ export function FormularioRegistro() {
       </label>
 
       <label>
+        Fecha de nacimiento
+        <input
+          type="date"
+          name="fechaNacimiento"
+          max={new Date().toISOString().slice(0, 10)}
+          min="1900-01-01"
+          defaultValue={estado?.campos?.fechaNacimiento}
+          required
+          className={estado?.errores?.fechaNacimiento ? 'con-error' : undefined}
+        />
+        <small>Se usa para tu carnet y para saber si necesitas un representante legal.</small>
+        {estado?.errores?.fechaNacimiento && (
+          <span className="error-campo" role="alert">{estado.errores.fechaNacimiento}</span>
+        )}
+      </label>
+
+      <label>
         Teléfono móvil (opcional)
         <div className="grupo-telefono">
           <select name="codigoTelefono" defaultValue={estado?.campos?.codigoTelefono ?? '0412'}>

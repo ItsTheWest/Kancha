@@ -47,6 +47,25 @@ async function metaCliente() {
 
 const texto = (datos: FormData, nombre: string) => String(datos.get(nombre) ?? '').trim();
 
+// Devuelve el mensaje de error de la fecha de nacimiento, o undefined si es válida.
+function errorFechaNacimiento(fecha: string): string | undefined {
+  if (!fecha) return 'Ingresa tu fecha de nacimiento.';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return 'La fecha de nacimiento no es válida.';
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+  const hoy = new Date();
+  let edad = hoy.getFullYear() - anio;
+  if (hoy.getMonth() + 1 < mes || (hoy.getMonth() + 1 === mes && hoy.getDate() < dia)) edad--;
+  if (edad < 3) return 'La fecha de nacimiento no puede ser futura ni tan reciente.';
+  if (edad > 110) return 'Revisa el año de tu fecha de nacimiento.';
+  return undefined;
+}
+
+function mensajeFechaBackend(codigo: string | null): string | undefined {
+  if (codigo === 'fecha_nacimiento_invalida') return 'La fecha de nacimiento no existe.';
+  if (codigo === 'fecha_nacimiento_fuera_de_rango') return 'La fecha de nacimiento está fuera de rango.';
+  return undefined;
+}
+
 export async function iniciarSesion(
   _anterior: EstadoFormulario,
   datos: FormData,
@@ -106,6 +125,7 @@ export async function registrarse(
   const numDoc = texto(datos, 'numeroDocumento').replace(/[^0-9]/g, '');
   const codigoTel = texto(datos, 'codigoTelefono') || '0412';
   const numTel = texto(datos, 'numeroTelefono').replace(/[^0-9]/g, '');
+  const fechaNacimiento = texto(datos, 'fechaNacimiento');
   const contrasena = String(datos.get('contrasena') ?? '');
   const confirmacion = String(datos.get('confirmacion') ?? '');
 
@@ -118,9 +138,13 @@ export async function registrarse(
     numeroDocumento: numDoc,
     codigoTelefono: codigoTel,
     numeroTelefono: numTel,
+    fechaNacimiento,
   };
 
   const errores: Record<string, string> = {};
+
+  const errorFecha = errorFechaNacimiento(fechaNacimiento);
+  if (errorFecha) errores.fechaNacimiento = errorFecha;
 
   if (!nombres) {
     errores.nombres = 'Ingresa tus nombres.';
@@ -188,12 +212,15 @@ export async function registrarse(
       rol,
       cedula: `${tipoDoc}${numDoc}`,
       telefono,
+      fechaNacimiento,
       contrasena,
     },
     ...(await metaCliente()),
   });
 
   if (!respuesta.ok || !respuesta.datos) {
+    const errorFechaApi = mensajeFechaBackend(respuesta.codigo);
+    if (errorFechaApi) return { errores: { fechaNacimiento: errorFechaApi }, campos };
     if (respuesta.codigo === 'correo_en_uso') {
       return {
         errores: { correo: 'Ya existe una cuenta con este correo electrónico.' },
@@ -222,6 +249,7 @@ export async function completarPerfilAction(
   const numDoc = texto(datos, 'numeroDocumento').replace(/[^0-9]/g, '');
   const codigoTel = texto(datos, 'codigoTelefono') || '0412';
   const numTel = texto(datos, 'numeroTelefono').replace(/[^0-9]/g, '');
+  const fechaNacimiento = texto(datos, 'fechaNacimiento');
 
   const campos = {
     rol,
@@ -229,9 +257,13 @@ export async function completarPerfilAction(
     numeroDocumento: numDoc,
     codigoTelefono: codigoTel,
     numeroTelefono: numTel,
+    fechaNacimiento,
   };
 
   const errores: Record<string, string> = {};
+
+  const errorFecha = errorFechaNacimiento(fechaNacimiento);
+  if (errorFecha) errores.fechaNacimiento = errorFecha;
 
   if (!rol || (rol !== 'jugador' && rol !== 'propietario')) {
     errores.rol = 'Selecciona un rol válido (Jugador o Propietario).';
@@ -266,11 +298,14 @@ export async function completarPerfilAction(
       rol,
       cedula: `${tipoDoc}${numDoc}`,
       telefono,
+      fechaNacimiento,
     },
     ...(await metaCliente()),
   });
 
   if (!respuesta.ok || !respuesta.datos) {
+    const errorFechaApi = mensajeFechaBackend(respuesta.codigo);
+    if (errorFechaApi) return { errores: { fechaNacimiento: errorFechaApi }, campos };
     if (respuesta.codigo === 'cedula_en_uso') {
       return {
         errores: { cedula: 'Ya existe una cuenta registrada con esta cédula o RIF.' },

@@ -12,6 +12,15 @@ ALTER TABLE usuarios
   ADD COLUMN IF NOT EXISTS tipo_verificacion text,
   ADD COLUMN IF NOT EXISTS verificado_en timestamptz;
 
+-- La fecha de nacimiento se pide en el registro (o al completar perfil con Google);
+-- es nullable solo para filas creadas antes de exigirla.
+ALTER TABLE usuarios
+  DROP CONSTRAINT IF EXISTS usuarios_fecha_nacimiento_valida,
+  ADD CONSTRAINT usuarios_fecha_nacimiento_valida
+    CHECK (fecha_nacimiento IS NULL OR fecha_nacimiento >= DATE '1900-01-01');
+
+COMMENT ON COLUMN usuarios.fecha_nacimiento IS 'Fecha de nacimiento declarada en el registro. Define si el atleta es menor de edad (es_menor).';
+
 ALTER TABLE usuarios
   DROP CONSTRAINT IF EXISTS usuarios_estado_verificacion_valido,
   ADD CONSTRAINT usuarios_estado_verificacion_valido

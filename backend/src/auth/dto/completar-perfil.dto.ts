@@ -24,4 +24,11 @@ export class CompletarPerfilDto {
     message: 'El teléfono debe contener entre 10 y 15 dígitos.',
   })
   telefono?: string;
+
+  @Transform(recortar)
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+    message: 'La fecha de nacimiento debe tener formato AAAA-MM-DD.',
+  })
+  fechaNacimiento: string;
 }
