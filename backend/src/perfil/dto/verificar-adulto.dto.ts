@@ -1,26 +1,13 @@
-import { IsNotEmpty, IsObject, IsOptional, IsString, Matches } from 'class-validator';
+import { IsNotEmpty, IsString } from 'class-validator';
 
+// La cédula y la fecha de nacimiento salen del registro del usuario; aquí solo
+// llegan las fotos de la cédula.
 export class VerificarAdultoDto {
   @IsString()
-  @IsNotEmpty()
-  @Matches(/^[VEJGCvejgc][0-9]{6,10}$/, {
-    message: 'La cédula debe comenzar con V, E, J, G o C seguido de 6 a 10 dígitos.',
-  })
-  cedula: string;
-
-  @IsString()
-  @IsNotEmpty()
-  fechaNacimiento: string;
-
-  @IsString()
-  @IsNotEmpty()
+  @IsNotEmpty({ message: 'El anverso (frente) de la cédula es obligatorio.' })
   documentoFrontalUrl: string;
 
   @IsString()
-  @IsNotEmpty()
+  @IsNotEmpty({ message: 'El reverso de la cédula es obligatorio.' })
   documentoTraseroUrl: string;
-
-  @IsOptional()
-  @IsObject()
-  datosExtraidos?: Record<string, any>;
 }

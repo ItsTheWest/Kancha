@@ -39,16 +39,14 @@ CREATE TABLE IF NOT EXISTS representantes_legales (
   apellidos                           text        NOT NULL,
   cedula                              text        NOT NULL,
   telefono                            text        NOT NULL,
-  parentesco                          text        NOT NULL,
   documento_menor_url                 text,
   documento_representante_frontal_url text,
   documento_representante_trasero_url text,
   creado_en                           timestamptz NOT NULL DEFAULT now(),
   actualizado_en                      timestamptz NOT NULL DEFAULT now(),
 
-  CONSTRAINT rep_parentesco_valido CHECK (parentesco IN ('padre', 'madre', 'tutor_legal', 'otro')),
   CONSTRAINT rep_cedula_formato CHECK (cedula ~ '^[VEJGCvejgc][0-9]{6,10}$'),
-  CONSTRAINT rep_telefono_formato CHECK (telefono ~ '^\+?[0-9]{10,15}$')
+  CONSTRAINT rep_telefono_formato CHECK (telefono ~ '^0[0-9]{10}$')
 );
 
 CREATE TRIGGER representantes_legales_actualizado_en

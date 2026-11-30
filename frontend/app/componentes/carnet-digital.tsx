@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import QRCode from 'qrcode';
 import Link from 'next/link';
 import type { DetallePerfilCompleto } from '../../lib/api';
+import { formatearTelefono, telefonoInternacional } from '../../lib/datos-personales';
 
 interface Props {
   perfilCompleto: DetallePerfilCompleto;
@@ -306,9 +307,6 @@ export function CarnetDigital({ perfilCompleto }: Props) {
                 <span className="suave" style={{ fontSize: '0.8rem' }}>
                   Cédula de Identidad: {representante.cedula}
                 </span>
-                <span className="suave" style={{ fontSize: '0.8rem' }}>
-                  Parentesco: {representante.parentesco.toUpperCase()}
-                </span>
                 <div
                   style={{
                     marginTop: '0.5rem',
@@ -319,12 +317,10 @@ export function CarnetDigital({ perfilCompleto }: Props) {
                   }}
                 >
                   <span style={{ fontSize: '0.75rem', color: '#93c5fd', display: 'block' }}>
-                    Teléfono de Emergencia / WhatsApp:
+                    Teléfono de Emergencia:
                   </span>
                   <a
-                    href={`https://wa.me/${representante.telefono.replace(/[^0-9]/g, '')}`}
-                    target="_blank"
-                    rel="noreferrer"
+                    href={`tel:+${telefonoInternacional(representante.telefono)}`}
                     style={{
                       fontSize: '0.95rem',
                       fontWeight: 700,
@@ -332,7 +328,7 @@ export function CarnetDigital({ perfilCompleto }: Props) {
                       textDecoration: 'none',
                     }}
                   >
-                    {representante.telefono} ↗
+                    {formatearTelefono(representante.telefono)}
                   </a>
                 </div>
               </div>

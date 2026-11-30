@@ -1,51 +1,48 @@
-import { IsIn, IsNotEmpty, IsOptional, IsString, Matches } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsNotEmpty, IsString, Matches, MaxLength } from 'class-validator';
 
+const recortar = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() : value;
+
+// Los datos del atleta (cédula, fecha de nacimiento) salen de su registro.
 export class VerificarMenorDto {
-  // Datos del Atleta
   @IsString()
-  @IsNotEmpty()
-  fechaNacimiento: string;
-
-  @IsOptional()
-  @IsString()
-  identificadorMenor?: string;
-
-  @IsString()
-  @IsNotEmpty()
-  documentoMenorUrl: string; // Partida de nacimiento o cédula escolar
+  @IsNotEmpty({ message: 'El documento probatorio del menor es obligatorio.' })
+  documentoMenorUrl: string;
 
   // Datos del Representante Legal
+  @Transform(recortar)
   @IsString()
-  @IsNotEmpty()
+  @IsNotEmpty({ message: 'Los nombres del representante son obligatorios.' })
+  @MaxLength(100)
   representanteNombres: string;
 
+  @Transform(recortar)
   @IsString()
-  @IsNotEmpty()
+  @IsNotEmpty({ message: 'Los apellidos del representante son obligatorios.' })
+  @MaxLength(100)
   representanteApellidos: string;
 
+  @Transform(recortar)
   @IsString()
-  @IsNotEmpty()
-  @Matches(/^[VEJGCvejgc][0-9]{6,10}$/, {
-    message: 'La cédula del representante debe comenzar con V, E, J, G o C seguido de dígitos.',
+  @Matches(/^[VE][0-9]{6,10}$/, {
+    message: 'La cédula del representante debe comenzar con V o E seguido de 6 a 10 dígitos.',
   })
   representanteCedula: string;
 
+  // Prefijo nacional (0412, 0414, 0416, 0422, 0424, 0426, 02xx) + 7 dígitos.
+  @Transform(recortar)
   @IsString()
-  @IsNotEmpty()
-  @Matches(/^\+?[0-9]{10,15}$/, {
-    message: 'El teléfono del representante debe tener entre 10 y 15 dígitos.',
+  @Matches(/^0(412|414|416|422|424|426|2[0-9]{2})[0-9]{7}$/, {
+    message: 'El teléfono del representante debe ser un prefijo válido (0412, 0414, 0212…) seguido de 7 dígitos.',
   })
   representanteTelefono: string;
 
   @IsString()
-  @IsIn(['padre', 'madre', 'tutor_legal', 'otro'])
-  parentesco: 'padre' | 'madre' | 'tutor_legal' | 'otro';
-
-  @IsString()
-  @IsNotEmpty()
+  @IsNotEmpty({ message: 'El anverso de la cédula del representante es obligatorio.' })
   documentoRepresentanteFrontalUrl: string;
 
   @IsString()
-  @IsNotEmpty()
+  @IsNotEmpty({ message: 'El reverso de la cédula del representante es obligatorio.' })
   documentoRepresentanteTraseroUrl: string;
 }

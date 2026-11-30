@@ -215,7 +215,6 @@ export const representantesLegales = pgTable('representantes_legales', {
   apellidos: text('apellidos').notNull(),
   cedula: text('cedula').notNull(),
   telefono: text('telefono').notNull(),
-  parentesco: text('parentesco', { enum: ['padre', 'madre', 'tutor_legal', 'otro'] }).notNull(),
   documentoMenorUrl: text('documento_menor_url'),
   documentoRepresentanteFrontalUrl: text('documento_representante_frontal_url'),
   documentoRepresentanteTraseroUrl: text('documento_representante_trasero_url'),

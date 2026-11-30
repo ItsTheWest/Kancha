@@ -8,7 +8,6 @@ export interface RepresentanteLegal {
   apellidos: string;
   cedula: string;
   telefono: string;
-  parentesco: 'padre' | 'madre' | 'tutor_legal' | 'otro';
   documentoMenorUrl: string | null;
   documentoRepresentanteFrontalUrl: string | null;
   documentoRepresentanteTraseroUrl: string | null;

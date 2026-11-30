@@ -2,6 +2,7 @@
 
 import { useActionState } from 'react';
 import { registrarse } from '../../acciones/auth';
+import { PREFIJOS_TELEFONO } from '../../../lib/datos-personales';
 import { CampoPassword } from '../../componentes/campo-password';
 
 export function FormularioRegistro() {
@@ -107,12 +108,11 @@ export function FormularioRegistro() {
         Teléfono móvil (opcional)
         <div className="grupo-telefono">
           <select name="codigoTelefono" defaultValue={estado?.campos?.codigoTelefono ?? '0412'}>
-            <option value="0412">0412</option>
-            <option value="0414">0414</option>
-            <option value="0424">0424</option>
-            <option value="0416">0416</option>
-            <option value="0426">0426</option>
-            <option value="0212">0212</option>
+            {PREFIJOS_TELEFONO.map((p) => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
           </select>
           <input
             type="text"

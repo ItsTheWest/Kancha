@@ -10,6 +10,7 @@ import {
   usuarios,
   verificacionesIdentidad,
 } from '../database/schema';
+import { esMenorDeEdad, validarFechaNacimiento } from '../auth/fecha-nacimiento';
 import { ActualizarPerfilDto } from './dto/actualizar-perfil.dto';
 import { VerificarAdultoDto } from './dto/verificar-adulto.dto';
 import { VerificarMenorDto } from './dto/verificar-menor.dto';
@@ -97,7 +98,16 @@ export class PerfilService {
     if (dto.apellidos !== undefined) campos.apellidos = dto.apellidos.trim();
     if (dto.telefono !== undefined) campos.telefono = dto.telefono.trim();
     if (dto.avatarUrl !== undefined) campos.avatarUrl = dto.avatarUrl.trim();
-    if (dto.fechaNacimiento !== undefined) campos.fechaNacimiento = dto.fechaNacimiento;
+    if (dto.fechaNacimiento !== undefined) {
+      // Una vez verificada la identidad, la fecha queda certificada y no se edita.
+      const actual = await this.db.query.usuarios.findFirst({ where: eq(usuarios.id, usuarioId) });
+      if (actual?.estadoVerificacion === 'verificado' && actual.fechaNacimiento !== dto.fechaNacimiento) {
+        throw new BadRequestException('La fecha de nacimiento no se puede cambiar con la identidad verificada.');
+      }
+      validarFechaNacimiento(dto.fechaNacimiento);
+      campos.fechaNacimiento = dto.fechaNacimiento;
+      campos.esMenor = esMenorDeEdad(dto.fechaNacimiento);
+    }
     if (dto.genero !== undefined) campos.genero = dto.genero;
 
     await this.db.update(usuarios).set(campos).where(eq(usuarios.id, usuarioId));
@@ -105,24 +115,40 @@ export class PerfilService {
     return this.obtenerPerfil(usuarioId);
   }
 
-  async verificarAdulto(usuarioId: string, dto: VerificarAdultoDto) {
-    const cedulaNormalizada = dto.cedula.toUpperCase().trim();
-
-    // Comprobar que no esté usada por otro usuario
-    const existente = await this.db.query.usuarios.findFirst({
-      where: eq(usuarios.cedula, cedulaNormalizada),
+  // Carga al usuario y exige que tenga los datos básicos del registro, que son
+  // la fuente de verdad de la verificación (no se vuelven a pedir en el formulario).
+  private async usuarioParaVerificar(usuarioId: string) {
+    const usuario = await this.db.query.usuarios.findFirst({
+      where: eq(usuarios.id, usuarioId),
     });
 
-    if (existente && existente.id !== usuarioId) {
-      throw new BadRequestException('Esta cédula ya se encuentra registrada por otro usuario');
+    if (!usuario) {
+      throw new NotFoundException('Usuario no encontrado');
+    }
+    if (usuario.estadoVerificacion === 'verificado') {
+      throw new BadRequestException('Tu identidad ya está verificada.');
+    }
+    if (!usuario.cedula || !usuario.fechaNacimiento) {
+      throw new BadRequestException(
+        'Completa tu cédula y fecha de nacimiento en tu perfil antes de verificar tu identidad.',
+      );
     }
 
-    // Actualizar usuario
+    return { ...usuario, cedula: usuario.cedula, fechaNacimiento: usuario.fechaNacimiento };
+  }
+
+  async verificarAdulto(usuarioId: string, dto: VerificarAdultoDto) {
+    const usuario = await this.usuarioParaVerificar(usuarioId);
+
+    if (esMenorDeEdad(usuario.fechaNacimiento)) {
+      throw new BadRequestException(
+        'Según tu fecha de nacimiento eres menor de edad: la verificación debe hacerla tu representante legal.',
+      );
+    }
+
     await this.db
       .update(usuarios)
       .set({
-        cedula: cedulaNormalizada,
-        fechaNacimiento: dto.fechaNacimiento,
         esMenor: false,
         estadoVerificacion: 'verificado',
         tipoVerificacion: 'propia',
@@ -130,13 +156,12 @@ export class PerfilService {
       })
       .where(eq(usuarios.id, usuarioId));
 
-    // Registrar historial de verificación
     await this.db.insert(verificacionesIdentidad).values({
       usuarioId,
       tipo: 'cedula_adulto',
       documentoFrontalUrl: dto.documentoFrontalUrl,
       documentoTraseroUrl: dto.documentoTraseroUrl,
-      datosExtraidos: dto.datosExtraidos ?? {},
+      datosExtraidos: { cedula: usuario.cedula },
       estado: 'aprobado',
     });
 
@@ -144,15 +169,22 @@ export class PerfilService {
   }
 
   async verificarMenor(usuarioId: string, dto: VerificarMenorDto) {
-    const cedulaRep = dto.representanteCedula.toUpperCase().trim();
-    const idMenor = dto.identificadorMenor?.trim() || null;
+    const usuario = await this.usuarioParaVerificar(usuarioId);
 
-    // Actualizar usuario menor
+    if (!esMenorDeEdad(usuario.fechaNacimiento)) {
+      throw new BadRequestException(
+        'Según tu fecha de nacimiento eres mayor de edad: verifica tu identidad con tu propia cédula.',
+      );
+    }
+
+    const cedulaRep = dto.representanteCedula.toUpperCase();
+    if (cedulaRep === usuario.cedula.toUpperCase()) {
+      throw new BadRequestException('La cédula del representante no puede ser la misma del atleta.');
+    }
+
     await this.db
       .update(usuarios)
       .set({
-        fechaNacimiento: dto.fechaNacimiento,
-        cedula: idMenor,
         esMenor: true,
         estadoVerificacion: 'verificado',
         tipoVerificacion: 'representante',
@@ -161,37 +193,19 @@ export class PerfilService {
       .where(eq(usuarios.id, usuarioId));
 
     // Registrar o actualizar representante legal
-    const repExistente = await this.db.query.representantesLegales.findFirst({
-      where: eq(representantesLegales.atletaId, usuarioId),
-    });
-
-    if (repExistente) {
-      await this.db
-        .update(representantesLegales)
-        .set({
-          nombres: dto.representanteNombres.trim(),
-          apellidos: dto.representanteApellidos.trim(),
-          cedula: cedulaRep,
-          telefono: dto.representanteTelefono.trim(),
-          parentesco: dto.parentesco,
-          documentoMenorUrl: dto.documentoMenorUrl,
-          documentoRepresentanteFrontalUrl: dto.documentoRepresentanteFrontalUrl,
-          documentoRepresentanteTraseroUrl: dto.documentoRepresentanteTraseroUrl,
-        })
-        .where(eq(representantesLegales.atletaId, usuarioId));
-    } else {
-      await this.db.insert(representantesLegales).values({
-        atletaId: usuarioId,
-        nombres: dto.representanteNombres.trim(),
-        apellidos: dto.representanteApellidos.trim(),
-        cedula: cedulaRep,
-        telefono: dto.representanteTelefono.trim(),
-        parentesco: dto.parentesco,
-        documentoMenorUrl: dto.documentoMenorUrl,
-        documentoRepresentanteFrontalUrl: dto.documentoRepresentanteFrontalUrl,
-        documentoRepresentanteTraseroUrl: dto.documentoRepresentanteTraseroUrl,
-      });
-    }
+    const datosRepresentante = {
+      nombres: dto.representanteNombres,
+      apellidos: dto.representanteApellidos,
+      cedula: cedulaRep,
+      telefono: dto.representanteTelefono,
+      documentoMenorUrl: dto.documentoMenorUrl,
+      documentoRepresentanteFrontalUrl: dto.documentoRepresentanteFrontalUrl,
+      documentoRepresentanteTraseroUrl: dto.documentoRepresentanteTraseroUrl,
+    };
+    await this.db
+      .insert(representantesLegales)
+      .values({ atletaId: usuarioId, ...datosRepresentante })
+      .onConflictDoUpdate({ target: representantesLegales.atletaId, set: datosRepresentante });
 
     // Registrar verificación
     await this.db.insert(verificacionesIdentidad).values({
@@ -200,8 +214,7 @@ export class PerfilService {
       documentoFrontalUrl: dto.documentoRepresentanteFrontalUrl,
       documentoTraseroUrl: dto.documentoRepresentanteTraseroUrl,
       datosExtraidos: {
-        identificadorMenor: idMenor,
-        parentesco: dto.parentesco,
+        cedulaAtleta: usuario.cedula,
         representante: {
           nombres: dto.representanteNombres,
           apellidos: dto.representanteApellidos,

@@ -58,12 +58,10 @@ export async function solicitarPresignedUrl(
   return { ok: true, datos: respuesta.datos };
 }
 
+// La cédula y la fecha de nacimiento las toma el backend del registro del usuario.
 export async function verificarIdentidadAdulto(datos: {
-  cedula: string;
-  fechaNacimiento: string;
   documentoFrontalUrl: string;
   documentoTraseroUrl: string;
-  datosExtraidos?: Record<string, any>;
 }) {
   const token = await obtenerToken();
   if (!token) {
@@ -95,14 +93,11 @@ export async function verificarIdentidadAdulto(datos: {
 }
 
 export async function verificarIdentidadMenor(datos: {
-  fechaNacimiento: string;
-  identificadorMenor?: string;
   documentoMenorUrl: string;
   representanteNombres: string;
   representanteApellidos: string;
   representanteCedula: string;
   representanteTelefono: string;
-  parentesco: 'padre' | 'madre' | 'tutor_legal' | 'otro';
   documentoRepresentanteFrontalUrl: string;
   documentoRepresentanteTraseroUrl: string;
 }) {

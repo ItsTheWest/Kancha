@@ -1,4 +1,5 @@
 import { requerirSesion } from '../../../lib/sesion';
+import { formatearTelefono, telefonoInternacional } from '../../../lib/datos-personales';
 import { obtenerPerfilCompleto } from '../../acciones/perfil';
 import { CarnetDigital } from '../../componentes/carnet-digital';
 import Link from 'next/link';
@@ -179,21 +180,12 @@ export default async function PaginaMiPerfil() {
                   </div>
 
                   <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span className="suave" style={{ fontSize: '0.85rem' }}>Parentesco:</span>
-                    <span style={{ fontWeight: 600, textTransform: 'capitalize' }}>
-                      {representante.parentesco}
-                    </span>
-                  </div>
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span className="suave" style={{ fontSize: '0.85rem' }}>Teléfono de Contacto:</span>
+                    <span className="suave" style={{ fontSize: '0.85rem' }}>Teléfono:</span>
                     <a
-                      href={`https://wa.me/${representante.telefono.replace(/[^0-9]/g, '')}`}
-                      target="_blank"
-                      rel="noreferrer"
+                      href={`tel:+${telefonoInternacional(representante.telefono)}`}
                       style={{ color: 'var(--primario)', textDecoration: 'none', fontWeight: 600 }}
                     >
-                      {representante.telefono} ↗
+                      {formatearTelefono(representante.telefono)}
                     </a>
                   </div>
                 </div>
