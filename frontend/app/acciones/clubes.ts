@@ -4,7 +4,7 @@ import { cookies, headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { ipDe, llamarApi } from '../../lib/api';
-import type { CategoriaClub, ClubItem } from '../../lib/api';
+import type { CategoriaClub, ClubItem, MiembroPlantilla, RespuestaPlantilla } from '../../lib/api';
 import {
   COOKIE_ACCESO,
   COOKIE_CLUB_ACTIVO,
@@ -319,4 +319,187 @@ export async function eliminarCategoriaAction(
 
   revalidatePath('/clubes/categorias');
   return { ok: true };
+}
+
+// ============================================================================
+// Plantilla de Miembros (Manuales + Vinculados)
+// ============================================================================
+
+export async function obtenerPlantillaClub(
+  clubId: string,
+  categoriaId?: string,
+): Promise<RespuestaPlantilla> {
+  const token = (await cookies()).get(COOKIE_ACCESO)?.value;
+  if (!token) return { miembros: [], rolesDisponibles: [] };
+
+  const query = categoriaId ? `?categoriaId=${encodeURIComponent(categoriaId)}` : '';
+  const res = await llamarApi<RespuestaPlantilla>(`/clubes/${clubId}/miembros${query}`, {
+    token,
+    ...(await metaCliente()),
+  });
+
+  return res.ok && res.datos ? res.datos : { miembros: [], rolesDisponibles: [] };
+}
+
+export async function crearMiembroManualAction(
+  clubId: string,
+  datos: {
+    nombres: string;
+    apellidos: string;
+    categoriaId?: string;
+    numeroCamiseta?: number;
+    posicion?: string;
+    fechaNacimiento?: string;
+    telefonoContacto?: string;
+    cedulaReferencia?: string;
+    rolNombre?: string;
+  },
+): Promise<{ ok: true; miembro: MiembroPlantilla } | { ok: false; error: string }> {
+  const token = (await cookies()).get(COOKIE_ACCESO)?.value;
+  if (!token) return { ok: false, error: 'Sesión expirada. Inicia sesión nuevamente.' };
+
+  const res = await llamarApi<MiembroPlantilla>(`/clubes/${clubId}/miembros/manual`, {
+    metodo: 'POST',
+    token,
+    cuerpo: datos,
+    ...(await metaCliente()),
+  });
+
+  if (!res.ok || !res.datos) {
+    return { ok: false, error: res.codigo || 'No se pudo registrar al jugador.' };
+  }
+
+  revalidatePath('/clubes/plantilla');
+  revalidatePath('/clubes/categorias');
+  return { ok: true, miembro: res.datos };
+}
+
+export async function vincularUsuarioClubAction(
+  clubId: string,
+  datos: {
+    identificador: string;
+    miembroManualId?: string;
+    categoriaId?: string;
+    numeroCamiseta?: number;
+    posicion?: string;
+    rolNombre?: string;
+  },
+): Promise<{ ok: true; miembro: MiembroPlantilla } | { ok: false; error: string }> {
+  const token = (await cookies()).get(COOKIE_ACCESO)?.value;
+  if (!token) return { ok: false, error: 'Sesión expirada. Inicia sesión nuevamente.' };
+
+  const res = await llamarApi<MiembroPlantilla>(`/clubes/${clubId}/miembros/vincular`, {
+    metodo: 'POST',
+    token,
+    cuerpo: datos,
+    ...(await metaCliente()),
+  });
+
+  if (!res.ok || !res.datos) {
+    if (res.codigo === 'usuario_no_encontrado') {
+      return { ok: false, error: 'No existe ningún usuario en Kancha con ese correo o código público.' };
+    }
+    if (res.codigo === 'usuario_ya_es_miembro') {
+      return { ok: false, error: 'Ese usuario ya forma parte de este club.' };
+    }
+    return { ok: false, error: 'No se pudo vincular al usuario.' };
+  }
+
+  revalidatePath('/clubes/plantilla');
+  revalidatePath('/clubes/categorias');
+  return { ok: true, miembro: res.datos };
+}
+
+export async function actualizarMiembroAction(
+  clubId: string,
+  miembroId: string,
+  datos: {
+    nombres?: string;
+    apellidos?: string;
+    categoriaId?: string;
+    numeroCamiseta?: number | null;
+    posicion?: string | null;
+    fechaNacimiento?: string;
+    telefonoContacto?: string;
+    cedulaReferencia?: string;
+    estado?: 'activo' | 'inactivo' | 'suspendido';
+    rolNombre?: string;
+  },
+): Promise<{ ok: true; miembro: MiembroPlantilla } | { ok: false; error: string }> {
+  const token = (await cookies()).get(COOKIE_ACCESO)?.value;
+  if (!token) return { ok: false, error: 'Sesión expirada. Inicia sesión nuevamente.' };
+
+  const res = await llamarApi<MiembroPlantilla>(`/clubes/${clubId}/miembros/${miembroId}`, {
+    metodo: 'PATCH',
+    token,
+    cuerpo: datos,
+    ...(await metaCliente()),
+  });
+
+  if (!res.ok || !res.datos) {
+    return { ok: false, error: 'No se pudo actualizar la ficha del miembro.' };
+  }
+
+  revalidatePath('/clubes/plantilla');
+  revalidatePath('/clubes/categorias');
+  return { ok: true, miembro: res.datos };
+}
+
+export async function eliminarMiembroAction(
+  clubId: string,
+  miembroId: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const token = (await cookies()).get(COOKIE_ACCESO)?.value;
+  if (!token) return { ok: false, error: 'Sesión expirada. Inicia sesión nuevamente.' };
+
+  const res = await llamarApi<{ ok: true }>(`/clubes/${clubId}/miembros/${miembroId}`, {
+    metodo: 'DELETE',
+    token,
+    ...(await metaCliente()),
+  });
+
+  if (!res.ok) {
+    if (res.codigo === 'no_puedes_eliminar_creador') {
+      return { ok: false, error: 'No puedes eliminar al propietario creador del club.' };
+    }
+    return { ok: false, error: 'No se pudo retirar al miembro.' };
+  }
+
+  revalidatePath('/clubes/plantilla');
+  revalidatePath('/clubes/categorias');
+  return { ok: true };
+}
+
+export async function unirseConCodigoAction(
+  codigo: string,
+): Promise<{ ok: true; clubId: string; clubNombre: string } | { ok: false; error: string }> {
+  const token = (await cookies()).get(COOKIE_ACCESO)?.value;
+  if (!token) return { ok: false, error: 'Sesión expirada. Inicia sesión nuevamente.' };
+
+  const limpio = codigo.trim().toUpperCase();
+  if (!limpio) return { ok: false, error: 'Ingresa un código de vinculación.' };
+
+  const res = await llamarApi<{ ok: true; clubId: string; clubNombre: string }>('/clubes/unirse', {
+    metodo: 'POST',
+    token,
+    cuerpo: { codigo: limpio },
+    ...(await metaCliente()),
+  });
+
+  if (!res.ok || !res.datos) {
+    if (res.codigo === 'codigo_vinculacion_invalido') {
+      return { ok: false, error: 'Código inválido o ya utilizado.' };
+    }
+    if (res.codigo === 'usuario_ya_es_miembro') {
+      return { ok: false, error: 'Ya formas parte de ese club.' };
+    }
+    return { ok: false, error: 'No se pudo reclamar la ficha.' };
+  }
+
+  const jar = await cookies();
+  jar.set(COOKIE_CLUB_ACTIVO, res.datos.clubId, opcionesCookieCliente(TTL_CLUB_ACTIVO_SEG));
+
+  revalidatePath('/', 'layout');
+  revalidatePath('/perfil');
+  return { ok: true, clubId: res.datos.clubId, clubNombre: res.datos.clubNombre };
 }

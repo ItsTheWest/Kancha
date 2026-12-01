@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { requerirSesion } from '../../lib/sesion';
 import { COOKIE_CLUB_ACTIVO } from '../../lib/cookies';
 import { obtenerMisClubes } from '../acciones/clubes';
+import { UnirseClubCodigo } from '../componentes/unirse-club-codigo';
 
 // Se evalúa en cada petición para mostrar el estado real del backend.
 export const dynamic = 'force-dynamic';
@@ -134,6 +135,19 @@ export default async function Inicio() {
             >
               🏷️ Categorías
             </Link>
+            <Link
+              href="/clubes/plantilla"
+              className="boton boton-secundario boton-chico"
+              style={{
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                fontSize: '0.82rem',
+              }}
+            >
+              👥 Plantilla
+            </Link>
             {clubActivo.esPropietario && (
               <Link
                 href="/clubes/editar"
@@ -172,6 +186,12 @@ export default async function Inicio() {
           <Link href="/clubes/nuevo" className="boton" style={{ maxWidth: '14rem', margin: '0 auto' }}>
             + Crear mi club
           </Link>
+          <div style={{ marginTop: '1.15rem', paddingTop: '1rem', borderTop: '1px dashed var(--borde)', textAlign: 'left' }}>
+            <span className="suave" style={{ fontSize: '0.78rem', display: 'block' }}>
+              ¿Tu entrenador ya te registró y te dio un código?
+            </span>
+            <UnirseClubCodigo />
+          </div>
         </section>
       )}
 

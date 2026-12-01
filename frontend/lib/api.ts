@@ -79,6 +79,39 @@ export interface CategoriaClub {
   actualizadoEn: string;
 }
 
+export interface MiembroPlantilla {
+  id: string;
+  clubId: string;
+  usuarioId: string | null;
+  categoriaId: string | null;
+  categoriaNombre: string;
+  numeroCamiseta: number | null;
+  posicion: string | null;
+  estado: 'activo' | 'invitado' | 'inactivo' | 'suspendido';
+  nombres: string;
+  apellidos: string;
+  fechaNacimiento: string | null;
+  telefono: string | null;
+  cedula: string | null;
+  codigoPublico: string | null;
+  avatarUrl: string | null;
+  vinculado: boolean;
+  verificado: boolean;
+  codigoVinculacion: string | null;
+  roles: string[];
+}
+
+export interface RolClubItem {
+  id: string;
+  nombre: string;
+  descripcion: string | null;
+}
+
+export interface RespuestaPlantilla {
+  miembros: MiembroPlantilla[];
+  rolesDisponibles: RolClubItem[];
+}
+
 export interface RespuestaApi<T> {
   ok: boolean;
   status: number;

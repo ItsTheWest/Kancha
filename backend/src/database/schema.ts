@@ -174,17 +174,20 @@ export const miembrosClub = pgTable(
     clubId: uuid('club_id')
       .notNull()
       .references(() => clubes.id, { onDelete: 'cascade' }),
-    usuarioId: uuid('usuario_id')
-      .notNull()
-      .references(() => usuarios.id, { onDelete: 'cascade' }),
+    usuarioId: uuid('usuario_id').references(() => usuarios.id, { onDelete: 'cascade' }),
     categoriaId: uuid('categoria_id').references(() => categorias.id, { onDelete: 'set null' }),
     numeroCamiseta: integer('numero_camiseta'),
     posicion: text('posicion'),
+    nombres: text('nombres'),
+    apellidos: text('apellidos'),
+    fechaNacimiento: date('fecha_nacimiento'),
+    telefonoContacto: text('telefono_contacto'),
+    cedulaReferencia: text('cedula_referencia'),
+    codigoVinculacion: text('codigo_vinculacion'),
     estado: text('estado', { enum: ['activo', 'invitado', 'inactivo', 'suspendido'] }).notNull().default('activo'),
     creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
     actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [unique('miembros_club_unico_usuario').on(t.clubId, t.usuarioId)],
 );
 
 export const miembroRoles = pgTable(
