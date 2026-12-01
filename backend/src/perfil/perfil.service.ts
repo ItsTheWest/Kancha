@@ -1,17 +1,8 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { and, eq, inArray, ne, or, sql } from 'drizzle-orm';
 import { DB, type Database } from '../database/database.module';
-import {
-  archivos,
-  type DatosOcr,
-  clubes,
-  miembroRoles,
-  miembrosClub,
-  representantesLegales,
-  rolesClub,
-  usuarios,
-  verificacionesIdentidad,
-} from '../database/schema';
+import {archivos,type DatosOcr,clubes,miembroRoles,miembrosClub,representantesLegales,rolesClub,
+usuarios,verificacionesIdentidad,} from '../database/schema';
 import { esMenorDeEdad, validarFechaNacimiento } from '../auth/fecha-nacimiento';
 import type { PropositoDocumento } from '../storage/dto/subir-documento.dto';
 import { mismaCedula } from '../storage/ocr.service';
@@ -119,8 +110,8 @@ export class PerfilService {
     return this.obtenerPerfil(usuarioId);
   }
 
-  // Carga al usuario y exige que tenga los datos básicos del registro, que son
-  // la fuente de verdad de la verificación (no se vuelven a pedir en el formulario).
+  // Carga al usuario y exige que tenga la fecha de nacimiento para determinar si
+  // aplica el flujo de adulto o el de menor con representante.
   private async usuarioParaVerificar(usuarioId: string) {
     const usuario = await this.db.query.usuarios.findFirst({
       where: eq(usuarios.id, usuarioId),
@@ -132,13 +123,25 @@ export class PerfilService {
     if (usuario.estadoVerificacion === 'verificado') {
       throw new BadRequestException('Tu identidad ya está verificada.');
     }
-    if (!usuario.cedula || !usuario.fechaNacimiento) {
+    if (!usuario.fechaNacimiento) {
       throw new BadRequestException(
-        'Completa tu cédula y fecha de nacimiento en tu perfil antes de verificar tu identidad.',
+        'Completa tu fecha de nacimiento en tu perfil antes de verificar tu identidad.',
       );
     }
 
-    return { ...usuario, cedula: usuario.cedula, fechaNacimiento: usuario.fechaNacimiento };
+    return { ...usuario, fechaNacimiento: usuario.fechaNacimiento };
+  }
+
+  private async asegurarCedulaDisponible(usuarioId: string, cedula: string): Promise<void> {
+    const [duplicada] = await this.db
+      .select({ id: usuarios.id })
+      .from(usuarios)
+      .where(and(eq(usuarios.cedula, cedula), ne(usuarios.id, usuarioId)))
+      .limit(1);
+
+    if (duplicada) {
+      throw new ConflictException('Ya existe otra cuenta registrada con esa cédula.');
+    }
   }
 
   // Busca el archivo subido por ESTE usuario con esa URL. Así no se pueden usar
@@ -210,6 +213,13 @@ export class PerfilService {
       );
     }
 
+    const cedula = (dto.cedula?.trim() || usuario.cedula)?.toUpperCase();
+    if (!cedula) {
+      throw new BadRequestException('Debes ingresar tu número de cédula para verificar tu identidad.');
+    }
+
+    await this.asegurarCedulaDisponible(usuarioId, cedula);
+
     const frontal = await this.documentoPropio(dto.documentoFrontalUrl, usuarioId, 'cedula_frontal', 'el frente de tu cédula');
     const trasero = await this.documentoPropio(dto.documentoTraseroUrl, usuarioId, 'cedula_trasera', 'el reverso de tu cédula');
 
@@ -226,11 +236,12 @@ export class PerfilService {
       );
     }
 
-    this.exigirCedulaEnFoto(frontal.datosOcr, usuario.cedula, 'registrada en tu cuenta');
+    this.exigirCedulaEnFoto(frontal.datosOcr, cedula, 'ingresada');
 
     await this.db
       .update(usuarios)
       .set({
+        cedula,
         esMenor: false,
         estadoVerificacion: 'verificado',
         tipoVerificacion: 'propia',
@@ -244,7 +255,7 @@ export class PerfilService {
       documentoFrontalUrl: dto.documentoFrontalUrl,
       documentoTraseroUrl: dto.documentoTraseroUrl,
       datosExtraidos: {
-        cedula: usuario.cedula,
+        cedula,
         hashFrontal: frontal.hashSha256,
         hashTrasero: trasero.hashSha256,
         ocr: frontal.datosOcr,
@@ -264,9 +275,14 @@ export class PerfilService {
       );
     }
 
+    const cedulaAtleta = (dto.cedula?.trim() || usuario.cedula)?.toUpperCase() || null;
     const cedulaRep = dto.representanteCedula.toUpperCase();
-    if (cedulaRep === usuario.cedula.toUpperCase()) {
+    if (cedulaAtleta && cedulaRep === cedulaAtleta) {
       throw new BadRequestException('La cédula del representante no puede ser la misma del atleta.');
+    }
+
+    if (cedulaAtleta) {
+      await this.asegurarCedulaDisponible(usuarioId, cedulaAtleta);
     }
 
     const docMenor = await this.documentoPropio(dto.documentoMenorUrl, usuarioId, 'partida_nacimiento', 'la partida de nacimiento');
@@ -300,6 +316,7 @@ export class PerfilService {
     await this.db
       .update(usuarios)
       .set({
+        ...(cedulaAtleta ? { cedula: cedulaAtleta } : {}),
         esMenor: true,
         estadoVerificacion: 'verificado',
         tipoVerificacion: 'representante',
@@ -329,7 +346,7 @@ export class PerfilService {
       documentoFrontalUrl: dto.documentoRepresentanteFrontalUrl,
       documentoTraseroUrl: dto.documentoRepresentanteTraseroUrl,
       datosExtraidos: {
-        cedulaAtleta: usuario.cedula,
+        cedulaAtleta,
         hashDocumentoMenor: docMenor.hashSha256,
         hashRepFrontal: repFrontal.hashSha256,
         hashRepTrasero: repTrasero.hashSha256,

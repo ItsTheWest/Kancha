@@ -4,18 +4,25 @@ import { IsIn, IsOptional, IsString, Matches } from 'class-validator';
 const recortar = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
+const recortarOpcional = ({ value }: { value: unknown }) => {
+  if (typeof value !== 'string') return value;
+  const limpio = value.trim();
+  return limpio === '' ? undefined : limpio;
+};
+
 export class CompletarPerfilDto {
   @IsIn(['jugador', 'propietario'], {
     message: 'El rol debe ser jugador o propietario.',
   })
   rol: 'jugador' | 'propietario';
 
-  @Transform(recortar)
+  @Transform(recortarOpcional)
+  @IsOptional()
   @IsString()
   @Matches(/^[VEJGC][0-9]{6,10}$/, {
     message: 'El documento debe comenzar por V, E, J, G o C seguido de 6 a 10 dígitos numéricos.',
   })
-  cedula: string;
+  cedula?: string;
 
   @Transform(recortar)
   @IsOptional()

@@ -166,10 +166,13 @@ export async function registrarse(
     errores.rol = 'Selecciona un rol válido (Jugador o Propietario).';
   }
 
-  if (!numDoc) {
-    errores.cedula = 'Ingresa el número de cédula o RIF.';
-  } else if (numDoc.length < 6 || numDoc.length > 10) {
-    errores.cedula = 'El documento debe tener entre 6 y 10 dígitos numéricos.';
+  let cedula: string | undefined = undefined;
+  if (numDoc.length > 0) {
+    if (numDoc.length < 6 || numDoc.length > 10) {
+      errores.cedula = 'El documento debe tener entre 6 y 10 dígitos numéricos.';
+    } else {
+      cedula = `${tipoDoc}${numDoc}`;
+    }
   }
 
   let telefono: string | undefined = undefined;
@@ -210,7 +213,7 @@ export async function registrarse(
       apellidos,
       correo,
       rol,
-      cedula: `${tipoDoc}${numDoc}`,
+      cedula,
       telefono,
       fechaNacimiento,
       contrasena,
@@ -269,10 +272,13 @@ export async function completarPerfilAction(
     errores.rol = 'Selecciona un rol válido (Jugador o Propietario).';
   }
 
-  if (!numDoc) {
-    errores.cedula = 'Ingresa el número de cédula o RIF.';
-  } else if (numDoc.length < 6 || numDoc.length > 10) {
-    errores.cedula = 'El documento debe tener entre 6 y 10 dígitos numéricos.';
+  let cedula: string | undefined = undefined;
+  if (numDoc.length > 0) {
+    if (numDoc.length < 6 || numDoc.length > 10) {
+      errores.cedula = 'El documento debe tener entre 6 y 10 dígitos numéricos.';
+    } else {
+      cedula = `${tipoDoc}${numDoc}`;
+    }
   }
 
   let telefono: string | undefined = undefined;
@@ -296,7 +302,7 @@ export async function completarPerfilAction(
     token,
     cuerpo: {
       rol,
-      cedula: `${tipoDoc}${numDoc}`,
+      cedula,
       telefono,
       fechaNacimiento,
     },

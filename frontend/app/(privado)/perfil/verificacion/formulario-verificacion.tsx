@@ -40,7 +40,16 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
   // menores mediante su representante legal.
   const edad = usuario?.fechaNacimiento ? calcularEdad(usuario.fechaNacimiento) : null;
   const esMenor = edad !== null && edad < MAYORIA_DE_EDAD;
-  const datosBasicosCompletos = Boolean(usuario?.cedula && usuario?.fechaNacimiento);
+  const datosBasicosCompletos = Boolean(usuario?.fechaNacimiento);
+
+  // Cédula del atleta (puede venir precargada del registro o ingresarse aquí)
+  const letraInicial = usuario?.cedula?.charAt(0).toUpperCase();
+  const [tipoDoc, setTipoDoc] = useState<'V' | 'E' | 'J' | 'G' | 'C'>(
+    letraInicial === 'E' || letraInicial === 'J' || letraInicial === 'G' || letraInicial === 'C'
+      ? letraInicial
+      : 'V',
+  );
+  const [numDoc, setNumDoc] = useState(usuario?.cedula?.replace(/^[VEJGCvejgc]/, '') || '');
 
   // Formulario Adulto
   const [cedulaFrontalUrl, setCedulaFrontalUrl] = useState('');
@@ -74,6 +83,11 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
     e.preventDefault();
     setError(null);
 
+    if (numDoc.length < 6 || numDoc.length > 10) {
+      setError('Ingresa tu número de cédula (entre 6 y 10 dígitos numéricos).');
+      return;
+    }
+
     if (!cedulaFrontalUrl || !cedulaTraseraUrl) {
       setError('Debes cargar ambas fotos de tu cédula (frente y reverso).');
       return;
@@ -82,6 +96,7 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
     setProcesando(true);
     try {
       const res = await verificarIdentidadAdulto({
+        cedula: `${tipoDoc}${numDoc}`,
         documentoFrontalUrl: cedulaFrontalUrl,
         documentoTraseroUrl: cedulaTraseraUrl,
       });
@@ -103,6 +118,10 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
     e.preventDefault();
     setError(null);
 
+    if (numDoc.length > 0 && (numDoc.length < 6 || numDoc.length > 10)) {
+      setError('Si ingresas la cédula del atleta, debe tener entre 6 y 10 dígitos.');
+      return;
+    }
     if (!docMenorUrl) {
       setError('Debes adjuntar la Partida de Nacimiento o Cédula Escolar del menor.');
       return;
@@ -127,6 +146,7 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
     setProcesando(true);
     try {
       const res = await verificarIdentidadMenor({
+        cedula: numDoc ? `${tipoDoc}${numDoc}` : undefined,
         documentoMenorUrl: docMenorUrl,
         representanteNombres: repNombres.trim(),
         representanteApellidos: repApellidos.trim(),
@@ -225,7 +245,9 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span className="suave" style={{ fontSize: '0.85rem' }}>Documento del Atleta:</span>
-            <span style={{ fontWeight: 600 }}>{formatearCedula(usuario?.cedula)}</span>
+            <span style={{ fontWeight: 600 }}>
+              {formatearCedula(usuario?.cedula) || 'Menor sin cédula (Partida de nacimiento)'}
+            </span>
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -303,7 +325,7 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
         <p className="suave" style={{ fontSize: '0.85rem', margin: 0 }}>
           {esMenor
             ? 'Eres menor de edad: tu representante legal debe avalar tu identidad con su cédula.'
-            : 'Sube ambos lados de tu cédula. Debe coincidir con la cédula registrada en tu cuenta.'}
+            : 'Ingresa tu número de cédula y sube ambos lados del documento para validar tu identidad.'}
         </p>
       </div>
 
@@ -331,7 +353,9 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
         </div>
         <div>
           <span className="suave" style={{ fontSize: '0.75rem', display: 'block' }}>Cédula</span>
-          <span style={{ fontWeight: 600 }}>{formatearCedula(usuario?.cedula) || 'Sin registrar'}</span>
+          <span style={{ fontWeight: 600 }}>
+            {formatearCedula(usuario?.cedula) || 'Pendiente por ingresar'}
+          </span>
         </div>
         <div>
           <span className="suave" style={{ fontSize: '0.75rem', display: 'block' }}>Fecha de nacimiento</span>
@@ -365,14 +389,53 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
 
       {!datosBasicosCompletos && (
         <div className="aviso" role="alert">
-          Tu cuenta no tiene cédula o fecha de nacimiento registradas.{' '}
-          <Link href="/completar-perfil">Complétalas aquí</Link> antes de verificar tu identidad.
+          Tu cuenta no tiene fecha de nacimiento registrada.{' '}
+          <Link href="/completar-perfil">Complétala aquí</Link> antes de verificar tu identidad.
         </div>
       )}
 
       {/* FLUJO 1: MAYOR DE EDAD */}
       {datosBasicosCompletos && !esMenor && (
         <form onSubmit={ejecutarVerificacionAdulto} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+          <div
+            style={{
+              padding: '0.85rem',
+              backgroundColor: 'var(--fondo)',
+              borderRadius: '0.5rem',
+              border: '1px solid var(--borde)',
+            }}
+          >
+            <label style={estiloEtiqueta}>Número de Cédula / Documento *</label>
+            <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.35rem' }}>
+              <select
+                value={tipoDoc}
+                onChange={(e) => setTipoDoc(e.target.value as 'V' | 'E' | 'J' | 'G' | 'C')}
+                className="campo"
+                style={{ width: '68px', padding: '0.4rem' }}
+              >
+                <option value="V">V-</option>
+                <option value="E">E-</option>
+                <option value="J">J-</option>
+                <option value="G">G-</option>
+                <option value="C">C-</option>
+              </select>
+              <input
+                type="text"
+                inputMode="numeric"
+                placeholder="12345678"
+                maxLength={10}
+                value={numDoc}
+                onChange={(e) => setNumDoc(e.target.value.replace(/[^0-9]/g, ''))}
+                className="campo"
+                style={{ flex: 1, minWidth: 0 }}
+                required
+              />
+            </div>
+            <small className="suave" style={{ display: 'block', marginTop: '0.35rem', fontSize: '0.75rem' }}>
+              Debe coincidir exactamente con el número que aparece en el frente de tu cédula.
+            </small>
+          </div>
+
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
             <SubidorDocumento
               etiqueta="Cédula: Frente (Anverso)"
@@ -411,11 +474,41 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
               backgroundColor: 'var(--fondo)',
               borderRadius: '0.5rem',
               border: '1px solid var(--borde)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.75rem',
             }}
           >
-            <h3 style={{ fontSize: '0.95rem', fontWeight: 700, margin: '0 0 0.5rem 0', color: 'var(--primario)' }}>
+            <h3 style={{ fontSize: '0.95rem', fontWeight: 700, margin: 0, color: 'var(--primario)' }}>
               1. Documento del Atleta
             </h3>
+            <div>
+              <label style={estiloEtiqueta}>Cédula del Atleta (opcional si aún no posee)</label>
+              <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.25rem' }}>
+                <select
+                  value={tipoDoc}
+                  onChange={(e) => setTipoDoc(e.target.value as 'V' | 'E' | 'J' | 'G' | 'C')}
+                  className="campo"
+                  style={{ width: '68px', padding: '0.4rem' }}
+                >
+                  <option value="V">V-</option>
+                  <option value="E">E-</option>
+                  <option value="J">J-</option>
+                  <option value="G">G-</option>
+                  <option value="C">C-</option>
+                </select>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="Opcional"
+                  maxLength={10}
+                  value={numDoc}
+                  onChange={(e) => setNumDoc(e.target.value.replace(/[^0-9]/g, ''))}
+                  className="campo"
+                  style={{ flex: 1, minWidth: 0 }}
+                />
+              </div>
+            </div>
             <SubidorDocumento
               etiqueta="Partida de Nacimiento o Cédula Escolar"
               descripcion="Foto legible del documento que certifica la filiación y la edad."

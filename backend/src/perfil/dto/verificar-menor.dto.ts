@@ -1,11 +1,26 @@
 import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsString, Matches, MaxLength } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 
 const recortar = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
-// Los datos del atleta (cédula, fecha de nacimiento) salen de su registro.
+const recortarMayusculaOpcional = ({ value }: { value: unknown }) => {
+  if (typeof value !== 'string') return value;
+  const limpio = value.trim().toUpperCase();
+  return limpio === '' ? undefined : limpio;
+};
+
+// La fecha de nacimiento sale del registro; la cédula del atleta es opcional (puede
+// no tener si es menor) y se puede ingresar o confirmar aquí junto con el representante.
 export class VerificarMenorDto {
+  @Transform(recortarMayusculaOpcional)
+  @IsOptional()
+  @IsString()
+  @Matches(/^[VEJGC][0-9]{6,10}$/, {
+    message: 'La cédula del atleta debe comenzar por V, E, J, G o C seguido de 6 a 10 dígitos numéricos.',
+  })
+  cedula?: string;
+
   @IsString()
   @IsNotEmpty({ message: 'El documento probatorio del menor es obligatorio.' })
   documentoMenorUrl: string;

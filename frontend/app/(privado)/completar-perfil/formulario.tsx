@@ -26,9 +26,9 @@ export function FormularioCompletarPerfil() {
       </label>
 
       <label>
-        Documento de Identidad (Cédula / RIF)
+        Documento de Identidad (Cédula / RIF) (opcional)
         <div className="grupo-documento">
-          <select name="tipoDocumento" defaultValue={estado?.campos?.tipoDocumento ?? 'V'} required>
+          <select name="tipoDocumento" defaultValue={estado?.campos?.tipoDocumento ?? 'V'}>
             <option value="V">V</option>
             <option value="E">E</option>
             <option value="J">J</option>
@@ -43,11 +43,10 @@ export function FormularioCompletarPerfil() {
             maxLength={10}
             placeholder="12345678"
             defaultValue={estado?.campos?.numeroDocumento}
-            required
             className={estado?.errores?.cedula ? 'con-error' : undefined}
           />
         </div>
-        <small>Escribe solo los números a mano; la letra se selecciona al inicio.</small>
+        <small>Opcional ahora; te la pediremos junto a las fotos al verificar tu identidad.</small>
         {estado?.errores?.cedula && (
           <span className="error-campo" role="alert">{estado.errores.cedula}</span>
         )}

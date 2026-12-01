@@ -92,8 +92,9 @@ export async function subirDocumento(datos: {
   return { ok: true, ...respuesta.datos };
 }
 
-// La cédula y la fecha de nacimiento las toma el backend del registro del usuario.
+// La fecha de nacimiento sale del registro; la cédula puede venir de ahí o ingresarse al verificar.
 export async function verificarIdentidadAdulto(datos: {
+  cedula: string;
   documentoFrontalUrl: string;
   documentoTraseroUrl: string;
 }) {
@@ -127,6 +128,7 @@ export async function verificarIdentidadAdulto(datos: {
 }
 
 export async function verificarIdentidadMenor(datos: {
+  cedula?: string;
   documentoMenorUrl: string;
   representanteNombres: string;
   representanteApellidos: string;
