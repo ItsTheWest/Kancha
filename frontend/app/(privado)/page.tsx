@@ -120,8 +120,21 @@ export default async function Inicio() {
             </div>
           </div>
 
-          {clubActivo.esPropietario && (
-            <div style={{ marginTop: '0.85rem', paddingTop: '0.75rem', borderTop: '1px solid var(--borde)', display: 'flex', justifyContent: 'flex-end' }}>
+          <div style={{ marginTop: '0.85rem', paddingTop: '0.75rem', borderTop: '1px solid var(--borde)', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <Link
+              href="/clubes/categorias"
+              className="boton boton-secundario boton-chico"
+              style={{
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                fontSize: '0.82rem',
+              }}
+            >
+              🏷️ Categorías
+            </Link>
+            {clubActivo.esPropietario && (
               <Link
                 href="/clubes/editar"
                 className="boton boton-secundario boton-chico"
@@ -135,8 +148,8 @@ export default async function Inicio() {
               >
                 ✏️ Modificar club y colores
               </Link>
-            </div>
-          )}
+            )}
+          </div>
         </section>
       ) : (
         <section

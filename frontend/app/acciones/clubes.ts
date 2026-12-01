@@ -4,7 +4,7 @@ import { cookies, headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { ipDe, llamarApi } from '../../lib/api';
-import type { ClubItem } from '../../lib/api';
+import type { CategoriaClub, ClubItem } from '../../lib/api';
 import {
   COOKIE_ACCESO,
   COOKIE_CLUB_ACTIVO,
@@ -212,4 +212,111 @@ export async function actualizarClubAction(
   revalidatePath('/', 'layout');
   revalidatePath('/clubes/editar');
   redirect('/');
+}
+
+// ============================================================================
+// Categorías del Club
+// ============================================================================
+
+export async function obtenerCategoriasClub(clubId: string): Promise<CategoriaClub[]> {
+  const token = (await cookies()).get(COOKIE_ACCESO)?.value;
+  if (!token) return [];
+
+  const res = await llamarApi<CategoriaClub[]>(`/clubes/${clubId}/categorias`, {
+    token,
+    ...(await metaCliente()),
+  });
+
+  return res.ok && res.datos ? res.datos : [];
+}
+
+export async function crearCategoriaAction(
+  clubId: string,
+  datos: { nombre: string; descripcion?: string },
+): Promise<{ ok: true; categoria: CategoriaClub } | { ok: false; error: string }> {
+  const token = (await cookies()).get(COOKIE_ACCESO)?.value;
+  if (!token) return { ok: false, error: 'Sesión expirada. Inicia sesión nuevamente.' };
+
+  const nombre = datos.nombre.trim();
+  if (!nombre) return { ok: false, error: 'Ingresa el nombre de la categoría.' };
+
+  const res = await llamarApi<CategoriaClub>(`/clubes/${clubId}/categorias`, {
+    metodo: 'POST',
+    token,
+    cuerpo: {
+      nombre,
+      descripcion: datos.descripcion?.trim() || undefined,
+    },
+    ...(await metaCliente()),
+  });
+
+  if (!res.ok || !res.datos) {
+    if (res.codigo === 'categoria_duplicada') {
+      return { ok: false, error: 'Ya existe una categoría con ese nombre en el club.' };
+    }
+    if (res.codigo === 'no_autorizado_administrar_club') {
+      return { ok: false, error: 'Solo administradores o entrenadores pueden gestionar categorías.' };
+    }
+    return { ok: false, error: 'No se pudo crear la categoría.' };
+  }
+
+  revalidatePath('/clubes/categorias');
+  revalidatePath('/');
+  return { ok: true, categoria: res.datos };
+}
+
+export async function actualizarCategoriaAction(
+  clubId: string,
+  categoriaId: string,
+  datos: { nombre?: string; descripcion?: string },
+): Promise<{ ok: true; categoria: CategoriaClub } | { ok: false; error: string }> {
+  const token = (await cookies()).get(COOKIE_ACCESO)?.value;
+  if (!token) return { ok: false, error: 'Sesión expirada. Inicia sesión nuevamente.' };
+
+  const res = await llamarApi<CategoriaClub>(`/clubes/${clubId}/categorias/${categoriaId}`, {
+    metodo: 'PATCH',
+    token,
+    cuerpo: {
+      ...(datos.nombre !== undefined ? { nombre: datos.nombre.trim() } : {}),
+      ...(datos.descripcion !== undefined ? { descripcion: datos.descripcion.trim() } : {}),
+    },
+    ...(await metaCliente()),
+  });
+
+  if (!res.ok || !res.datos) {
+    if (res.codigo === 'categoria_duplicada') {
+      return { ok: false, error: 'Ya existe otra categoría con ese nombre.' };
+    }
+    if (res.codigo === 'categoria_general_protegida') {
+      return { ok: false, error: 'La categoría General no puede ser renombrada.' };
+    }
+    return { ok: false, error: 'No se pudo actualizar la categoría.' };
+  }
+
+  revalidatePath('/clubes/categorias');
+  return { ok: true, categoria: res.datos };
+}
+
+export async function eliminarCategoriaAction(
+  clubId: string,
+  categoriaId: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const token = (await cookies()).get(COOKIE_ACCESO)?.value;
+  if (!token) return { ok: false, error: 'Sesión expirada. Inicia sesión nuevamente.' };
+
+  const res = await llamarApi<{ ok: true }>(`/clubes/${clubId}/categorias/${categoriaId}`, {
+    metodo: 'DELETE',
+    token,
+    ...(await metaCliente()),
+  });
+
+  if (!res.ok) {
+    if (res.codigo === 'categoria_general_protegida') {
+      return { ok: false, error: 'No puedes eliminar la categoría por defecto (General).' };
+    }
+    return { ok: false, error: 'No se pudo eliminar la categoría.' };
+  }
+
+  revalidatePath('/clubes/categorias');
+  return { ok: true };
 }

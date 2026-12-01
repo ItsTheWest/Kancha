@@ -43,9 +43,17 @@ export default async function PaginaEditarClub() {
           ← Volver al inicio
         </Link>
         <h1 style={{ marginTop: '0.75rem', fontSize: '1.75rem' }}>Modificar mi club</h1>
-        <p className="sub" style={{ marginBottom: '1rem' }}>
+        <p className="sub" style={{ marginBottom: '0.75rem' }}>
           Actualiza los datos, deporte, sede o identidad de color de <strong>{clubActivo.nombre}</strong>.
         </p>
+        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+          <Link href="/clubes/categorias" className="boton boton-secundario boton-chico" style={{ textDecoration: 'none' }}>
+            Categorías
+          </Link>
+          <Link href="/clubes/editar" className="boton boton-chico" style={{ textDecoration: 'none' }}>
+            Datos y colores
+          </Link>
+        </div>
       </div>
 
       <section className="tarjeta" style={{ padding: '1.5rem' }}>

@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -10,7 +11,9 @@ import {
 import { UsuarioActual } from '../auth/decoradores/usuario-actual.decorador';
 import type { UsuarioAutenticado } from '../auth/tipos';
 import { ClubesService } from './clubes.service';
+import { ActualizarCategoriaDto } from './dto/actualizar-categoria.dto';
 import { ActualizarClubDto } from './dto/actualizar-club.dto';
+import { CrearCategoriaDto } from './dto/crear-categoria.dto';
 import { CrearClubDto } from './dto/crear-club.dto';
 
 @Controller('clubes')
@@ -29,6 +32,43 @@ export class ClubesController {
   @Get('mis-clubes')
   misClubes(@UsuarioActual() usuario: UsuarioAutenticado) {
     return this.clubesService.misClubes(usuario.id);
+  }
+
+  @Get(':clubId/categorias')
+  listarCategorias(
+    @Param('clubId') clubId: string,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ) {
+    return this.clubesService.listarCategorias(clubId, usuario.id);
+  }
+
+  @Post(':clubId/categorias')
+  @HttpCode(201)
+  crearCategoria(
+    @Param('clubId') clubId: string,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+    @Body() dto: CrearCategoriaDto,
+  ) {
+    return this.clubesService.crearCategoria(clubId, usuario.id, dto);
+  }
+
+  @Patch(':clubId/categorias/:categoriaId')
+  actualizarCategoria(
+    @Param('clubId') clubId: string,
+    @Param('categoriaId') categoriaId: string,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+    @Body() dto: ActualizarCategoriaDto,
+  ) {
+    return this.clubesService.actualizarCategoria(clubId, categoriaId, usuario.id, dto);
+  }
+
+  @Delete(':clubId/categorias/:categoriaId')
+  eliminarCategoria(
+    @Param('clubId') clubId: string,
+    @Param('categoriaId') categoriaId: string,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ) {
+    return this.clubesService.eliminarCategoria(clubId, categoriaId, usuario.id);
   }
 
   @Get(':idOSlug')

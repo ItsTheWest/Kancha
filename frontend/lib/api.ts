@@ -68,6 +68,17 @@ export interface ClubItem {
   roles: string[];
 }
 
+export interface CategoriaClub {
+  id: string;
+  clubId: string;
+  nombre: string;
+  descripcion: string | null;
+  totalMiembros: number;
+  esGeneral: boolean;
+  creadoEn: string;
+  actualizadoEn: string;
+}
+
 export interface RespuestaApi<T> {
   ok: boolean;
   status: number;

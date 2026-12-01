@@ -1,11 +1,12 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, eq, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { DB } from '../database/database.module';
 import type { Database } from '../database/database.module';
 import {
@@ -15,8 +16,15 @@ import {
   miembrosClub,
   rolesClub,
 } from '../database/schema';
+import type { ActualizarCategoriaDto } from './dto/actualizar-categoria.dto';
 import type { ActualizarClubDto } from './dto/actualizar-club.dto';
+import type { CrearCategoriaDto } from './dto/crear-categoria.dto';
 import type { CrearClubDto } from './dto/crear-club.dto';
+
+const esViolacionUnica = (error: unknown): boolean => {
+  const e = error as { code?: string; cause?: { code?: string } };
+  return e?.code === '23505' || e?.cause?.code === '23505';
+};
 
 function slugificar(texto: string): string {
   const base = texto
@@ -200,7 +208,7 @@ export class ClubesService {
     };
   }
 
-  async actualizarClub(clubId: string, usuarioId: string, dto: ActualizarClubDto) {
+  async asegurarClubActivo(clubId: string) {
     const [club] = await this.db
       .select()
       .from(clubes)
@@ -210,28 +218,62 @@ export class ClubesService {
     if (!club) {
       throw new NotFoundException('club_no_encontrado');
     }
+    return club;
+  }
 
-    // Verificar si es el creador o tiene rol de Administrador
-    const esCreador = club.creadorId === usuarioId;
-    if (!esCreador) {
-      const [esAdmin] = await this.db
-        .select({ id: miembrosClub.id })
-        .from(miembrosClub)
-        .innerJoin(miembroRoles, eq(miembroRoles.miembroId, miembrosClub.id))
-        .innerJoin(rolesClub, eq(rolesClub.id, miembroRoles.rolId))
-        .where(
-          and(
-            eq(miembrosClub.clubId, clubId),
-            eq(miembrosClub.usuarioId, usuarioId),
-            eq(rolesClub.nombre, 'Administrador'),
-          ),
-        )
-        .limit(1);
+  async asegurarMembresiaClub(clubId: string, usuarioId: string) {
+    const club = await this.asegurarClubActivo(clubId);
+    if (club.creadorId === usuarioId) return club;
 
-      if (!esAdmin) {
-        throw new ForbiddenException('no_autorizado_administrar_club');
-      }
+    const [miembro] = await this.db
+      .select({ id: miembrosClub.id })
+      .from(miembrosClub)
+      .where(
+        and(
+          eq(miembrosClub.clubId, clubId),
+          eq(miembrosClub.usuarioId, usuarioId),
+          eq(miembrosClub.estado, 'activo'),
+        ),
+      )
+      .limit(1);
+
+    if (!miembro) {
+      throw new ForbiddenException('no_autorizado_club');
     }
+    return club;
+  }
+
+  async asegurarGestionClub(
+    clubId: string,
+    usuarioId: string,
+    rolesPermitidos: string[] = ['Administrador'],
+  ) {
+    const club = await this.asegurarClubActivo(clubId);
+    if (club.creadorId === usuarioId) return club;
+
+    const [autorizado] = await this.db
+      .select({ id: miembrosClub.id })
+      .from(miembrosClub)
+      .innerJoin(miembroRoles, eq(miembroRoles.miembroId, miembrosClub.id))
+      .innerJoin(rolesClub, eq(rolesClub.id, miembroRoles.rolId))
+      .where(
+        and(
+          eq(miembrosClub.clubId, clubId),
+          eq(miembrosClub.usuarioId, usuarioId),
+          eq(miembrosClub.estado, 'activo'),
+          inArray(rolesClub.nombre, rolesPermitidos),
+        ),
+      )
+      .limit(1);
+
+    if (!autorizado) {
+      throw new ForbiddenException('no_autorizado_administrar_club');
+    }
+    return club;
+  }
+
+  async actualizarClub(clubId: string, usuarioId: string, dto: ActualizarClubDto) {
+    await this.asegurarGestionClub(clubId, usuarioId, ['Administrador']);
 
     const camposActualizar: Partial<typeof clubes.$inferInsert> = {
       actualizadoEn: new Date(),
@@ -253,5 +295,138 @@ export class ClubesService {
       .returning();
 
     return actualizado;
+  }
+
+  // ==========================================================================
+  // CRUD de Categorías por Club
+  // ==========================================================================
+
+  async listarCategorias(clubId: string, usuarioId: string) {
+    await this.asegurarMembresiaClub(clubId, usuarioId);
+
+    const filas = await this.db
+      .select({
+        id: categorias.id,
+        clubId: categorias.clubId,
+        nombre: categorias.nombre,
+        descripcion: categorias.descripcion,
+        creadoEn: categorias.creadoEn,
+        actualizadoEn: categorias.actualizadoEn,
+        totalMiembros: sql<number>`count(${miembrosClub.id})::int`,
+      })
+      .from(categorias)
+      .leftJoin(miembrosClub, eq(miembrosClub.categoriaId, categorias.id))
+      .where(eq(categorias.clubId, clubId))
+      .groupBy(categorias.id)
+      .orderBy(
+        sql`CASE WHEN ${categorias.nombre} = 'General' THEN 0 ELSE 1 END`,
+        asc(categorias.nombre),
+      );
+
+    return filas.map((f) => ({
+      ...f,
+      esGeneral: f.nombre === 'General',
+    }));
+  }
+
+  async crearCategoria(clubId: string, usuarioId: string, dto: CrearCategoriaDto) {
+    await this.asegurarGestionClub(clubId, usuarioId, ['Administrador', 'Entrenador']);
+
+    try {
+      const [creada] = await this.db
+        .insert(categorias)
+        .values({
+          clubId,
+          nombre: dto.nombre.trim(),
+          descripcion: dto.descripcion?.trim() || null,
+        })
+        .returning();
+
+      return { ...creada, totalMiembros: 0, esGeneral: creada.nombre === 'General' };
+    } catch (error) {
+      if (esViolacionUnica(error)) {
+        throw new ConflictException('categoria_duplicada');
+      }
+      throw error;
+    }
+  }
+
+  async actualizarCategoria(
+    clubId: string,
+    categoriaId: string,
+    usuarioId: string,
+    dto: ActualizarCategoriaDto,
+  ) {
+    await this.asegurarGestionClub(clubId, usuarioId, ['Administrador', 'Entrenador']);
+
+    const [existente] = await this.db
+      .select()
+      .from(categorias)
+      .where(and(eq(categorias.id, categoriaId), eq(categorias.clubId, clubId)))
+      .limit(1);
+
+    if (!existente) {
+      throw new NotFoundException('categoria_no_encontrada');
+    }
+
+    if (existente.nombre === 'General' && dto.nombre && dto.nombre.trim() !== 'General') {
+      throw new BadRequestException('categoria_general_protegida');
+    }
+
+    const cambios: Partial<typeof categorias.$inferInsert> = {
+      actualizadoEn: new Date(),
+    };
+    if (dto.nombre !== undefined) cambios.nombre = dto.nombre.trim();
+    if (dto.descripcion !== undefined) cambios.descripcion = dto.descripcion.trim() || null;
+
+    try {
+      const [actualizada] = await this.db
+        .update(categorias)
+        .set(cambios)
+        .where(eq(categorias.id, categoriaId))
+        .returning();
+
+      return { ...actualizada, esGeneral: actualizada.nombre === 'General' };
+    } catch (error) {
+      if (esViolacionUnica(error)) {
+        throw new ConflictException('categoria_duplicada');
+      }
+      throw error;
+    }
+  }
+
+  async eliminarCategoria(clubId: string, categoriaId: string, usuarioId: string) {
+    await this.asegurarGestionClub(clubId, usuarioId, ['Administrador', 'Entrenador']);
+
+    const [existente] = await this.db
+      .select()
+      .from(categorias)
+      .where(and(eq(categorias.id, categoriaId), eq(categorias.clubId, clubId)))
+      .limit(1);
+
+    if (!existente) {
+      throw new NotFoundException('categoria_no_encontrada');
+    }
+
+    if (existente.nombre === 'General') {
+      throw new BadRequestException('categoria_general_protegida');
+    }
+
+    await this.db.transaction(async (tx) => {
+      const [general] = await tx
+        .select({ id: categorias.id })
+        .from(categorias)
+        .where(and(eq(categorias.clubId, clubId), eq(categorias.nombre, 'General')))
+        .limit(1);
+
+      await tx
+        .update(miembrosClub)
+        .set({ categoriaId: general?.id ?? null, actualizadoEn: new Date() })
+        .where(eq(miembrosClub.categoriaId, categoriaId));
+
+      await tx.delete(categorias).where(eq(categorias.id, categoriaId));
+    });
+
+    return { ok: true };
   }
 }
