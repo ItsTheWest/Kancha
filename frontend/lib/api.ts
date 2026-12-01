@@ -112,6 +112,37 @@ export interface RespuestaPlantilla {
   rolesDisponibles: RolClubItem[];
 }
 
+export interface JugadorAlineacion {
+  id?: string;
+  miembroId: string;
+  rolConvocatoria: 'titular' | 'suplente';
+  posicionTactica: string;
+  posX: number;
+  posY: number;
+  orden: number;
+  esCapitan: boolean;
+  numeroCamiseta?: number | null;
+  posicion?: string | null;
+  nombres?: string;
+  apellidos?: string;
+  vinculado?: boolean;
+  verificado?: boolean;
+}
+
+export interface AlineacionClub {
+  id: string;
+  clubId: string;
+  categoriaId: string | null;
+  categoriaNombre: string;
+  nombre: string;
+  esquema: string;
+  deporte: string;
+  notas: string | null;
+  creadoEn: string;
+  actualizadoEn: string;
+  jugadores: JugadorAlineacion[];
+}
+
 export interface RespuestaApi<T> {
   ok: boolean;
   status: number;

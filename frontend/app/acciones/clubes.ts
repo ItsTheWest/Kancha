@@ -4,7 +4,13 @@ import { cookies, headers } from 'next/headers';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { ipDe, llamarApi } from '../../lib/api';
-import type { CategoriaClub, ClubItem, MiembroPlantilla, RespuestaPlantilla } from '../../lib/api';
+import type {
+  AlineacionClub,
+  CategoriaClub,
+  ClubItem,
+  MiembroPlantilla,
+  RespuestaPlantilla,
+} from '../../lib/api';
 import {
   COOKIE_ACCESO,
   COOKIE_CLUB_ACTIVO,
@@ -502,4 +508,106 @@ export async function unirseConCodigoAction(
   revalidatePath('/', 'layout');
   revalidatePath('/perfil');
   return { ok: true, clubId: res.datos.clubId, clubNombre: res.datos.clubNombre };
+}
+
+// ============================================================================
+// Alineaciones y Formaciones
+// ============================================================================
+
+export async function obtenerAlineacionesClub(
+  clubId: string,
+  categoriaId?: string,
+): Promise<AlineacionClub[]> {
+  const token = (await cookies()).get(COOKIE_ACCESO)?.value;
+  if (!token) return [];
+
+  const query = categoriaId ? `?categoriaId=${encodeURIComponent(categoriaId)}` : '';
+  const res = await llamarApi<AlineacionClub[]>(`/clubes/${clubId}/alineaciones${query}`, {
+    token,
+    ...(await metaCliente()),
+  });
+
+  return res.ok && res.datos ? res.datos : [];
+}
+
+export interface EntradaGuardarAlineacion {
+  nombre: string;
+  categoriaId?: string;
+  esquema: string;
+  notas?: string;
+  jugadores: Array<{
+    miembroId: string;
+    rolConvocatoria: 'titular' | 'suplente';
+    posicionTactica: string;
+    posX: number;
+    posY: number;
+    orden: number;
+    esCapitan: boolean;
+  }>;
+}
+
+export async function crearAlineacionAction(
+  clubId: string,
+  datos: EntradaGuardarAlineacion,
+): Promise<{ ok: true; alineacion: AlineacionClub } | { ok: false; error: string }> {
+  const token = (await cookies()).get(COOKIE_ACCESO)?.value;
+  if (!token) return { ok: false, error: 'Sesión expirada. Inicia sesión nuevamente.' };
+
+  const res = await llamarApi<AlineacionClub>(`/clubes/${clubId}/alineaciones`, {
+    metodo: 'POST',
+    token,
+    cuerpo: datos,
+    ...(await metaCliente()),
+  });
+
+  if (!res.ok || !res.datos) {
+    return { ok: false, error: res.codigo || 'No se pudo guardar la alineación.' };
+  }
+
+  revalidatePath('/clubes/alineaciones');
+  return { ok: true, alineacion: res.datos };
+}
+
+export async function actualizarAlineacionAction(
+  clubId: string,
+  alineacionId: string,
+  datos: EntradaGuardarAlineacion,
+): Promise<{ ok: true; alineacion: AlineacionClub } | { ok: false; error: string }> {
+  const token = (await cookies()).get(COOKIE_ACCESO)?.value;
+  if (!token) return { ok: false, error: 'Sesión expirada. Inicia sesión nuevamente.' };
+
+  const res = await llamarApi<AlineacionClub>(`/clubes/${clubId}/alineaciones/${alineacionId}`, {
+    metodo: 'PATCH',
+    token,
+    cuerpo: datos,
+    ...(await metaCliente()),
+  });
+
+  if (!res.ok || !res.datos) {
+    return { ok: false, error: res.codigo || 'No se pudo actualizar la alineación.' };
+  }
+
+  revalidatePath('/clubes/alineaciones');
+  return { ok: true, alineacion: res.datos };
+}
+
+export async function eliminarAlineacionAction(
+  clubId: string,
+  alineacionId: string,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const token = (await cookies()).get(COOKIE_ACCESO)?.value;
+  if (!token) return { ok: false, error: 'Sesión expirada. Inicia sesión nuevamente.' };
+
+  const res = await llamarApi<{ ok: true }>(`/clubes/${clubId}/alineaciones/${alineacionId}`, {
+    metodo: 'DELETE',
+    token,
+    ...(await metaCliente()),
+  });
+
+  if (!res.ok) {
+    return { ok: false, error: 'No se pudo eliminar la alineación.' };
+  }
+
+  revalidatePath('/clubes/alineaciones');
+  return { ok: true };
 }

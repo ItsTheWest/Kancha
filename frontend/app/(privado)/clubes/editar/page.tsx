@@ -53,6 +53,9 @@ export default async function PaginaEditarClub() {
           <Link href="/clubes/plantilla" className="boton boton-secundario boton-chico" style={{ textDecoration: 'none' }}>
             Plantilla
           </Link>
+          <Link href="/clubes/alineaciones" className="boton boton-secundario boton-chico" style={{ textDecoration: 'none' }}>
+            Alineaciones
+          </Link>
           <Link href="/clubes/editar" className="boton boton-chico" style={{ textDecoration: 'none' }}>
             Datos y colores
           </Link>

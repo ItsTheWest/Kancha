@@ -148,6 +148,19 @@ export default async function Inicio() {
             >
               👥 Plantilla
             </Link>
+            <Link
+              href="/clubes/alineaciones"
+              className="boton boton-secundario boton-chico"
+              style={{
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.4rem',
+                fontSize: '0.82rem',
+              }}
+            >
+              📋 Alineaciones
+            </Link>
             {clubActivo.esPropietario && (
               <Link
                 href="/clubes/editar"

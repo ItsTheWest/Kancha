@@ -262,3 +262,44 @@ export interface DatosOcr {
   // Confianza media de Tesseract (0-100).
   confianza: number;
 }
+
+// ============================================================================
+// Fase 3: Alineaciones y Formaciones Tácticas
+// ============================================================================
+
+export const alineaciones = pgTable('alineaciones', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  clubId: uuid('club_id')
+    .notNull()
+    .references(() => clubes.id, { onDelete: 'cascade' }),
+  categoriaId: uuid('categoria_id').references(() => categorias.id, { onDelete: 'set null' }),
+  nombre: text('nombre').notNull(),
+  esquema: text('esquema').notNull().default('4-3-3'),
+  deporte: text('deporte').notNull().default('futbol'),
+  notas: text('notas'),
+  creadoPor: uuid('creado_por').references(() => usuarios.id, { onDelete: 'set null' }),
+  creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
+  actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const alineacionJugadores = pgTable(
+  'alineacion_jugadores',
+  {
+    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    alineacionId: uuid('alineacion_id')
+      .notNull()
+      .references(() => alineaciones.id, { onDelete: 'cascade' }),
+    miembroId: uuid('miembro_id')
+      .notNull()
+      .references(() => miembrosClub.id, { onDelete: 'cascade' }),
+    rolConvocatoria: text('rol_convocatoria', { enum: ['titular', 'suplente'] })
+      .notNull()
+      .default('titular'),
+    posicionTactica: text('posicion_tactica').notNull().default('JUG'),
+    posX: integer('pos_x').notNull().default(50),
+    posY: integer('pos_y').notNull().default(50),
+    orden: integer('orden').notNull().default(0),
+    esCapitan: boolean('es_capitan').notNull().default(false),
+  },
+  (t) => [unique('alineacion_jugadores_unico_miembro').on(t.alineacionId, t.miembroId)],
+);

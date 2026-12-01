@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { UsuarioActual } from '../auth/decoradores/usuario-actual.decorador';
 import type { UsuarioAutenticado } from '../auth/tipos';
+import { AlineacionesService } from './alineaciones.service';
 import { ClubesService } from './clubes.service';
 import { ActualizarCategoriaDto } from './dto/actualizar-categoria.dto';
 import { ActualizarClubDto } from './dto/actualizar-club.dto';
@@ -18,6 +19,7 @@ import { ActualizarMiembroDto } from './dto/actualizar-miembro.dto';
 import { CrearCategoriaDto } from './dto/crear-categoria.dto';
 import { CrearClubDto } from './dto/crear-club.dto';
 import { CrearMiembroManualDto } from './dto/crear-miembro-manual.dto';
+import { GuardarAlineacionDto } from './dto/guardar-alineacion.dto';
 import { UnirseCodigoDto } from './dto/unirse-codigo.dto';
 import { VincularUsuarioClubDto } from './dto/vincular-usuario-club.dto';
 import { MiembrosService } from './miembros.service';
@@ -27,6 +29,7 @@ export class ClubesController {
   constructor(
     private readonly clubesService: ClubesService,
     private readonly miembrosService: MiembrosService,
+    private readonly alineacionesService: AlineacionesService,
   ) {}
 
   @Post()
@@ -134,6 +137,44 @@ export class ClubesController {
     @UsuarioActual() usuario: UsuarioAutenticado,
   ) {
     return this.clubesService.eliminarCategoria(clubId, categoriaId, usuario.id);
+  }
+
+  @Get(':clubId/alineaciones')
+  listarAlineaciones(
+    @Param('clubId') clubId: string,
+    @Query('categoriaId') categoriaId: string | undefined,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ) {
+    return this.alineacionesService.listarAlineaciones(clubId, usuario.id, categoriaId);
+  }
+
+  @Post(':clubId/alineaciones')
+  @HttpCode(201)
+  crearAlineacion(
+    @Param('clubId') clubId: string,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+    @Body() dto: GuardarAlineacionDto,
+  ) {
+    return this.alineacionesService.crearAlineacion(clubId, usuario.id, dto);
+  }
+
+  @Patch(':clubId/alineaciones/:alineacionId')
+  actualizarAlineacion(
+    @Param('clubId') clubId: string,
+    @Param('alineacionId') alineacionId: string,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+    @Body() dto: GuardarAlineacionDto,
+  ) {
+    return this.alineacionesService.actualizarAlineacion(clubId, alineacionId, usuario.id, dto);
+  }
+
+  @Delete(':clubId/alineaciones/:alineacionId')
+  eliminarAlineacion(
+    @Param('clubId') clubId: string,
+    @Param('alineacionId') alineacionId: string,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ) {
+    return this.alineacionesService.eliminarAlineacion(clubId, alineacionId, usuario.id);
   }
 
   @Get(':idOSlug')

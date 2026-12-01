@@ -54,6 +54,9 @@ export default async function PaginaCategoriasClub() {
           <Link href="/clubes/plantilla" className="boton boton-secundario boton-chico" style={{ textDecoration: 'none' }}>
             Plantilla
           </Link>
+          <Link href="/clubes/alineaciones" className="boton boton-secundario boton-chico" style={{ textDecoration: 'none' }}>
+            Alineaciones
+          </Link>
           {clubActivo.esPropietario && (
             <Link href="/clubes/editar" className="boton boton-secundario boton-chico" style={{ textDecoration: 'none' }}>
               Datos y colores
