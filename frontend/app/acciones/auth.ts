@@ -49,9 +49,13 @@ const texto = (datos: FormData, nombre: string) => String(datos.get(nombre) ?? '
 
 // Devuelve el mensaje de error de la fecha de nacimiento, o undefined si es válida.
 function errorFechaNacimiento(fecha: string): string | undefined {
-  if (!fecha) return 'Ingresa tu fecha de nacimiento.';
+  if (!fecha) return 'Selecciona día, mes y año de nacimiento.';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return 'La fecha de nacimiento no es válida.';
   const [anio, mes, dia] = fecha.split('-').map(Number);
+  const d = new Date(Date.UTC(anio, mes - 1, dia));
+  const existe =
+    d.getUTCFullYear() === anio && d.getUTCMonth() === mes - 1 && d.getUTCDate() === dia;
+  if (!existe) return 'La fecha de nacimiento no existe.';
   const hoy = new Date();
   let edad = hoy.getFullYear() - anio;
   if (hoy.getMonth() + 1 < mes || (hoy.getMonth() + 1 === mes && hoy.getDate() < dia)) edad--;
@@ -125,9 +129,16 @@ export async function registrarse(
   const numDoc = texto(datos, 'numeroDocumento').replace(/[^0-9]/g, '');
   const codigoTel = texto(datos, 'codigoTelefono') || '0412';
   const numTel = texto(datos, 'numeroTelefono').replace(/[^0-9]/g, '');
-  const fechaNacimiento = texto(datos, 'fechaNacimiento');
+  const diaNacimiento = texto(datos, 'diaNacimiento');
+  const mesNacimiento = texto(datos, 'mesNacimiento');
+  const anioNacimiento = texto(datos, 'anioNacimiento');
+  const fechaCruda = texto(datos, 'fechaNacimiento');
+  const fechaNacimiento =
+    fechaCruda ||
+    (anioNacimiento && mesNacimiento && diaNacimiento
+      ? `${anioNacimiento}-${mesNacimiento.padStart(2, '0')}-${diaNacimiento.padStart(2, '0')}`
+      : '');
   const contrasena = String(datos.get('contrasena') ?? '');
-  const confirmacion = String(datos.get('confirmacion') ?? '');
 
   const campos = {
     nombres,
@@ -138,6 +149,9 @@ export async function registrarse(
     numeroDocumento: numDoc,
     codigoTelefono: codigoTel,
     numeroTelefono: numTel,
+    diaNacimiento,
+    mesNacimiento,
+    anioNacimiento,
     fechaNacimiento,
   };
 
@@ -194,12 +208,6 @@ export async function registrarse(
     errores.contrasena = 'Ingresa una contraseña.';
   } else if (contrasena.length < 8) {
     errores.contrasena = 'La contraseña debe tener al menos 8 caracteres.';
-  }
-
-  if (!confirmacion) {
-    errores.confirmacion = 'Confirma tu contraseña.';
-  } else if (contrasena && contrasena !== confirmacion) {
-    errores.confirmacion = 'Las contraseñas no coinciden.';
   }
 
   if (Object.keys(errores).length > 0) {

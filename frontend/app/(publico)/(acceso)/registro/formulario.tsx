@@ -1,12 +1,103 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useMemo, useState } from 'react';
 import { registrarse } from '../../../acciones/auth';
 import { PREFIJOS_TELEFONO } from '../../../../lib/datos-personales';
 import { CampoPassword } from '../../../componentes/campo-password';
+import {
+  SelectorPersonalizado,
+  type OpcionSelector,
+} from '../../../componentes/selector-personalizado';
+
+const OPCIONES_ROL: OpcionSelector[] = [
+  { valor: 'jugador', etiqueta: 'Jugador', detalle: 'Atleta' },
+  { valor: 'propietario', etiqueta: 'Propietario', detalle: 'Club' },
+];
+
+const OPCIONES_DOCUMENTO: OpcionSelector[] = [
+  { valor: 'V', etiqueta: 'V' },
+  { valor: 'E', etiqueta: 'E' },
+  { valor: 'J', etiqueta: 'J' },
+  { valor: 'G', etiqueta: 'G' },
+  { valor: 'C', etiqueta: 'C' },
+];
+
+const OPCIONES_TELEFONO: OpcionSelector[] = PREFIJOS_TELEFONO.map((p) => ({
+  valor: p,
+  etiqueta: p,
+}));
+
+const OPCIONES_MESES: OpcionSelector[] = [
+  { valor: '01', etiqueta: 'Enero' },
+  { valor: '02', etiqueta: 'Febrero' },
+  { valor: '03', etiqueta: 'Marzo' },
+  { valor: '04', etiqueta: 'Abril' },
+  { valor: '05', etiqueta: 'Mayo' },
+  { valor: '06', etiqueta: 'Junio' },
+  { valor: '07', etiqueta: 'Julio' },
+  { valor: '08', etiqueta: 'Agosto' },
+  { valor: '09', etiqueta: 'Septiembre' },
+  { valor: '10', etiqueta: 'Octubre' },
+  { valor: '11', etiqueta: 'Noviembre' },
+  { valor: '12', etiqueta: 'Diciembre' },
+];
+
+function diasEnMes(mes: string, anio: string): number {
+  const m = Number(mes);
+  const y = Number(anio);
+  if (!m) return 31;
+  if (!y) return new Date(2024, m, 0).getDate();
+  return new Date(y, m, 0).getDate();
+}
 
 export function FormularioRegistro() {
   const [estado, accion, pendiente] = useActionState(registrarse, undefined);
+
+  const [rol, setRol] = useState(estado?.campos?.rol ?? 'jugador');
+  const [tipoDocumento, setTipoDocumento] = useState(estado?.campos?.tipoDocumento ?? 'V');
+  const [codigoTelefono, setCodigoTelefono] = useState(estado?.campos?.codigoTelefono ?? '0412');
+
+  const [dia, setDia] = useState(estado?.campos?.diaNacimiento ?? '');
+  const [mes, setMes] = useState(estado?.campos?.mesNacimiento ?? '');
+  const [anio, setAnio] = useState(estado?.campos?.anioNacimiento ?? '');
+
+  const opcionesAnios = useMemo<OpcionSelector[]>(() => {
+    const actual = new Date().getFullYear();
+    const lista: OpcionSelector[] = [];
+    for (let y = actual - 3; y >= 1920; y--) {
+      const s = String(y);
+      lista.push({ valor: s, etiqueta: s });
+    }
+    return lista;
+  }, []);
+
+  const maxDias = diasEnMes(mes, anio);
+  const opcionesDias = useMemo<OpcionSelector[]>(() => {
+    const lista: OpcionSelector[] = [];
+    for (let d = 1; d <= maxDias; d++) {
+      const s = String(d).padStart(2, '0');
+      lista.push({ valor: s, etiqueta: s });
+    }
+    return lista;
+  }, [maxDias]);
+
+  function alCambiarMes(nuevoMes: string) {
+    setMes(nuevoMes);
+    const limite = diasEnMes(nuevoMes, anio);
+    if (dia && Number(dia) > limite) {
+      setDia(String(limite).padStart(2, '0'));
+    }
+  }
+
+  function alCambiarAnio(nuevoAnio: string) {
+    setAnio(nuevoAnio);
+    const limite = diasEnMes(mes, nuevoAnio);
+    if (dia && Number(dia) > limite) {
+      setDia(String(limite).padStart(2, '0'));
+    }
+  }
+
+  const fechaIso = anio && mes && dia ? `${anio}-${mes}-${dia}` : '';
 
   return (
     <form action={accion} className="formulario" noValidate>
@@ -45,15 +136,14 @@ export function FormularioRegistro() {
 
       <label>
         Rol en la plataforma
-        <select
+        <SelectorPersonalizado
           name="rol"
-          defaultValue={estado?.campos?.rol ?? 'jugador'}
-          required
-          className={estado?.errores?.rol ? 'con-error' : undefined}
-        >
-          <option value="jugador">Jugador</option>
-          <option value="propietario">Propietario</option>
-        </select>
+          opciones={OPCIONES_ROL}
+          valor={rol}
+          alCambiar={setRol}
+          ariaLabel="Rol en la plataforma"
+          conError={Boolean(estado?.errores?.rol)}
+        />
         {estado?.errores?.rol && (
           <span className="error-campo" role="alert">{estado.errores.rol}</span>
         )}
@@ -62,13 +152,14 @@ export function FormularioRegistro() {
       <label>
         Documento de Identidad (Cédula / RIF) (opcional)
         <div className="grupo-documento">
-          <select name="tipoDocumento" defaultValue={estado?.campos?.tipoDocumento ?? 'V'}>
-            <option value="V">V</option>
-            <option value="E">E</option>
-            <option value="J">J</option>
-            <option value="G">G</option>
-            <option value="C">C</option>
-          </select>
+          <SelectorPersonalizado
+            name="tipoDocumento"
+            opciones={OPCIONES_DOCUMENTO}
+            valor={tipoDocumento}
+            alCambiar={setTipoDocumento}
+            ariaLabel="Tipo de documento"
+            compacto
+          />
           <input
             type="text"
             name="numeroDocumento"
@@ -86,33 +177,58 @@ export function FormularioRegistro() {
         )}
       </label>
 
-      <label>
-        Fecha de nacimiento
-        <input
-          type="date"
-          name="fechaNacimiento"
-          max={new Date().toISOString().slice(0, 10)}
-          min="1900-01-01"
-          defaultValue={estado?.campos?.fechaNacimiento}
-          required
-          className={estado?.errores?.fechaNacimiento ? 'con-error' : undefined}
-        />
-        <small>Se usa para tu carnet y para saber si necesitas un representante legal.</small>
+      <div className="campo-grupo">
+        <span className="etiqueta-campo">Fecha de nacimiento</span>
+        <input type="hidden" name="fechaNacimiento" value={fechaIso} />
+        <input type="hidden" name="diaNacimiento" value={dia} />
+        <input type="hidden" name="mesNacimiento" value={mes} />
+        <input type="hidden" name="anioNacimiento" value={anio} />
+        <div className="grupo-fecha-3">
+          <SelectorPersonalizado
+            opciones={opcionesDias}
+            valor={dia}
+            alCambiar={setDia}
+            placeholder="Día"
+            ariaLabel="Día de nacimiento"
+            conError={Boolean(estado?.errores?.fechaNacimiento)}
+            compacto
+          />
+          <SelectorPersonalizado
+            opciones={OPCIONES_MESES}
+            valor={mes}
+            alCambiar={alCambiarMes}
+            placeholder="Mes"
+            ariaLabel="Mes de nacimiento"
+            conError={Boolean(estado?.errores?.fechaNacimiento)}
+            compacto
+          />
+          <SelectorPersonalizado
+            opciones={opcionesAnios}
+            valor={anio}
+            alCambiar={alCambiarAnio}
+            placeholder="Año"
+            ariaLabel="Año de nacimiento"
+            conError={Boolean(estado?.errores?.fechaNacimiento)}
+            compacto
+          />
+        </div>
+        <small className="ayuda-campo">Se usa para tu carnet y para saber si necesitas un representante legal.</small>
         {estado?.errores?.fechaNacimiento && (
           <span className="error-campo" role="alert">{estado.errores.fechaNacimiento}</span>
         )}
-      </label>
+      </div>
 
       <label>
         Teléfono móvil (opcional)
         <div className="grupo-telefono">
-          <select name="codigoTelefono" defaultValue={estado?.campos?.codigoTelefono ?? '0412'}>
-            {PREFIJOS_TELEFONO.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
+          <SelectorPersonalizado
+            name="codigoTelefono"
+            opciones={OPCIONES_TELEFONO}
+            valor={codigoTelefono}
+            alCambiar={setCodigoTelefono}
+            ariaLabel="Prefijo de teléfono"
+            compacto
+          />
           <input
             type="text"
             name="numeroTelefono"
@@ -152,14 +268,6 @@ export function FormularioRegistro() {
         minLength={8}
         small="Al menos 8 caracteres."
         error={estado?.errores?.contrasena}
-      />
-
-      <CampoPassword
-        label="Confirmar contraseña"
-        name="confirmacion"
-        autoComplete="new-password"
-        minLength={8}
-        error={estado?.errores?.confirmacion}
       />
 
       {estado?.error && (
