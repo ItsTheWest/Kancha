@@ -150,6 +150,7 @@ export function BotonDeportivo({
       disabled={cargando || disabled}
       onClick={onClick}
     >
+      <span className="boton-deportivo__franja" aria-hidden="true" />
       {cargando ? (
         <span className="boton-deportivo__contenido">
           <span>{textoCargando}</span>
@@ -158,7 +159,24 @@ export function BotonDeportivo({
           </span>
         </span>
       ) : (
-        <span>{texto}</span>
+        <span className="boton-deportivo__contenido">
+          <span>{texto}</span>
+          <svg
+            className="boton-deportivo__flecha"
+            viewBox="0 0 20 20"
+            width="16"
+            height="16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M5 4l6 6-6 6" />
+            <path d="M11 4l6 6-6 6" opacity="0.55" />
+          </svg>
+        </span>
       )}
     </button>
   );

@@ -14,7 +14,6 @@ import {
   IconoInicio,
   IconoKanchaK,
   IconoLuna,
-  IconoMenu,
   IconoPanelFijar,
   IconoPerfil,
   IconoPlantilla,
@@ -126,16 +125,6 @@ export function ShellPrivado({
 
         <header className="kancha-onboarding__barra">
           <div className="kancha-onboarding__acciones">
-            <button
-              type="button"
-              className="kancha-header__tema-btn"
-              onClick={alternarTema}
-              title={temaOscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-              aria-label={temaOscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-            >
-              {temaOscuro ? <IconoSol /> : <IconoLuna />}
-            </button>
-
             <form action={cerrarSesion}>
               <button type="submit" className="kancha-onboarding__salir">
                 <IconoSalir width={16} height={16} />
@@ -351,15 +340,6 @@ export function ShellPrivado({
       <div className="kancha-shell__cuerpo">
         <header className="kancha-header">
           <div className="kancha-header__izq">
-            <button
-              type="button"
-              className="kancha-header__menu-btn movil"
-              onClick={() => setAbiertaMovil((prev) => !prev)}
-              aria-label="Abrir menú lateral"
-            >
-              <IconoMenu />
-            </button>
-
             <button
               type="button"
               className="kancha-header__menu-btn escritorio"

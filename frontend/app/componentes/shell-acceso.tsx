@@ -21,13 +21,15 @@ export function ShellAcceso({ children }: { children: ReactNode }) {
     <PaginaAcceso modo={modo}>
       {centrado && <FondoRegistro />}
 
-      <div className="acceso__tema-fijo">
-        <BotonTema />
-      </div>
+      {!centrado && (
+        <div className="acceso__tema-fijo">
+          <BotonTema />
+        </div>
+      )}
 
       <div className="acceso__formulario">
         <div className={centrado ? 'registro-marco' : 'login-marco'}>
-          <header className="login-cabecera">
+          <header className={`login-cabecera${centrado ? ' login-cabecera--centrada' : ''}`}>
             <img className="login-logo logo-tema-oscuro" src="/kancha-wordmark-claro.png" alt="Kancha" width={1072} height={235} />
             <img className="login-logo logo-tema-claro" src="/kancha-wordmark-oscuro.png" alt="Kancha" width={1072} height={235} />
           </header>

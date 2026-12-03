@@ -252,9 +252,12 @@ select.con-error:focus-visible {
 }
 
 .boton {
-  display: inline-block;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
-  padding: 0.72rem 1rem;
+  padding: 0.78rem 1.25rem;
   border: 1px solid var(--color-club-primario, #e10600);
   border-radius: 0.45rem;
   background: var(--color-club-primario, #e10600);
@@ -264,7 +267,29 @@ select.con-error:focus-visible {
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 0.12s ease, filter 0.15s ease, background-color 0.15s ease;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease, background-color 0.16s ease;
+}
+
+.boton:not(.boton-secundario) {
+  border: none;
+  border-radius: 0;
+  background: linear-gradient(135deg, var(--color-club-primario, #e10600) 0%, color-mix(in srgb, var(--color-club-primario, #e10600) 80%, #000000) 100%);
+  font-family: var(--font-display), 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+
+.boton:not(.boton-secundario):hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.boton:not(.boton-secundario):active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .boton:disabled {
@@ -339,26 +364,25 @@ a {
   color: var(--texto);
 }
 
-/* Barra de Navegación Inferior Flotante Móvil (Dock estilo app) */
+/* Barra de Navegación Inferior Móvil pegada al bottom sin bordes exteriores */
 .barra-inferior {
   position: fixed;
-  left: 50%;
-  bottom: max(0.85rem, env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  width: min(calc(100% - 1.5rem), 27.5rem);
-  height: 4.15rem;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: calc(3.85rem + env(safe-area-inset-bottom));
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.35rem 0.45rem;
-  border-radius: 1.25rem;
-  background: color-mix(in srgb, var(--sidebar-bg, var(--superficie)) 90%, transparent);
-  border: 1px solid var(--borde);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
+  gap: 0.15rem;
+  padding: 0.25rem 0.25rem calc(0.25rem + env(safe-area-inset-bottom));
+  border-radius: 0;
+  background: var(--sidebar-bg, var(--superficie));
+  border: none;
+  border-top: 1px solid var(--header-borde, var(--borde));
+  box-shadow: none;
   z-index: 60;
   transition: background-color 0.25s ease, border-color 0.25s ease;
 }
@@ -369,15 +393,15 @@ a {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.22rem;
+  gap: 0.2rem;
   height: 100%;
   color: var(--texto-suave);
   text-decoration: none;
   font-size: 0.68rem;
   font-weight: 600;
-  padding: 0.25rem 0.35rem;
-  border-radius: 0.9rem;
-  transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+  padding: 0.25rem 0.25rem;
+  border-radius: 0.45rem;
+  transition: background-color 0.16s ease, color 0.16s ease;
 }
 
 .boton-nav__icono {
@@ -389,13 +413,23 @@ a {
 .boton-nav:hover,
 .boton-nav:focus-visible {
   color: var(--texto);
-  background-color: rgba(127, 127, 127, 0.12);
+  background-color: rgba(127, 127, 127, 0.1);
 }
 
 .boton-nav.activo {
   color: var(--color-club-primario, #e10600);
-  background: color-mix(in srgb, var(--color-club-primario, #e10600) 14%, transparent);
   font-weight: 700;
+}
+
+.boton-nav.activo::before {
+  content: '';
+  position: absolute;
+  top: -0.25rem;
+  left: 24%;
+  right: 24%;
+  height: 2.5px;
+  background: var(--color-club-primario, #e10600);
+  border-radius: 0 0 3px 3px;
 }
 
 @media (min-width: 901px) {
@@ -638,11 +672,24 @@ a {
   }
 }
 
-/* ---------- Botón con animación de carga deportiva (texto + canchas/balones a la derecha) ---------- */
+/* ---------- Botón deportivo angular (franja racing + flecha + animación canchas/balones) ---------- */
 .boton-deportivo {
   position: relative;
   overflow: hidden;
-  min-height: 3rem;
+  min-height: 3.1rem;
+  padding-left: 1.55rem;
+  padding-right: 1.35rem;
+}
+
+.boton-deportivo__franja {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 12px;
+  width: 6px;
+  background: rgba(255, 255, 255, 0.34);
+  transform: skewX(-16deg);
+  pointer-events: none;
 }
 
 .boton-deportivo__contenido {
@@ -651,8 +698,17 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.65rem;
-  min-height: 1.375rem;
+  gap: 0.55rem;
+  min-height: 1.4rem;
+}
+
+.boton-deportivo__flecha {
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+
+.boton-deportivo:hover:not(:disabled) .boton-deportivo__flecha {
+  transform: translateX(3px);
 }
 
 .boton-deportivo__icono-slot {
@@ -1135,21 +1191,17 @@ a {
     --sidebar-ancho-actual: 0px;
   }
 
-  .kancha-sidebar {
-    width: 256px !important;
-    transform: translateX(-100%);
-  }
-
-  .kancha-shell.movil-abierta .kancha-sidebar {
-    transform: translateX(0);
-  }
-
-  .kancha-header__menu-btn.escritorio {
-    display: none;
-  }
-
+  /* En vista móvil se usa únicamente el menú inferior, nunca el sidebar */
+  .kancha-sidebar,
+  .kancha-backdrop,
+  .kancha-header__menu-btn.escritorio,
   .kancha-header__menu-btn.movil {
-    display: grid;
+    display: none !important;
+  }
+
+  .kancha-header {
+    left: 0;
+    padding: 0 0.85rem;
   }
 
   .kancha-header__titulo span {
@@ -1157,7 +1209,12 @@ a {
   }
 
   .kancha-shell__contenido {
-    padding: 5rem 0.9rem 6.25rem;
+    padding: 4.75rem 0.75rem calc(4.85rem + env(safe-area-inset-bottom));
+  }
+
+  .kancha-shell__contenido main {
+    width: 100%;
+    max-width: 100%;
   }
 }
 
@@ -1330,7 +1387,7 @@ a {
 }
 
 .kancha-onboarding__wordmark {
-  height: 30px;
+  height: 34px;
   width: auto;
   display: block;
 }
@@ -1362,10 +1419,11 @@ a {
 
 .selector-rol__boton {
   position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
-  gap: 0.65rem;
-  padding: 0.72rem 0.85rem;
+  gap: 0.55rem;
+  padding: 0.72rem 1.35rem 0.72rem 0.72rem;
   border: 1px solid var(--borde);
   border-radius: 0.45rem;
   background: var(--superficie);
@@ -1401,8 +1459,8 @@ a {
 .selector-rol__icono {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   border-radius: 0.4rem;
   background: rgba(127, 127, 127, 0.12);
   color: var(--texto-suave);
@@ -1424,9 +1482,12 @@ a {
 }
 
 .selector-rol__texto strong {
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 700;
   color: var(--texto);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .selector-rol__texto small {
@@ -1436,12 +1497,14 @@ a {
 }
 
 .selector-rol__marca {
-  width: 18px;
-  height: 18px;
+  position: absolute;
+  top: 0.42rem;
+  right: 0.45rem;
+  width: 14px;
+  height: 14px;
   display: grid;
   place-items: center;
   color: var(--color-club-primario, #e10600);
-  flex-shrink: 0;
 }
 
 /* ---------- Selector personalizado + Fecha 3 inputs (uso global en privados y onboarding) ---------- */
@@ -1588,11 +1651,36 @@ a {
 
 @media (max-width: 520px) {
   .kancha-onboarding__barra {
-    padding: 0.9rem 1rem;
+    padding: 0.95rem 1rem 0;
+  }
+
+  .kancha-onboarding__centro {
+    padding: 0.35rem 0.85rem 2rem;
+    align-items: flex-start;
   }
 
   .kancha-onboarding__marco {
-    padding: 1.25rem 1rem;
+    width: 100%;
+    max-width: 100%;
+    padding: 0.5rem 0;
+  }
+
+  .selector-rol {
+    gap: 0.48rem;
+  }
+
+  .selector-rol__boton {
+    padding: 0.62rem 1.15rem 0.62rem 0.58rem;
+    gap: 0.42rem;
+  }
+
+  .selector-rol__icono {
+    width: 26px;
+    height: 26px;
+  }
+
+  .selector-rol__texto strong {
+    font-size: 0.82rem;
   }
 
   .par {

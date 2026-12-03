@@ -102,22 +102,21 @@
 
 .acceso .registro-marco {
   position: relative;
-  width: min(33rem, 100%);
+  width: min(26.5rem, 100%);
   margin: auto;
   display: flex;
   flex-direction: column;
-  gap: 1.35rem;
-  padding: clamp(1.5rem, 3.5vw, 2.35rem);
-  background: var(--panel-card);
-  border: 1px solid var(--panel-borde-card);
-  border-top: 3px solid var(--rojo);
-  border-radius: 0.65rem;
-  backdrop-filter: blur(18px);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(225, 6, 0, 0.08);
+  gap: 1.15rem;
+  padding: 0.25rem 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  backdrop-filter: none;
+  box-shadow: none;
 }
 
 .acceso.tema-claro .registro-marco {
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(225, 6, 0, 0.08);
+  box-shadow: none;
 }
 
 /* Fondo táctico de estadio para /registro */
@@ -234,9 +233,19 @@
   gap: 1rem;
 }
 
+.acceso .login-cabecera--centrada {
+  justify-content: center;
+}
+
+.acceso .login-cabecera--centrada .login-logo {
+  height: 34px;
+  width: auto;
+}
+
 .acceso .login-logo {
-  width: 9.5rem;
-  height: auto;
+  height: 34px;
+  width: auto;
+  display: block;
 }
 
 /* Muestra el logo que contrasta con el tema activo */
@@ -306,11 +315,23 @@
   margin: auto;
 }
 
-/* El registro y recuperación centrados ocupan todo el ancho de la tarjeta */
+/* El registro y recuperación centrados ocupan todo el ancho de la columna */
 .acceso[data-modo='registro'] .login-contenido,
 .acceso[data-modo='recuperar'] .login-contenido {
   width: 100%;
   margin: 0;
+}
+
+.acceso[data-modo='registro'] h1,
+.acceso[data-modo='recuperar'] h1,
+.acceso[data-modo='registro'] .sub,
+.acceso[data-modo='recuperar'] .sub {
+  text-align: center;
+}
+
+.acceso[data-modo='registro'] .sub,
+.acceso[data-modo='recuperar'] .sub {
+  margin: 0.5rem 0 1.45rem;
 }
 
 .acceso[data-modo='registro'] .pie,
@@ -467,22 +488,20 @@
 }
 
 .acceso .boton {
-  padding: 0.9rem 1rem;
-  border-radius: 0.35rem;
+  padding: 0.9rem 1.25rem;
   font-weight: 700;
 }
 
 .acceso button.boton {
   margin-top: 0.5rem;
-  background: var(--rojo);
-  border-color: var(--rojo);
+  background: linear-gradient(135deg, var(--rojo) 0%, #990400 100%);
+  border: none;
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
 
 .acceso button.boton:hover:not(:disabled) {
-  background: var(--rojo-hover);
-  border-color: var(--rojo-hover);
+  background: linear-gradient(135deg, #f21b14 0%, var(--rojo) 100%);
 }
 
 .acceso .boton-secundario {
@@ -712,11 +731,22 @@
   background: var(--rojo);
 }
 
-/* En pantallas angostas queda solo el formulario */
+/* En pantallas angostas queda solo el formulario abarcando todo el ancho útil */
 @media (max-width: 860px) {
   .acceso .acceso__formulario {
     width: 100%;
-    padding-top: 1.5rem;
+    padding: 1.5rem 1rem 2.25rem;
+  }
+
+  .acceso .login-marco,
+  .acceso .registro-marco {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .acceso .login-contenido {
+    width: 100%;
+    max-width: 100%;
   }
 
   .acceso .acceso__carrusel {
@@ -880,9 +910,10 @@
 }
 
 @media (max-width: 520px) {
+  .acceso .acceso__formulario,
   .acceso[data-modo='registro'] .acceso__formulario,
   .acceso[data-modo='recuperar'] .acceso__formulario {
-    padding: 1rem 0.75rem;
+    padding: 1.15rem 0.85rem 2rem;
   }
 
   .acceso .par {
