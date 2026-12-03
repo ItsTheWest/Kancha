@@ -42,7 +42,7 @@ export function FormularioSolicitarRecuperacion() {
 
       <BotonDeportivo
         texto="Enviar código de recuperación"
-        textoCargando="Enviando código…"
+        textoCargando="Enviando"
         cargando={pendiente}
       />
     </form>

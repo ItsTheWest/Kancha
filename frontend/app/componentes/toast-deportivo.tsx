@@ -167,34 +167,36 @@ export function ProveedorToast({ children }: { children: ReactNode }) {
       {children}
       <div className="kancha-toast-contenedor" aria-live="polite" aria-atomic="true">
         {toastActual && (
-          <div
-            key={toastActual.id}
-            role={toastActual.tipo === 'error' ? 'alert' : 'status'}
-            className={`kancha-toast kancha-toast--${toastActual.tipo}${toastActual.saliendo ? ' saliendo' : ''}`}
-          >
-            <div className="kancha-toast__icono">
-              <IconoToast tipo={toastActual.tipo} />
-            </div>
-
-            <div className="kancha-toast__cuerpo">
-              <div className="kancha-toast__titulo">{toastActual.titulo}</div>
-              <div className="kancha-toast__mensaje">{toastActual.mensaje}</div>
-            </div>
-
-            <button
-              type="button"
-              className="kancha-toast__cerrar"
-              onClick={cerrarToast}
-              aria-label="Cerrar notificación"
+          <div className={`kancha-toast-envoltorio${toastActual.saliendo ? ' saliendo' : ''}`} key={toastActual.id}>
+            <div
+              role={toastActual.tipo === 'error' ? 'alert' : 'status'}
+              className={`kancha-toast kancha-toast--${toastActual.tipo}`}
             >
-              ×
-            </button>
+              <span className="kancha-toast__corte" aria-hidden="true" />
+              <div className="kancha-toast__icono">
+                <IconoToast tipo={toastActual.tipo} />
+              </div>
 
-            <span
-              className="kancha-toast__progreso"
-              style={{ animationDuration: `${toastActual.duracionMs}ms` }}
-              aria-hidden="true"
-            />
+              <div className="kancha-toast__cuerpo">
+                <div className="kancha-toast__titulo">{toastActual.titulo}</div>
+                <div className="kancha-toast__mensaje">{toastActual.mensaje}</div>
+              </div>
+
+              <button
+                type="button"
+                className="kancha-toast__cerrar"
+                onClick={cerrarToast}
+                aria-label="Cerrar notificación"
+              >
+                ×
+              </button>
+
+              <span
+                className="kancha-toast__progreso"
+                style={{ animationDuration: `${toastActual.duracionMs}ms` }}
+                aria-hidden="true"
+              />
+            </div>
           </div>
         )}
       </div>

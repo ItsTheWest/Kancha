@@ -114,7 +114,7 @@ export function FormularioConfirmarRecuperacion({ correoInicial }: { correoInici
 
           <BotonDeportivo
             texto="Verificar código"
-            textoCargando="Verificando código…"
+            textoCargando="Validando"
             cargando={pendienteValidar}
           />
 
@@ -176,7 +176,7 @@ export function FormularioConfirmarRecuperacion({ correoInicial }: { correoInici
 
           <BotonDeportivo
             texto="Restablecer contraseña"
-            textoCargando="Guardando nueva clave…"
+            textoCargando="Guardando"
             cargando={pendienteRestablecer}
           />
         </form>

@@ -294,7 +294,7 @@ export function FormularioRegistro() {
 
       <BotonDeportivo
         texto="Crear cuenta"
-        textoCargando="Creando tu ficha…"
+        textoCargando="Creando"
         cargando={pendiente}
       />
     </form>

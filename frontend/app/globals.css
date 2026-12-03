@@ -415,55 +415,64 @@ body:has(.barra-inferior) {
   pointer-events: none;
 }
 
+.kancha-toast-envoltorio {
+  pointer-events: auto;
+  filter: drop-shadow(0 16px 30px rgba(0, 0, 0, 0.52));
+  animation: kanchaToastEntrar 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.kancha-toast-envoltorio.saliendo {
+  animation: kanchaToastSalir 0.26s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
 .kancha-toast {
   position: relative;
   overflow: hidden;
-  pointer-events: auto;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: start;
   gap: 0.75rem;
-  padding: 0.85rem 0.9rem 1rem;
-  border-radius: 0.45rem;
-  background: rgba(14, 14, 18, 0.94);
+  padding: 0.85rem 1.25rem 1rem 1.55rem;
+  background: rgba(15, 16, 20, 0.96);
   color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-left: 4px solid #e10600;
+  border: none;
   backdrop-filter: blur(14px);
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55), 0 0 24px rgba(225, 6, 0, 0.14);
-  animation: kanchaToastEntrar 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+}
+
+/* Corte vertical inclinado en el lateral izquierdo como insignia deportiva */
+.kancha-toast__corte {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 17px;
+  background: #e10600;
+  clip-path: polygon(12px 0, 17px 0, 5px 100%, 0 100%);
+  pointer-events: none;
+}
+
+.kancha-toast--exito .kancha-toast__corte {
+  background: #3ecf8e;
+}
+
+.kancha-toast--advertencia .kancha-toast__corte {
+  background: #f59e0b;
+}
+
+.kancha-toast--info .kancha-toast__corte {
+  background: #60a5fa;
 }
 
 .kancha-toast::after {
   content: '';
   position: absolute;
   top: 0;
-  right: -12px;
-  width: 48px;
+  right: 10px;
+  width: 36px;
   height: 100%;
-  background: linear-gradient(125deg, transparent 40%, rgba(255, 255, 255, 0.04) 41%, rgba(255, 255, 255, 0.04) 52%, transparent 53%);
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.045) 36%, rgba(255, 255, 255, 0.045) 54%, transparent 55%);
   pointer-events: none;
-}
-
-.kancha-toast.saliendo {
-  animation: kanchaToastSalir 0.28s cubic-bezier(0.4, 0, 1, 1) forwards;
-}
-
-.kancha-toast--error {
-  border-left-color: #e10600;
-}
-
-.kancha-toast--exito {
-  border-left-color: #3ecf8e;
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55), 0 0 24px rgba(62, 207, 142, 0.16);
-}
-
-.kancha-toast--advertencia {
-  border-left-color: #f59e0b;
-}
-
-.kancha-toast--info {
-  border-left-color: #60a5fa;
 }
 
 .kancha-toast__icono {
@@ -598,7 +607,7 @@ body:has(.barra-inferior) {
   }
 }
 
-/* ---------- Botón con animación de carga deportiva (cambio entre pelotas) ---------- */
+/* ---------- Botón con animación de carga deportiva (texto + canchas/balones a la derecha) ---------- */
 .boton-deportivo {
   position: relative;
   overflow: hidden;
@@ -611,7 +620,16 @@ body:has(.barra-inferior) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.65rem;
   min-height: 1.375rem;
+}
+
+.boton-deportivo__icono-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
 }
 
 .boton-deportivo__pelota {
@@ -658,8 +676,8 @@ body:has(.barra-inferior) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kancha-toast,
-  .kancha-toast.saliendo,
+  .kancha-toast-envoltorio,
+  .kancha-toast-envoltorio.saliendo,
   .kancha-toast__progreso,
   .boton-deportivo__pelota,
   .boton-deportivo--cargando::after {

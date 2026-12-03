@@ -62,7 +62,7 @@ export function FormularioLogin({ siguiente }: { siguiente: string }) {
 
       <BotonDeportivo
         texto="Iniciar sesión"
-        textoCargando="Ingresando a la cancha…"
+        textoCargando="Ingresando"
         cargando={pendiente}
       />
     </form>
