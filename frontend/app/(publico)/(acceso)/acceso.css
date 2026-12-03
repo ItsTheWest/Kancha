@@ -254,8 +254,8 @@
 
 .acceso .acceso__tema-fijo {
   position: fixed;
-  top: 1.15rem;
-  right: 1.25rem;
+  top: 1.5rem;
+  right: clamp(1.5rem, 3.5vw, 3rem);
   z-index: 50;
 }
 
@@ -378,7 +378,7 @@
 
 .acceso h1 {
   margin: 0;
-  font-family: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  font-family: var(--font-display), 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
   font-size: 2.5rem;
   font-weight: 800;
   font-style: italic;
@@ -661,7 +661,7 @@
 
 .acceso .carrusel-texto h2 {
   margin: 0.75rem 0 0.5rem;
-  font-family: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  font-family: var(--font-display), 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
   font-size: clamp(2rem, 4.2vw, 3.75rem);
   font-weight: 800;
   font-style: italic;

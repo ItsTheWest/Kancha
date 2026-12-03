@@ -125,13 +125,6 @@ export function ShellPrivado({
         <FondoRegistro />
 
         <header className="kancha-onboarding__barra">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={temaOscuro ? '/kancha-wordmark-claro.png' : '/kancha-wordmark-oscuro.png'}
-            alt="Kancha"
-            className="kancha-sidebar__wordmark"
-          />
-
           <div className="kancha-onboarding__acciones">
             <button
               type="button"
@@ -153,7 +146,17 @@ export function ShellPrivado({
         </header>
 
         <div className="kancha-onboarding__centro">
-          <div className="kancha-onboarding__marco">{children}</div>
+          <div className="kancha-onboarding__marco">
+            <div className="kancha-onboarding__logo">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={temaOscuro ? '/kancha-wordmark-claro.png' : '/kancha-wordmark-oscuro.png'}
+                alt="Kancha"
+                className="kancha-onboarding__wordmark"
+              />
+            </div>
+            {children}
+          </div>
         </div>
       </div>
     );
@@ -391,7 +394,7 @@ export function ShellPrivado({
         <div className="kancha-shell__contenido">{children}</div>
       </div>
 
-      <NavegacionInferior />
+      <NavegacionInferior tieneClub={Boolean(clubActivo)} />
     </div>
   );
 }

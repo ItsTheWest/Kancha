@@ -339,57 +339,68 @@ a {
   color: var(--texto);
 }
 
-/* Barra de Navegación Inferior Móvil (Bottom Navigation) */
+/* Barra de Navegación Inferior Flotante Móvil (Dock estilo app) */
 .barra-inferior {
   position: fixed;
-  inset: auto 0 0 0;
-  height: 3.75rem;
-  display: flex;
-  justify-content: space-around;
+  left: 50%;
+  bottom: max(0.85rem, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(calc(100% - 1.5rem), 27.5rem);
+  height: 4.15rem;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   align-items: center;
-  background: var(--header-bg, var(--superficie));
-  border-top: 1px solid var(--header-borde, var(--borde));
-  z-index: 50;
-  padding: 0 0.5rem;
-  transition: background-color 0.3s ease, border-color 0.3s ease;
+  gap: 0.25rem;
+  padding: 0.35rem 0.45rem;
+  border-radius: 1.25rem;
+  background: color-mix(in srgb, var(--sidebar-bg, var(--superficie)) 90%, transparent);
+  border: 1px solid var(--borde);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
+  z-index: 60;
+  transition: background-color 0.25s ease, border-color 0.25s ease;
 }
 
 .boton-nav {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.2rem;
-  color: var(--menu-texto, var(--texto-suave));
+  gap: 0.22rem;
+  height: 100%;
+  color: var(--texto-suave);
   text-decoration: none;
   font-size: 0.68rem;
-  font-weight: 500;
-  padding: 0.35rem 0.5rem;
-  border-radius: 0.5rem;
+  font-weight: 600;
+  padding: 0.25rem 0.35rem;
+  border-radius: 0.9rem;
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+}
+
+.boton-nav__icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .boton-nav:hover,
 .boton-nav:focus-visible {
-  color: var(--menu-hover-texto, var(--texto));
-  background-color: var(--menu-hover-bg, rgba(255, 255, 255, 0.08));
+  color: var(--texto);
+  background-color: rgba(127, 127, 127, 0.12);
 }
 
 .boton-nav.activo {
-  color: var(--menu-activo, var(--ok));
-  font-weight: 600;
+  color: var(--color-club-primario, #e10600);
+  background: color-mix(in srgb, var(--color-club-primario, #e10600) 14%, transparent);
+  font-weight: 700;
 }
 
-/* Padding para evitar que la barra inferior móvil cubra el contenido */
-body:has(.barra-inferior) {
-  padding-bottom: 5.5rem;
-}
-
-@media (min-width: 768px) {
+@media (min-width: 901px) {
   .barra-inferior {
     display: none;
-  }
-  body:has(.barra-inferior) {
-    padding-bottom: 0;
   }
 }
 
@@ -426,8 +437,8 @@ body:has(.barra-inferior) {
 /* ---------- Toast deportivo (arriba a la derecha, debajo del toggle de tema) ---------- */
 .kancha-toast-contenedor {
   position: fixed;
-  top: 4.35rem;
-  right: 1.25rem;
+  top: 4.65rem;
+  right: clamp(1.25rem, 3.5vw, 3rem);
   z-index: 9999;
   display: flex;
   flex-direction: column;
@@ -1146,7 +1157,7 @@ body:has(.barra-inferior) {
   }
 
   .kancha-shell__contenido {
-    padding: 5rem 0.9rem 5.5rem;
+    padding: 5rem 0.9rem 6.25rem;
   }
 }
 
@@ -1261,9 +1272,9 @@ body:has(.barra-inferior) {
   z-index: 10;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 1rem;
-  padding: 1.15rem 1.75rem;
+  padding: 1.5rem clamp(1.5rem, 4vw, 3.25rem) 0.25rem;
 }
 
 .kancha-onboarding__acciones {
@@ -1301,16 +1312,136 @@ body:has(.barra-inferior) {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0.75rem 1.25rem 2.5rem;
+  padding: 0.5rem 1.25rem 2.75rem;
 }
 
 .kancha-onboarding__marco {
-  width: min(35rem, 100%);
-  padding: 1.75rem 1.75rem;
-  border-radius: 0.8rem;
-  background: color-mix(in srgb, var(--superficie) 92%, transparent);
+  width: min(26.5rem, 100%);
+  padding: 0.25rem 0;
+  background: transparent;
+  border: none;
+  backdrop-filter: none;
+}
+
+.kancha-onboarding__logo {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1.15rem;
+}
+
+.kancha-onboarding__wordmark {
+  height: 30px;
+  width: auto;
+  display: block;
+}
+
+.kancha-onboarding__titulo {
+  margin: 0;
+  text-align: center;
+  font-family: var(--font-display), 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  font-size: 2.35rem;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--texto);
+}
+
+.kancha-onboarding__sub {
+  text-align: center;
+  margin: 0.5rem 0 1.45rem;
+}
+
+/* ---------- Selector horizontal de tipo de usuario (Jugador / Propietario) ---------- */
+.selector-rol {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.selector-rol__boton {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.72rem 0.85rem;
   border: 1px solid var(--borde);
-  backdrop-filter: blur(12px);
+  border-radius: 0.45rem;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.18s ease,
+    background-color 0.18s ease,
+    box-shadow 0.2s ease;
+}
+
+.selector-rol__boton:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--color-club-primario, #e10600) 65%, transparent);
+  box-shadow:
+    inset 0 -2px 0 0 var(--color-club-primario, #e10600),
+    0 6px 16px -8px color-mix(in srgb, var(--color-club-primario, #e10600) 40%, transparent);
+}
+
+.selector-rol__boton.activo {
+  border-color: var(--color-club-primario, #e10600);
+  background: color-mix(in srgb, var(--color-club-primario, #e10600) 13%, var(--superficie));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-club-primario, #e10600) 35%, transparent);
+}
+
+.selector-rol.con-error .selector-rol__boton {
+  border-color: var(--error);
+}
+
+.selector-rol__icono {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 0.4rem;
+  background: rgba(127, 127, 127, 0.12);
+  color: var(--texto-suave);
+  flex-shrink: 0;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.selector-rol__boton.activo .selector-rol__icono {
+  background: var(--color-club-primario, #e10600);
+  color: var(--color-texto-boton-primario, #ffffff);
+}
+
+.selector-rol__texto {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.selector-rol__texto strong {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--texto);
+}
+
+.selector-rol__texto small {
+  font-size: 0.7rem;
+  color: var(--texto-suave);
+  font-weight: 500;
+}
+
+.selector-rol__marca {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  color: var(--color-club-primario, #e10600);
+  flex-shrink: 0;
 }
 
 /* ---------- Selector personalizado + Fecha 3 inputs (uso global en privados y onboarding) ---------- */

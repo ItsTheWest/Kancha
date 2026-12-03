@@ -8,7 +8,6 @@ import {
   generarOpcionesDias,
   OPCIONES_DOCUMENTO,
   OPCIONES_MESES,
-  OPCIONES_ROL,
   OPCIONES_TELEFONO,
 } from '../../../lib/datos-personales';
 import { BotonDeportivo } from '../../componentes/boton-deportivo';
@@ -16,6 +15,7 @@ import {
   SelectorPersonalizado,
   type OpcionSelector,
 } from '../../componentes/selector-personalizado';
+import { SelectorRol } from '../../componentes/selector-rol';
 import { resumirErroresFormulario, useToast } from '../../componentes/toast-deportivo';
 
 export function FormularioCompletarPerfil() {
@@ -74,11 +74,10 @@ export function FormularioCompletarPerfil() {
   return (
     <form action={accion} className="formulario" noValidate>
       <div className="campo-grupo">
-        <span className="campo-etiqueta">Rol en la plataforma</span>
-        <SelectorPersonalizado
+        <span className="campo-etiqueta">Tipo de usuario</span>
+        <SelectorRol
           name="rol"
-          ariaLabel="Rol en la plataforma"
-          opciones={OPCIONES_ROL}
+          ariaLabel="Tipo de usuario en la plataforma"
           valor={rol}
           alCambiar={setRol}
           conError={Boolean(estado?.errores?.rol)}

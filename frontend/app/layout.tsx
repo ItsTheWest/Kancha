@@ -1,7 +1,16 @@
 import type { Metadata, Viewport } from 'next';
+import { Barlow_Condensed } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { ProveedorToast } from './componentes/toast-deportivo';
 import './globals.css';
+
+const barlowCondensed = Barlow_Condensed({
+  subsets: ['latin'],
+  weight: ['700', '800'],
+  style: ['normal', 'italic'],
+  variable: '--font-display',
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   title: 'Kancha · Plataforma Deportiva',
@@ -27,7 +36,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="es">
+    <html lang="es" className={barlowCondensed.variable}>
       <head>
         <link rel="apple-touch-icon" href="/icon.svg" />
       </head>

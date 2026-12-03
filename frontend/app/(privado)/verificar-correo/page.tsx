@@ -13,10 +13,8 @@ export default async function VerificarCorreoPage() {
 
   return (
     <main style={{ width: '100%' }}>
-      <h1 style={{ fontSize: '1.85rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '-0.01em' }}>
-        Verifica tu correo
-      </h1>
-      <p className="sub">Verificación de seguridad para activar tu cuenta</p>
+      <h1 className="kancha-onboarding__titulo">Verifica tu correo</h1>
+      <p className="sub kancha-onboarding__sub">Verificación de seguridad para activar tu cuenta</p>
       <FormularioVerificarCorreo correo={perfil.correo} />
     </main>
   );

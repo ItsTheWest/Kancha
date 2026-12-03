@@ -8,7 +8,6 @@ import {
   generarOpcionesDias,
   OPCIONES_DOCUMENTO,
   OPCIONES_MESES,
-  OPCIONES_ROL,
   OPCIONES_TELEFONO,
 } from '../../../../lib/datos-personales';
 import { BotonDeportivo } from '../../../componentes/boton-deportivo';
@@ -17,6 +16,7 @@ import {
   SelectorPersonalizado,
   type OpcionSelector,
 } from '../../../componentes/selector-personalizado';
+import { SelectorRol } from '../../../componentes/selector-rol';
 import { resumirErroresFormulario, useToast } from '../../../componentes/toast-deportivo';
 
 export function FormularioRegistro() {
@@ -108,20 +108,19 @@ export function FormularioRegistro() {
         </label>
       </div>
 
-      <label>
-        Rol en la plataforma
-        <SelectorPersonalizado
+      <div className="campo-grupo">
+        <span className="etiqueta-campo">Tipo de usuario</span>
+        <SelectorRol
           name="rol"
-          opciones={OPCIONES_ROL}
           valor={rol}
           alCambiar={setRol}
-          ariaLabel="Rol en la plataforma"
+          ariaLabel="Tipo de usuario en la plataforma"
           conError={Boolean(estado?.errores?.rol)}
         />
         {estado?.errores?.rol && (
           <span className="error-campo" role="alert">{estado.errores.rol}</span>
         )}
-      </label>
+      </div>
 
       <label>
         Documento de Identidad (Cédula / RIF) (opcional)
