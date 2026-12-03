@@ -7,20 +7,16 @@ import type { ClubItem, Perfil } from '../../lib/api';
 import type { ModoTemaPrivado } from '../../lib/tema';
 import { cerrarSesion } from '../acciones/auth';
 import {
-  IconoAjustes,
-  IconoAlineaciones,
   IconoBalon,
-  IconoCategorias,
   IconoClub,
   IconoInicio,
   IconoKanchaK,
   IconoLuna,
   IconoPaleta,
-  IconoPanelFijar,
   IconoPerfil,
-  IconoPlantilla,
   IconoSalir,
   IconoSol,
+  IconoTrofeo,
 } from './iconos-deporte';
 import { FondoRegistro } from './fondo-registro';
 import { MenuUsuario } from './menu-usuario';
@@ -36,20 +32,28 @@ interface ShellPrivadoProps {
   children: ReactNode;
 }
 
-const CLAVE_SIDEBAR = 'kancha-sidebar-fija';
 const CLAVE_TEMA_MODO = 'kancha-tema-sistema';
 
-function tituloPorRuta(ruta: string): string {
-  if (ruta === '/') return 'PANEL PRINCIPAL';
-  if (ruta.startsWith('/clubes/categorias')) return 'CATEGORÍAS';
-  if (ruta.startsWith('/clubes/plantilla')) return 'PLANTILLA';
-  if (ruta.startsWith('/clubes/alineaciones')) return 'ALINEACIONES';
-  if (ruta.startsWith('/clubes/editar')) return 'IDENTIDAD DEL CLUB';
-  if (ruta.startsWith('/clubes/nuevo')) return 'CREAR CLUB';
-  if (ruta.startsWith('/clubes')) return 'MIS CLUBES';
-  if (ruta.startsWith('/perfil/verificacion')) return 'VERIFICACIÓN DE IDENTIDAD';
-  if (ruta.startsWith('/perfil')) return 'PERFIL Y CARNET';
-  return 'PANEL PRINCIPAL';
+type SeccionFifa = 'inicio' | 'club' | 'torneo' | 'perfil';
+
+function detectarSeccion(ruta: string): SeccionFifa {
+  if (ruta.startsWith('/clubes')) return 'club';
+  if (ruta.startsWith('/torneos')) return 'torneo';
+  if (ruta.startsWith('/perfil')) return 'perfil';
+  return 'inicio';
+}
+
+function tituloPorSeccion(seccion: SeccionFifa, clubActivo: ClubItem | null): string {
+  switch (seccion) {
+    case 'club':
+      return clubActivo ? clubActivo.nombre.toUpperCase() : 'MI CLUB';
+    case 'torneo':
+      return 'TORNEOS';
+    case 'perfil':
+      return 'MI PERFIL';
+    default:
+      return clubActivo ? clubActivo.nombre.toUpperCase() : 'KANCHA';
+  }
 }
 
 export function ShellPrivado({
@@ -61,17 +65,10 @@ export function ShellPrivado({
   children,
 }: ShellPrivadoProps) {
   const ruta = usePathname();
-
-  const [fija, setFija] = useState(true);
-  const [hoverExpandida, setHoverExpandida] = useState(false);
-  const [abiertaMovil, setAbiertaMovil] = useState(false);
   const [modoTema, setModoTema] = useState<ModoTemaPrivado>(temaInicialModo);
 
-  // Hidratar preferencias guardadas y escuchar actualizaciones desde el personalizador
+  // Hidratar modo guardado y escuchar cambios en vivo desde el personalizador
   useEffect(() => {
-    const sidebarGuardada = localStorage.getItem(CLAVE_SIDEBAR);
-    if (sidebarGuardada === 'false') setFija(false);
-
     const temaGuardado = localStorage.getItem(CLAVE_TEMA_MODO) as ModoTemaPrivado | null;
     if (temaGuardado === 'oscuro' || temaGuardado === 'claro') {
       setModoTema(temaGuardado);
@@ -91,24 +88,13 @@ export function ShellPrivado({
     return () => window.removeEventListener('kancha:modo-tema', alCambiarExterno);
   }, [clubActivo]);
 
-  // Sincronizar modo (claro / oscuro / personalizado) sobre el documento completo
-  useEffect(() => {
-    const efectivo: ModoTemaPrivado =
-      !clubActivo && modoTema === 'personalizado' ? 'oscuro' : modoTema;
-    document.documentElement.setAttribute('data-tema-privado', efectivo);
-  }, [modoTema, clubActivo]);
+  const modoEfectivo: ModoTemaPrivado =
+    !clubActivo && modoTema === 'personalizado' ? 'oscuro' : modoTema;
 
-  // Cerrar drawer móvil al navegar
+  // Sincronizar modo sobre :root
   useEffect(() => {
-    setAbiertaMovil(false);
-  }, [ruta]);
-
-  function alternarFija() {
-    const siguiente = !fija;
-    setFija(siguiente);
-    localStorage.setItem(CLAVE_SIDEBAR, String(siguiente));
-    if (!siguiente) setHoverExpandida(false);
-  }
+    document.documentElement.setAttribute('data-tema-privado', modoEfectivo);
+  }, [modoEfectivo]);
 
   function seleccionarModoTema(nuevoModo: ModoTemaPrivado) {
     setModoTema(nuevoModo);
@@ -116,15 +102,8 @@ export function ShellPrivado({
     document.cookie = `kancha_modo_tema=${nuevoModo}; path=/; max-age=31536000; SameSite=Lax`;
   }
 
-  const expandida = fija || hoverExpandida;
   const esOnboarding = ruta.startsWith('/completar-perfil') || ruta.startsWith('/verificar-correo');
-  const tituloRuta = tituloPorRuta(ruta);
-  const modoEfectivo: ModoTemaPrivado =
-    !clubActivo && modoTema === 'personalizado' ? 'oscuro' : modoTema;
-  const esOscuroLogo =
-    modoEfectivo === 'oscuro' || (modoEfectivo === 'personalizado' && temaInicialOscuro);
 
-  // Al iniciar sesión por primera vez con Google o verificar correo, no mostramos menú lateral ni barra de navegación
   if (esOnboarding) {
     return (
       <div
@@ -161,215 +140,125 @@ export function ShellPrivado({
     );
   }
 
-  const itemsPrincipales = [
-    { href: '/', etiqueta: 'Inicio', icono: IconoInicio, activo: ruta === '/' },
-    { href: '/perfil', etiqueta: 'Mi Perfil y Carnet', icono: IconoPerfil, activo: ruta === '/perfil' },
+  const seccionActiva = detectarSeccion(ruta);
+  const tituloHeader = tituloPorSeccion(seccionActiva, clubActivo);
+
+  const menuPrincipal = [
+    { id: 'inicio' as const, href: '/', etiqueta: 'INICIO', Icono: IconoInicio },
+    {
+      id: 'club' as const,
+      href: clubActivo ? '/clubes/categorias' : '/clubes/nuevo',
+      etiqueta: 'MI CLUB',
+      Icono: IconoClub,
+    },
+    { id: 'torneo' as const, href: '/torneos', etiqueta: 'TORNEO', Icono: IconoTrofeo },
+    { id: 'perfil' as const, href: '/perfil', etiqueta: 'PERFIL', Icono: IconoPerfil },
   ];
 
-  const itemsClub = clubActivo
-    ? [
-        {
-          href: '/clubes/categorias',
-          etiqueta: 'Categorías',
-          icono: IconoCategorias,
-          activo: ruta.startsWith('/clubes/categorias'),
-        },
-        {
-          href: '/clubes/plantilla',
-          etiqueta: 'Plantilla',
-          icono: IconoPlantilla,
-          activo: ruta.startsWith('/clubes/plantilla'),
-        },
-        {
-          href: '/clubes/alineaciones',
-          etiqueta: 'Alineaciones',
-          icono: IconoAlineaciones,
-          activo: ruta.startsWith('/clubes/alineaciones'),
-        },
-        ...(clubActivo.esPropietario
-          ? [
-              {
-                href: '/clubes/editar',
-                etiqueta: 'Club y Colores',
-                icono: IconoAjustes,
-                activo: ruta.startsWith('/clubes/editar'),
-              },
-            ]
-          : []),
-      ]
-    : [
-        {
-          href: '/clubes/nuevo',
-          etiqueta: 'Crear mi club',
-          icono: IconoClub,
-          activo: ruta.startsWith('/clubes/nuevo'),
-        },
-      ];
+  const subopcionesPorSeccion: Record<
+    SeccionFifa,
+    Array<{ href: string; etiqueta: string; activo: boolean }>
+  > = {
+    inicio: [
+      { href: '/', etiqueta: 'CENTRAL', activo: ruta === '/' },
+      ...(clubActivo
+        ? [
+            { href: '/clubes/alineaciones', etiqueta: 'PIZARRA', activo: false },
+            { href: '/clubes/plantilla', etiqueta: 'PLANTILLA', activo: false },
+          ]
+        : [{ href: '/clubes/nuevo', etiqueta: 'CREAR MI CLUB', activo: false }]),
+    ],
+    club: clubActivo
+      ? [
+          { href: '/clubes/categorias', etiqueta: 'CATEGORÍAS', activo: ruta.startsWith('/clubes/categorias') },
+          { href: '/clubes/plantilla', etiqueta: 'PLANTILLA', activo: ruta.startsWith('/clubes/plantilla') },
+          { href: '/clubes/alineaciones', etiqueta: 'ALINEACIONES', activo: ruta.startsWith('/clubes/alineaciones') },
+          ...(clubActivo.esPropietario
+            ? [{ href: '/clubes/editar', etiqueta: 'CLUB Y COLORES', activo: ruta.startsWith('/clubes/editar') }]
+            : []),
+        ]
+      : [{ href: '/clubes/nuevo', etiqueta: 'CREAR MI CLUB', activo: ruta.startsWith('/clubes/nuevo') }],
+    torneo: [
+      { href: '/torneos', etiqueta: 'COMPETENCIAS', activo: ruta === '/torneos' },
+      { href: '/torneos?tab=fixture', etiqueta: 'FIXTURE', activo: false },
+      { href: '/torneos?tab=tabla', etiqueta: 'TABLA', activo: false },
+    ],
+    perfil: [
+      { href: '/perfil', etiqueta: 'MI CARNET QR', activo: ruta === '/perfil' },
+      { href: '/perfil/verificacion', etiqueta: 'VERIFICACIÓN', activo: ruta.startsWith('/perfil/verificacion') },
+    ],
+  };
+
+  const subopcionesActivas = subopcionesPorSeccion[seccionActiva];
 
   return (
-    <div
-      className={`kancha-shell${fija ? ' sidebar-fija' : ''}${expandida ? ' sidebar-expandida' : ' sidebar-compacta'}${abiertaMovil ? ' movil-abierta' : ''}`}
-      data-tema-privado={modoEfectivo}
-    >
-      {/* Fondo oscuro en móvil cuando se abre el drawer */}
-      {abiertaMovil && (
-        <div
-          className="kancha-backdrop"
-          onClick={() => setAbiertaMovil(false)}
-          aria-hidden="true"
-        />
-      )}
+    <div className="kancha-shell kancha-shell--fifa" data-tema-privado={modoEfectivo}>
+      {/* RAIL VERTICAL FIJO TIPO FIFA (no desplegable): Inicio, Mi Club, Torneo, Perfil */}
+      <aside className="kancha-rail" aria-label="Menú principal">
+        <div className="kancha-rail__cinta" aria-hidden="true" />
 
-      {/* SIDEBAR FIJA Y DESPLEGABLE */}
-      <aside
-        className="kancha-sidebar"
-        aria-label="Navegación principal"
-        onMouseEnter={() => {
-          if (!fija) setHoverExpandida(true);
-        }}
-        onMouseLeave={() => {
-          if (!fija) setHoverExpandida(false);
-        }}
-      >
-        <div className="kancha-sidebar__cinta" aria-hidden="true" />
-
-        {/* Marca superior personalizable: si hay club activo usa su escudo y nombre; si no, marca Kancha */}
-        <div className="kancha-sidebar__marca">
+        <Link
+          href="/"
+          className="kancha-rail__marca"
+          title={clubActivo ? clubActivo.nombre.toUpperCase() : 'KANCHA'}
+        >
           {clubActivo ? (
-            <Link
-              href="/"
-              className="kancha-sidebar__club-marca"
-              title={clubActivo.nombre}
-            >
-              <div className="kancha-sidebar__club-escudo">
-                {clubActivo.logoUrl ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={clubActivo.logoUrl} alt={clubActivo.nombre} />
-                ) : (
-                  <span>{clubActivo.nombre.slice(0, 1).toUpperCase()}</span>
-                )}
-              </div>
-              {(expandida || abiertaMovil) && (
-                <div className="kancha-sidebar__club-info">
-                  <strong className="kancha-titulo-equipo">{clubActivo.nombre}</strong>
-                  <span>{clubActivo.deporte.toUpperCase()}{clubActivo.ciudad ? ` · ${clubActivo.ciudad.toUpperCase()}` : ''}</span>
-                </div>
-              )}
-            </Link>
-          ) : (
-            <Link href="/" className="kancha-sidebar__logo-enlace" title="KANCHA">
-              {expandida || abiertaMovil ? (
+            <div className="kancha-rail__escudo">
+              {clubActivo.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={esOscuroLogo ? '/kancha-wordmark-claro.png' : '/kancha-wordmark-oscuro.png'}
-                  alt="KANCHA"
-                  className="kancha-sidebar__wordmark"
-                />
+                <img src={clubActivo.logoUrl} alt={clubActivo.nombre} />
               ) : (
-                <IconoKanchaK className="kancha-sidebar__monograma" />
+                <span>{clubActivo.nombre.slice(0, 1).toUpperCase()}</span>
               )}
-            </Link>
+            </div>
+          ) : (
+            <IconoKanchaK className="kancha-sidebar__monograma" />
           )}
-        </div>
+        </Link>
 
-        {/* Menú de navegación por secciones */}
-        <nav className="kancha-sidebar__nav">
-          <div className="kancha-sidebar__grupo">
-            {(expandida || abiertaMovil) && (
-              <span className="kancha-sidebar__titulo-grupo">GENERAL</span>
-            )}
-            {itemsPrincipales.map((item) => {
-              const Icono = item.icono;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`kancha-sidebar__item${item.activo ? ' activo' : ''}`}
-                  title={!expandida && !abiertaMovil ? item.etiqueta : undefined}
-                >
-                  <span className="kancha-sidebar__icono">
-                    <Icono />
-                  </span>
-                  {(expandida || abiertaMovil) && (
-                    <span className="kancha-sidebar__texto">{item.etiqueta}</span>
-                  )}
-                </Link>
-              );
-            })}
-          </div>
-
-          <div className="kancha-sidebar__grupo">
-            {(expandida || abiertaMovil) && (
-              <span className="kancha-sidebar__titulo-grupo">GESTIÓN DEPORTIVA</span>
-            )}
-            {itemsClub.map((item) => {
-              const Icono = item.icono;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`kancha-sidebar__item${item.activo ? ' activo' : ''}`}
-                  title={!expandida && !abiertaMovil ? item.etiqueta : undefined}
-                >
-                  <span className="kancha-sidebar__icono">
-                    <Icono />
-                  </span>
-                  {(expandida || abiertaMovil) && (
-                    <span className="kancha-sidebar__texto">{item.etiqueta}</span>
-                  )}
-                </Link>
-              );
-            })}
-          </div>
+        <nav className="kancha-rail__nav">
+          {menuPrincipal.map(({ id, href, etiqueta, Icono }) => {
+            const activo = seccionActiva === id;
+            return (
+              <Link
+                key={id}
+                href={href}
+                className={`kancha-rail__tile${activo ? ' activo' : ''}`}
+                aria-current={activo ? 'page' : undefined}
+              >
+                <span className="kancha-rail__tile-icono">
+                  <Icono width={22} height={22} />
+                </span>
+                <span className="kancha-rail__tile-texto">{etiqueta}</span>
+              </Link>
+            );
+          })}
         </nav>
 
-        {/* Pie del sidebar: atribución sutil Kancha cuando hay club personalizado y Cerrar Sesión */}
-        <div className="kancha-sidebar__pie">
-          {clubActivo && (expandida || abiertaMovil) && (
-            <span className="kancha-sidebar__atribucion">Impulsado por Kancha</span>
-          )}
-
+        <div className="kancha-rail__pie">
           <form action={cerrarSesion} style={{ width: '100%' }}>
-            <button
-              type="submit"
-              className="kancha-sidebar__item kancha-sidebar__boton kancha-sidebar__salir"
-              title={!expandida && !abiertaMovil ? 'Cerrar sesión' : undefined}
-            >
-              <span className="kancha-sidebar__icono">
-                <IconoSalir />
-              </span>
-              {(expandida || abiertaMovil) && (
-                <span className="kancha-sidebar__texto">Cerrar sesión</span>
-              )}
+            <button type="submit" className="kancha-rail__salir" title="Cerrar sesión">
+              <IconoSalir width={18} height={18} />
+              <span>SALIR</span>
             </button>
           </form>
         </div>
       </aside>
 
-      {/* CONTENIDO PRINCIPAL CON HEADER FIJO */}
+      {/* CUERPO PRINCIPAL + HEADER + SUBOPCIONES HORIZONTALES TIPO FIFA */}
       <div className="kancha-shell__cuerpo">
         <header className="kancha-header">
           <div className="kancha-header__izq">
-            <button
-              type="button"
-              className="kancha-header__menu-btn escritorio"
-              onClick={alternarFija}
-              title={fija ? 'Contraer barra lateral' : 'Fijar barra lateral abierta'}
-              aria-label={fija ? 'Contraer barra lateral' : 'Fijar barra lateral abierta'}
-            >
-              <IconoPanelFijar fijo={fija} />
-            </button>
-
             <div className="kancha-header__titulo">
               <IconoBalon className="kancha-header__balon" />
-              <span>{tituloRuta}</span>
+              <span>{tituloHeader}</span>
             </div>
           </div>
 
           <div className="kancha-header__der">
             <SelectorClub clubes={clubes} clubActivoId={clubActivo?.id} />
 
-            {/* 3 Modos de apariencia: Claro, Oscuro y Personalizado (paleta de colores del club) */}
+            {/* 3 Modos de apariencia: Claro, Oscuro y Personalizado */}
             <div className="kancha-modos-tema" role="group" aria-label="Modo de color">
               <button
                 type="button"
@@ -396,7 +285,7 @@ export function ShellPrivado({
                   type="button"
                   className={`kancha-modo-btn${modoEfectivo === 'personalizado' ? ' activo' : ''}`}
                   onClick={() => seleccionarModoTema('personalizado')}
-                  title={`Modo Personalizado (${clubActivo.nombre})`}
+                  title={`Modo Personalizado (${clubActivo.nombre.toUpperCase()})`}
                   aria-label="Modo Personalizado del Club"
                   aria-pressed={modoEfectivo === 'personalizado'}
                 >
@@ -408,6 +297,21 @@ export function ShellPrivado({
             <MenuUsuario perfil={perfil} />
           </div>
         </header>
+
+        {/* Subopciones horizontales tipo FIFA (CENTRAL | PIZARRA | PLANTILLA...) */}
+        <nav className="kancha-subnav" aria-label="Subopciones de sección">
+          <div className="kancha-subnav__pista">
+            {subopcionesActivas.map((sub) => (
+              <Link
+                key={`${sub.href}-${sub.etiqueta}`}
+                href={sub.href}
+                className={`kancha-subnav__tab${sub.activo ? ' activo' : ''}`}
+              >
+                {sub.etiqueta}
+              </Link>
+            ))}
+          </div>
+        </nav>
 
         <div className="kancha-shell__contenido">{children}</div>
       </div>

@@ -3,12 +3,10 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  IconoAlineaciones,
-  IconoCategorias,
   IconoClub,
   IconoInicio,
   IconoPerfil,
-  IconoPlantilla,
+  IconoTrofeo,
 } from './iconos-deporte';
 
 interface NavegacionInferiorProps {
@@ -18,59 +16,32 @@ interface NavegacionInferiorProps {
 export function NavegacionInferior({ tieneClub = false }: NavegacionInferiorProps) {
   const ruta = usePathname();
 
-  const items = tieneClub
-    ? [
-        {
-          href: '/',
-          etiqueta: 'Inicio',
-          Icono: IconoInicio,
-          activo: ruta === '/',
-        },
-        {
-          href: '/clubes/categorias',
-          etiqueta: 'Categorías',
-          Icono: IconoCategorias,
-          activo: ruta.startsWith('/clubes/categorias'),
-        },
-        {
-          href: '/clubes/plantilla',
-          etiqueta: 'Plantilla',
-          Icono: IconoPlantilla,
-          activo: ruta.startsWith('/clubes/plantilla'),
-        },
-        {
-          href: '/clubes/alineaciones',
-          etiqueta: 'Pizarra',
-          Icono: IconoAlineaciones,
-          activo: ruta.startsWith('/clubes/alineaciones'),
-        },
-        {
-          href: '/perfil',
-          etiqueta: 'Perfil',
-          Icono: IconoPerfil,
-          activo: ruta.startsWith('/perfil'),
-        },
-      ]
-    : [
-        {
-          href: '/',
-          etiqueta: 'Inicio',
-          Icono: IconoInicio,
-          activo: ruta === '/',
-        },
-        {
-          href: '/clubes/nuevo',
-          etiqueta: 'Crear club',
-          Icono: IconoClub,
-          activo: ruta.startsWith('/club'),
-        },
-        {
-          href: '/perfil',
-          etiqueta: 'Perfil',
-          Icono: IconoPerfil,
-          activo: ruta.startsWith('/perfil'),
-        },
-      ];
+  const items = [
+    {
+      href: '/',
+      etiqueta: 'INICIO',
+      Icono: IconoInicio,
+      activo: ruta === '/',
+    },
+    {
+      href: tieneClub ? '/clubes/categorias' : '/clubes/nuevo',
+      etiqueta: 'MI CLUB',
+      Icono: IconoClub,
+      activo: ruta.startsWith('/clubes'),
+    },
+    {
+      href: '/torneos',
+      etiqueta: 'TORNEO',
+      Icono: IconoTrofeo,
+      activo: ruta.startsWith('/torneos'),
+    },
+    {
+      href: '/perfil',
+      etiqueta: 'PERFIL',
+      Icono: IconoPerfil,
+      activo: ruta.startsWith('/perfil'),
+    },
+  ];
 
   return (
     <nav className="barra-inferior" aria-label="Navegación móvil principal">

@@ -3,17 +3,24 @@ import { cookies } from 'next/headers';
 import { requerirSesion } from '../../lib/sesion';
 import { COOKIE_CLUB_ACTIVO } from '../../lib/cookies';
 import { calcularContrasteTexto } from '../../lib/tema';
-import { obtenerMisClubes } from '../acciones/clubes';
 import {
-  IconoAjustes,
+  obtenerAlineacionesClub,
+  obtenerCategoriasClub,
+  obtenerMisClubes,
+  obtenerPlantillaClub,
+} from '../acciones/clubes';
+import {
   IconoAlineaciones,
   IconoBalon,
   IconoCategorias,
+  IconoClub,
+  IconoPerfil,
   IconoPlantilla,
+  IconoTrofeo,
 } from '../componentes/iconos-deporte';
 import { UnirseClubCodigo } from '../componentes/unirse-club-codigo';
 
-// Se evalúa en cada petición para mostrar el estado real del backend.
+// Se evalúa en cada petición para mostrar el estado real del backend y del club activo.
 export const dynamic = 'force-dynamic';
 
 type Salud = { db: 'up' | 'down'; redis: 'up' | 'down' };
@@ -31,248 +38,341 @@ async function obtenerSalud(): Promise<Salud | null> {
   }
 }
 
+const FORMACION_DEFECTO = [
+  { pos: 'POR', x: 50, y: 88 },
+  { pos: 'LI', x: 18, y: 69 },
+  { pos: 'DFC', x: 39, y: 72 },
+  { pos: 'DFC', x: 61, y: 72 },
+  { pos: 'LD', x: 82, y: 69 },
+  { pos: 'MI', x: 24, y: 47 },
+  { pos: 'MC', x: 50, y: 51 },
+  { pos: 'MD', x: 76, y: 47 },
+  { pos: 'EI', x: 22, y: 24 },
+  { pos: 'DC', x: 50, y: 18 },
+  { pos: 'ED', x: 78, y: 24 },
+];
+
 export default async function Inicio() {
   const perfil = await requerirSesion();
-  const salud = await obtenerSalud();
-  const misClubes = await obtenerMisClubes();
+  const [salud, misClubes] = await Promise.all([obtenerSalud(), obtenerMisClubes()]);
 
   const cookieStore = await cookies();
   const idGuardado = cookieStore.get(COOKIE_CLUB_ACTIVO)?.value;
   const clubActivo = misClubes.find((c) => c.id === idGuardado) || misClubes[0] || null;
 
+  const [categorias, plantilla, alineaciones] = clubActivo
+    ? await Promise.all([
+        obtenerCategoriasClub(clubActivo.id),
+        obtenerPlantillaClub(clubActivo.id),
+        obtenerAlineacionesClub(clubActivo.id),
+      ])
+    : [[], { miembros: [], rolesDisponibles: [] }, []];
+
+  const alineacionActiva = alineaciones[0] || null;
+  const titularesReales =
+    alineacionActiva?.jugadores
+      .filter((j) => j.rolConvocatoria === 'titular')
+      .slice(0, 11) ?? [];
+
+  const nodosCancha =
+    titularesReales.length > 0
+      ? titularesReales.map((j, idx) => ({
+          clave: j.id || `${j.miembroId}-${idx}`,
+          etiqueta: j.posicionTactica || 'JUG',
+          dorsal: j.numeroCamiseta != null ? String(j.numeroCamiseta) : '',
+          x: Math.min(90, Math.max(10, Number(j.posX) || 50)),
+          y: Math.min(90, Math.max(12, Number(j.posY) || 50)),
+        }))
+      : FORMACION_DEFECTO.map((n, idx) => ({
+          clave: `def-${idx}`,
+          etiqueta: n.pos,
+          dorsal: String(idx + 1),
+          x: n.x,
+          y: n.y,
+        }));
+
+  const vinculados = plantilla.miembros.filter((m) => m.vinculado).length;
+  const verificado = perfil.estadoVerificacion === 'verificado';
+  const esquemaActual = alineacionActiva?.esquema || '4-3-3';
+  const nombresCategorias = categorias.slice(0, 2).map((c) => c.nombre).join(' · ');
+
   const filas: { nombre: string; estado: 'up' | 'down' }[] = [
     { nombre: 'API', estado: salud ? 'up' : 'down' },
-    { nombre: 'Base de datos', estado: salud?.db ?? 'down' },
-    { nombre: 'Redis', estado: salud?.redis ?? 'down' },
+    { nombre: 'BD', estado: salud?.db ?? 'down' },
+    { nombre: 'REDIS', estado: salud?.redis ?? 'down' },
   ];
 
   return (
-    <main style={{ width: 'min(48rem, 100%)' }}>
-      <h1 className="kancha-titulo-equipo" style={{ fontSize: '2.2rem', margin: '0 0 0.25rem' }}>
-        {clubActivo ? clubActivo.nombre : 'Kancha'}
-      </h1>
-      <p className="sub">Gestión deportiva institucional</p>
-
-      {/* Tarjeta del Club Activo */}
+    <main className="kancha-fifa-hub">
       {clubActivo ? (
-        <section
-          className="tarjeta"
-          style={{
-            marginBottom: '1.25rem',
-            borderLeft: `4px solid ${clubActivo.colorPrimario ?? 'var(--ok)'}`,
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', marginBottom: '1rem' }}>
-            {clubActivo.logoUrl ? (
-              <img
-                src={clubActivo.logoUrl}
-                alt={clubActivo.nombre}
-                style={{
-                  width: '48px',
-                  height: '48px',
-                  borderRadius: '0.5rem',
-                  objectFit: 'contain',
-                  background: 'var(--fondo)',
-                  border: '1px solid var(--borde)',
-                  padding: '2px',
-                }}
-              />
-            ) : (
-              <div
-                style={{
-                  width: '48px',
-                  height: '48px',
-                  borderRadius: '0.5rem',
-                  background: clubActivo.colorPrimario ?? 'var(--ok)',
-                  color: calcularContrasteTexto(clubActivo.colorPrimario ?? '#e10600'),
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontWeight: 700,
-                  fontSize: '1.2rem',
-                }}
-              >
-                {clubActivo.nombre.slice(0, 1).toUpperCase()}
+        <div className="fifa-hub-grid">
+          {/* PANEL IZQUIERDO GRANDE TIPO FIFA: PIZARRA / CANCHA 3D EN PERSPECTIVA */}
+          <Link href="/clubes/alineaciones" className="fifa-hero-cancha">
+            <div className="fifa-hero-cancha__cabecera">
+              <div>
+                <h1 className="kancha-titulo-equipo fifa-hero-cancha__titulo">
+                  {clubActivo.nombre}
+                </h1>
+                <span className="fifa-hero-cancha__esquema">
+                  {esquemaActual} · {clubActivo.deporte.toUpperCase()}
+                </span>
               </div>
-            )}
-            <div>
-              <h2 className="kancha-titulo-equipo" style={{ margin: 0, fontSize: '1.45rem', color: 'var(--texto)' }}>
-                {clubActivo.nombre}
-              </h2>
-              <p className="suave" style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', textTransform: 'uppercase' }}>
-                {clubActivo.deporte.toUpperCase()} {clubActivo.ciudad ? `· ${clubActivo.ciudad}` : ''}
-              </p>
+              <span className="fifa-pill-estado">
+                {alineacionActiva ? alineacionActiva.nombre.toUpperCase() : 'FORMACIÓN BASE'}
+              </span>
             </div>
-          </div>
 
-          <div className="fila">
-            <span className="suave">Mi membresía</span>
-            <span style={{ fontWeight: 600, color: clubActivo.esPropietario ? 'var(--color-club-acento)' : 'var(--texto)' }}>
-              {clubActivo.esPropietario ? 'Propietario' : 'Miembro activo'}
-            </span>
-          </div>
+            <div className="fifa-cancha-escena" aria-hidden="true">
+              <div className="fifa-cancha-3d">
+                <div className="fifa-cancha-3d__lineas" />
+                <div className="fifa-cancha-3d__circulo" />
+                <div className="fifa-cancha-3d__area-sup" />
+                <div className="fifa-cancha-3d__area-inf" />
 
-          <div className="fila">
-            <span className="suave">Colores del club</span>
-            <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
-              <span
-                title={`Primario: ${clubActivo.colorPrimario}`}
-                style={{ width: '18px', height: '18px', borderRadius: '50%', background: clubActivo.colorPrimario ?? '#3ecf8e', border: '1px solid var(--borde)' }}
-              />
-              <span
-                title={`Secundario: ${clubActivo.colorSecundario}`}
-                style={{ width: '18px', height: '18px', borderRadius: '50%', background: clubActivo.colorSecundario ?? '#1f7a52', border: '1px solid var(--borde)' }}
-              />
-              <span
-                title={`Acento: ${clubActivo.colorAcento}`}
-                style={{ width: '18px', height: '18px', borderRadius: '50%', background: clubActivo.colorAcento ?? '#6ef0b0', border: '1px solid var(--borde)' }}
-              />
+                {nodosCancha.map((n) => (
+                  <div
+                    key={n.clave}
+                    className="fifa-nodo-jugador"
+                    style={{ left: `${n.x}%`, top: `${n.y}%` }}
+                  >
+                    <span className="fifa-nodo-jugador__ficha">{n.dorsal || '•'}</span>
+                    <span className="fifa-nodo-jugador__pos">{n.etiqueta}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
 
-          <div style={{ marginTop: '0.85rem', paddingTop: '0.75rem', borderTop: '1px solid var(--borde)', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <Link
-              href="/clubes/categorias"
-              className="boton boton-secundario boton-chico"
-              style={{
-                textDecoration: 'none',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                fontSize: '0.82rem',
-              }}
-            >
-              <IconoCategorias width={15} height={15} />
-              <span>Categorías</span>
-            </Link>
-            <Link
-              href="/clubes/plantilla"
-              className="boton boton-secundario boton-chico"
-              style={{
-                textDecoration: 'none',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                fontSize: '0.82rem',
-              }}
-            >
-              <IconoPlantilla width={15} height={15} />
-              <span>Plantilla</span>
-            </Link>
-            <Link
-              href="/clubes/alineaciones"
-              className="boton boton-secundario boton-chico"
-              style={{
-                textDecoration: 'none',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.4rem',
-                fontSize: '0.82rem',
-              }}
-            >
-              <IconoAlineaciones width={15} height={15} />
-              <span>Alineaciones</span>
-            </Link>
-            {clubActivo.esPropietario && (
-              <Link
-                href="/clubes/editar"
-                className="boton boton-secundario boton-chico"
-                style={{
-                  textDecoration: 'none',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '0.4rem',
-                  fontSize: '0.82rem',
-                }}
-              >
-                <IconoAjustes width={15} height={15} />
-                <span>Modificar club</span>
-              </Link>
-            )}
-          </div>
-        </section>
-      ) : (
-        <section
-          className="tarjeta"
-          style={{
-            marginBottom: '1.25rem',
-            background: 'linear-gradient(180deg, rgba(62, 207, 142, 0.08) 0%, var(--superficie) 100%)',
-            border: '1px dashed var(--borde)',
-            textAlign: 'center',
-            padding: '1.5rem 1rem',
-          }}
-        >
-          <div style={{ display: 'inline-flex', padding: '0.65rem', borderRadius: '0.75rem', background: 'rgba(62, 207, 142, 0.12)', color: 'var(--ok)', marginBottom: '0.65rem' }}>
-            <IconoBalon width={28} height={28} />
-          </div>
-          <h2 style={{ textTransform: 'none', fontSize: '1.1rem', color: 'var(--texto)', margin: '0 0 0.5rem' }}>
-            Aún no tienes un club deportivo
-          </h2>
-          <p className="suave" style={{ fontSize: '0.85rem', margin: '0 0 1rem' }}>
-            Crea tu institución para organizar categorías, invitar a tu cuerpo técnico, gestionar atletas y armar alineaciones.
-          </p>
-          <Link href="/clubes/nuevo" className="boton" style={{ maxWidth: '14rem', margin: '0 auto' }}>
-            + Crear mi club
+            <div className="fifa-hero-cancha__pie">
+              <span>PIZARRA TÁCTICA</span>
+              <span className="fifa-hero-cancha__cta">GESTIONAR ALINEACIÓN →</span>
+            </div>
           </Link>
-          <div style={{ marginTop: '1.15rem', paddingTop: '1rem', borderTop: '1px dashed var(--borde)', textAlign: 'left' }}>
-            <span className="suave" style={{ fontSize: '0.78rem', display: 'block' }}>
-              ¿Tu entrenador ya te registró y te dio un código?
-            </span>
-            <UnirseClubCodigo />
+
+          {/* GRID DERECHO 2x3 DE CONTENEDORES TIPO FIFA */}
+          <div className="fifa-bento">
+            {/* 1. MI CLUB */}
+            <Link
+              href={clubActivo.esPropietario ? '/clubes/editar' : '/clubes/categorias'}
+              className="fifa-tile"
+            >
+              <div className="fifa-tile__cuerpo">
+                <span className="fifa-tile__sub">MI CLUB</span>
+                <strong className="kancha-titulo-equipo fifa-tile__titulo">
+                  {clubActivo.nombre}
+                </strong>
+                <span className="fifa-tile__desc">
+                  {clubActivo.ciudad ? clubActivo.ciudad.toUpperCase() : 'SEDE OFICIAL'} ·{' '}
+                  {clubActivo.esPropietario ? 'PROPIETARIO' : 'MIEMBRO'}
+                </span>
+              </div>
+              <div className="fifa-tile__arte">
+                {clubActivo.logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={clubActivo.logoUrl}
+                    alt={clubActivo.nombre}
+                    className="fifa-tile__escudo-img"
+                  />
+                ) : (
+                  <div
+                    className="fifa-tile__escudo-inicial"
+                    style={{
+                      background: clubActivo.colorPrimario ?? '#e10600',
+                      color: calcularContrasteTexto(clubActivo.colorPrimario ?? '#e10600'),
+                    }}
+                  >
+                    {clubActivo.nombre.slice(0, 1).toUpperCase()}
+                  </div>
+                )}
+              </div>
+            </Link>
+
+            {/* 2. TORNEO */}
+            <Link href="/torneos" className="fifa-tile">
+              <div className="fifa-tile__cuerpo">
+                <span className="fifa-tile__sub">TORNEO</span>
+                <strong className="kancha-titulo-equipo fifa-tile__titulo">
+                  COMPETENCIAS
+                </strong>
+                <span className="fifa-tile__desc">Fixture oficial, ligas y tabla de posiciones</span>
+              </div>
+              <div className="fifa-tile__arte">
+                <IconoTrofeo width={38} height={38} />
+              </div>
+            </Link>
+
+            {/* 3. PLANTILLA */}
+            <Link href="/clubes/plantilla" className="fifa-tile">
+              <div className="fifa-tile__cuerpo">
+                <span className="fifa-tile__sub">PLANTILLA</span>
+                <strong className="fifa-tile__dato">{plantilla.miembros.length}</strong>
+                <span className="fifa-tile__desc">
+                  Atletas ({vinculados} con cuenta vinculada)
+                </span>
+              </div>
+              <div className="fifa-tile__arte">
+                <IconoPlantilla width={36} height={36} />
+              </div>
+            </Link>
+
+            {/* 4. CATEGORÍAS */}
+            <Link href="/clubes/categorias" className="fifa-tile">
+              <div className="fifa-tile__cuerpo">
+                <span className="fifa-tile__sub">CATEGORÍAS</span>
+                <strong className="fifa-tile__dato">{categorias.length}</strong>
+                <span className="fifa-tile__desc">
+                  {nombresCategorias || 'Crear divisiones del club'}
+                </span>
+              </div>
+              <div className="fifa-tile__arte">
+                <IconoCategorias width={36} height={36} />
+              </div>
+            </Link>
+
+            {/* 5. ALINEACIONES (Contenedor resaltado con el color principal como Team Sheets en FIFA) */}
+            <Link href="/clubes/alineaciones" className="fifa-tile fifa-tile--acento">
+              <div className="fifa-tile__cuerpo">
+                <span className="fifa-tile__sub">ALINEACIONES</span>
+                <strong className="kancha-titulo-equipo fifa-tile__titulo">
+                  PIZARRA TÁCTICA
+                </strong>
+                <span className="fifa-tile__desc">
+                  {alineaciones.length}{' '}
+                  {alineaciones.length === 1 ? 'formación guardada' : 'formaciones guardadas'}
+                </span>
+              </div>
+              <div className="fifa-tile__arte">
+                <IconoAlineaciones width={38} height={38} />
+              </div>
+            </Link>
+
+            {/* 6. MI PERFIL Y CARNET */}
+            <Link href="/perfil" className="fifa-tile">
+              <div className="fifa-tile__cuerpo">
+                <span className="fifa-tile__sub">MI PERFIL</span>
+                <strong className="kancha-titulo-equipo fifa-tile__titulo">
+                  {perfil.nombres}
+                </strong>
+                <span className="fifa-tile__desc">
+                  {verificado ? 'VERIFICADO' : 'CARNET DIGITAL'} · #{perfil.codigoPublico}
+                </span>
+              </div>
+              <div className="fifa-tile__arte">
+                <IconoPerfil width={36} height={36} />
+              </div>
+            </Link>
           </div>
-        </section>
+        </div>
+      ) : (
+        <div className="fifa-hub-grid">
+          <Link href="/clubes/nuevo" className="fifa-hero-cancha">
+            <div className="fifa-hero-cancha__cabecera">
+              <div>
+                <h1 className="kancha-titulo-equipo fifa-hero-cancha__titulo">
+                  CREA TU CLUB
+                </h1>
+                <span className="fifa-hero-cancha__esquema">
+                  INSTITUCIÓN DEPORTIVA · KANCHA
+                </span>
+              </div>
+              <span className="fifa-pill-estado">COMENZAR</span>
+            </div>
+
+            <div className="fifa-cancha-escena" aria-hidden="true">
+              <div className="fifa-cancha-3d">
+                <div className="fifa-cancha-3d__lineas" />
+                <div className="fifa-cancha-3d__circulo" />
+                <div className="fifa-cancha-3d__area-sup" />
+                <div className="fifa-cancha-3d__area-inf" />
+              </div>
+            </div>
+
+            <div className="fifa-hero-cancha__pie">
+              <span>SIN CLUB ACTIVO</span>
+              <span className="fifa-hero-cancha__cta">+ CREAR MI CLUB →</span>
+            </div>
+          </Link>
+
+          <div className="fifa-bento">
+            <div className="fifa-tile fifa-tile--span2" style={{ cursor: 'default' }}>
+              <div className="fifa-tile__cuerpo" style={{ width: '100%' }}>
+                <span className="fifa-tile__sub">VINCULARSE A UN EQUIPO</span>
+                <strong className="kancha-titulo-equipo fifa-tile__titulo">
+                  TENGO UN CÓDIGO DE CLUB
+                </strong>
+                <UnirseClubCodigo />
+              </div>
+            </div>
+
+            <Link href="/torneos" className="fifa-tile">
+              <div className="fifa-tile__cuerpo">
+                <span className="fifa-tile__sub">TORNEO</span>
+                <strong className="kancha-titulo-equipo fifa-tile__titulo">
+                  COMPETENCIAS
+                </strong>
+                <span className="fifa-tile__desc">Ligas y fixture oficial</span>
+              </div>
+              <div className="fifa-tile__arte">
+                <IconoTrofeo width={34} height={34} />
+              </div>
+            </Link>
+
+            <Link href="/perfil" className="fifa-tile fifa-tile--acento">
+              <div className="fifa-tile__cuerpo">
+                <span className="fifa-tile__sub">PERFIL</span>
+                <strong className="kancha-titulo-equipo fifa-tile__titulo">
+                  {perfil.nombres}
+                </strong>
+                <span className="fifa-tile__desc">Carnet QR #{perfil.codigoPublico}</span>
+              </div>
+              <div className="fifa-tile__arte">
+                <IconoPerfil width={34} height={34} />
+              </div>
+            </Link>
+
+            <Link href="/clubes/nuevo" className="fifa-tile fifa-tile--span2">
+              <div className="fifa-tile__cuerpo">
+                <span className="fifa-tile__sub">DIRECCIÓN DEPORTIVA</span>
+                <strong className="kancha-titulo-equipo fifa-tile__titulo">
+                  REGISTRAR INSTITUCIÓN
+                </strong>
+                <span className="fifa-tile__desc">
+                  Personaliza escudo, colores, categorías y plantilla completa
+                </span>
+              </div>
+              <div className="fifa-tile__arte">
+                <IconoClub width={38} height={38} />
+              </div>
+            </Link>
+          </div>
+        </div>
       )}
 
-      {/* Contenedor con los datos del usuario autenticado */}
-      <section className="tarjeta" style={{ marginBottom: '1.25rem' }}>
-        <h2>Perfil de usuario</h2>
-        <div className="fila">
-          <span className="suave">Nombre completo</span>
-          <span style={{ fontWeight: 500 }}>
-            {perfil.nombres} {perfil.apellidos}
-          </span>
-        </div>
-        <div className="fila">
-          <span className="suave">Correo electrónico</span>
-          <span style={{ fontWeight: 500 }}>{perfil.correo}</span>
-        </div>
-        <div className="fila">
-          <span className="suave">Rol global</span>
-          <span style={{ textTransform: 'capitalize', fontWeight: 500 }}>
-            {perfil.rol ?? 'Sin rol asignado'}
-          </span>
-        </div>
-        <div className="fila">
-          <span className="suave">Documento (Cédula/RIF)</span>
-          <span style={{ fontWeight: 500 }}>{perfil.cedula ?? 'No especificado'}</span>
-        </div>
-        <div className="fila">
-          <span className="suave">Teléfono</span>
-          <span style={{ fontWeight: 500 }}>{perfil.telefono ?? 'No especificado'}</span>
-        </div>
-        <div className="fila">
-          <span className="suave">Código público</span>
-          <span style={{ fontFamily: 'monospace', fontWeight: 600 }}>{perfil.codigoPublico}</span>
-        </div>
-        <div className="fila">
-          <span className="suave">Estado</span>
-          <span className="estado" data-estado={perfil.estado === 'activo' ? 'up' : 'down'}>
-            {perfil.estado === 'activo' ? 'Activo' : 'Suspendido'}
-          </span>
-        </div>
-      </section>
-
-      <section className="tarjeta">
-        <h2>Estado del sistema</h2>
-        {filas.map((fila) => (
-          <div className="fila" key={fila.nombre}>
-            <span>{fila.nombre}</span>
-            <span className="estado" data-estado={fila.estado}>
-              {fila.estado === 'up' ? 'En línea' : 'Sin conexión'}
-            </span>
+      {/* BARRA INFERIOR DE ACCESO RÁPIDO Y ESTADO TIPO LEYENDA FIFA */}
+      <div className="fifa-barra-pie" id="unirse">
+        {clubActivo ? (
+          <div className="fifa-barra-pie__unirse">
+            <IconoBalon width={16} height={16} />
+            <span>¿Código de otro club?</span>
+            <div className="fifa-barra-pie__codigo">
+              <UnirseClubCodigo />
+            </div>
           </div>
-        ))}
-      </section>
+        ) : (
+          <span className="suave" style={{ fontSize: '0.78rem' }}>
+            KANCHA · GESTIÓN DEPORTIVA INSTITUCIONAL
+          </span>
+        )}
+
+        <div className="fifa-barra-pie__estado">
+          {filas.map((f) => (
+            <span key={f.nombre} className="fifa-estado-item">
+              <i className={`fifa-estado-dot ${f.estado}`} aria-hidden="true" />
+              <span>{f.nombre}</span>
+            </span>
+          ))}
+        </div>
+      </div>
     </main>
   );
 }
