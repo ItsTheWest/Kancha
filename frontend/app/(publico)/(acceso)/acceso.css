@@ -67,13 +67,135 @@
   right: 0;
 }
 
-/* En el registro los paneles se intercambian de lado */
-.acceso[data-modo='registro'] .acceso__formulario {
-  transform: translateX(calc(100cqw - 100%));
+/* En /registro el carrusel desaparece y el formulario se centra sobre el fondo táctico */
+.acceso[data-modo='registro'] {
+  --panel-card: rgba(14, 14, 16, 0.86);
+  --panel-borde-card: rgba(255, 255, 255, 0.11);
 }
 
-.acceso[data-modo='registro'] .acceso__carrusel {
-  transform: translateX(calc(100% - 100cqw));
+.acceso.tema-claro[data-modo='registro'] {
+  --panel: #f3f4f6;
+  --panel-card: rgba(255, 255, 255, 0.92);
+  --panel-borde-card: rgba(15, 23, 42, 0.12);
+}
+
+.acceso .login-marco {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  flex: 1 0 auto;
+}
+
+.acceso[data-modo='registro'] .acceso__formulario {
+  left: 0;
+  right: 0;
+  width: 100%;
+  transform: none;
+  background: transparent;
+  align-items: center;
+  padding: clamp(1.25rem, 3.5vw, 2.75rem) 1rem;
+  z-index: 2;
+}
+
+.acceso .registro-marco {
+  position: relative;
+  width: min(33rem, 100%);
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+  padding: clamp(1.5rem, 3.5vw, 2.35rem);
+  background: var(--panel-card);
+  border: 1px solid var(--panel-borde-card);
+  border-top: 3px solid var(--rojo);
+  border-radius: 0.65rem;
+  backdrop-filter: blur(18px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(225, 6, 0, 0.08);
+}
+
+.acceso.tema-claro .registro-marco {
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12), 0 0 0 1px rgba(225, 6, 0, 0.08);
+}
+
+/* Fondo táctico de estadio para /registro */
+.acceso .registro-fondo {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(circle at 50% 0%, #1a0606 0%, #09090b 52%, #050506 100%);
+  color: #ffffff;
+}
+
+.acceso.tema-claro .registro-fondo {
+  background: radial-gradient(circle at 50% 0%, #fee2e2 0%, #f3f4f6 48%, #e5e7eb 100%);
+  color: #0a0a0a;
+}
+
+.acceso .registro-fondo__grilla {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.95) 20%, transparent 82%);
+}
+
+.acceso.tema-claro .registro-fondo__grilla {
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.055) 1px, transparent 1px);
+}
+
+.acceso .registro-fondo__resplandor {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: min(46rem, 90vw);
+  height: min(46rem, 90vw);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(225, 6, 0, 0.22) 0%, rgba(225, 6, 0, 0.06) 42%, transparent 72%);
+  filter: blur(28px);
+}
+
+.acceso.tema-claro .registro-fondo__resplandor {
+  background: radial-gradient(circle, rgba(225, 6, 0, 0.14) 0%, rgba(225, 6, 0, 0.04) 45%, transparent 72%);
+}
+
+.acceso .registro-fondo__cancha {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.acceso .registro-fondo__marca-sup,
+.acceso .registro-fondo__marca-inf {
+  position: absolute;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  opacity: 0.38;
+}
+
+.acceso .registro-fondo__marca-sup {
+  top: 1.25rem;
+  left: 1.5rem;
+}
+
+.acceso .registro-fondo__marca-inf {
+  bottom: 1.25rem;
+  right: 1.5rem;
+}
+
+@media (max-width: 720px) {
+  .acceso .registro-fondo__marca-sup,
+  .acceso .registro-fondo__marca-inf {
+    display: none;
+  }
 }
 
 .acceso .acceso__contenido {
@@ -158,9 +280,15 @@
   margin: auto;
 }
 
-/* El registro tiene campos en pareja: necesita un poco más de ancho */
+/* El registro centrado ocupa todo el ancho de la tarjeta */
 .acceso[data-modo='registro'] .login-contenido {
-  width: min(26rem, 100%);
+  width: 100%;
+  margin: 0;
+}
+
+.acceso[data-modo='registro'] .pie {
+  text-align: center;
+  padding-top: 0.25rem;
 }
 
 .acceso h1 {
@@ -611,4 +739,19 @@
 .acceso .selector-kancha__detalle {
   font-size: 0.75rem;
   opacity: 0.72;
+}
+
+@media (max-width: 520px) {
+  .acceso[data-modo='registro'] .acceso__formulario {
+    padding: 1rem 0.75rem;
+  }
+
+  .acceso .par {
+    grid-template-columns: 1fr;
+  }
+
+  .acceso .grupo-fecha-3 {
+    grid-template-columns: 0.8fr 1.25fr 0.95fr;
+    gap: 0.4rem;
+  }
 }

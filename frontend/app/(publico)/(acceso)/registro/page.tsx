@@ -23,7 +23,7 @@ export default async function Registro({
     <main>
       <div className="login-contenido">
         <h1>Crear cuenta</h1>
-        <p className="sub">Regístrate para entrar a la cancha</p>
+        <p className="sub">Completa tus datos para entrar a la cancha</p>
         {aviso && (
           <p className="aviso" role="alert">
             {aviso}
