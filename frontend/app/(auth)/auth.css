@@ -1,0 +1,394 @@
+/* ───── Pantallas de acceso: formulario a un lado, carrusel al otro ───── */
+
+.auth {
+  --acento: #c6f45a;
+  --acento-texto: #0d1305;
+  --radio: 1.25rem;
+  --curva: cubic-bezier(0.77, 0, 0.18, 1);
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--fondo);
+  color: var(--texto);
+}
+
+.auth__formulario,
+.auth__carrusel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+}
+
+.auth__formulario {
+  left: 0;
+  display: flex;
+  overflow-y: auto;
+  padding: 2rem;
+}
+
+.auth__carrusel {
+  right: 0;
+  padding: 1rem;
+}
+
+.auth__contenido {
+  width: min(26rem, 100%);
+  margin: auto; /* centra sin recortar el principio si el formulario no cabe */
+  animation: entrar 0.6s 0.15s var(--curva) both;
+}
+
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ───── Formulario ───── */
+
+.marca {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 2rem;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--acento);
+}
+
+.auth__titulo {
+  margin: 0 0 0.4rem;
+  font-size: 1.9rem;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.auth__sub {
+  margin: 0 0 1.75rem;
+  color: var(--texto-suave);
+}
+
+.form {
+  display: grid;
+  gap: 1rem;
+}
+
+.campo {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.campo label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.campo input {
+  width: 100%;
+  padding: 0.75rem 0.9rem;
+  font: inherit;
+  color: var(--texto);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 0.6rem;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+}
+
+.campo input::placeholder {
+  color: #5d6b7c;
+}
+
+.campo input:focus-visible {
+  outline: none;
+  border-color: var(--acento);
+  box-shadow: 0 0 0 3px rgb(198 244 90 / 0.18);
+}
+
+.campo[data-error='true'] input {
+  border-color: var(--error);
+}
+
+.campo small {
+  font-size: 0.8rem;
+  color: var(--texto-suave);
+}
+
+.campo[data-error='true'] small {
+  color: var(--error);
+}
+
+.boton {
+  margin-top: 0.4rem;
+  padding: 0.85rem 1rem;
+  font: inherit;
+  font-weight: 700;
+  color: var(--acento-texto);
+  background: var(--acento);
+  border: 0;
+  border-radius: 0.6rem;
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    filter 0.2s;
+}
+
+.boton:hover {
+  filter: brightness(1.08);
+}
+
+.boton:active {
+  transform: translateY(1px);
+}
+
+.boton:focus-visible {
+  outline: 2px solid var(--texto);
+  outline-offset: 2px;
+}
+
+.aviso {
+  margin: 0;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 0.6rem;
+}
+
+.auth__cambio {
+  margin: 1.5rem 0 0;
+  text-align: center;
+  color: var(--texto-suave);
+}
+
+.auth__cambio a {
+  color: var(--acento);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth__cambio a:hover,
+.auth__cambio a:focus-visible {
+  text-decoration: underline;
+}
+
+/* ───── Carrusel ───── */
+
+.carrusel {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  background: #05080c;
+  border-radius: var(--radio);
+}
+
+.carrusel__slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+
+.carrusel__slide[data-activo='true'] {
+  opacity: 1;
+}
+
+.carrusel__medio {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.carrusel__velo {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(to top, rgb(5 8 12 / 0.88) 0%, rgb(5 8 12 / 0.35) 38%, transparent 65%),
+    linear-gradient(to bottom, rgb(5 8 12 / 0.35), transparent 22%);
+}
+
+.carrusel__texto {
+  position: absolute;
+  left: 2rem;
+  right: 2rem;
+  bottom: 5rem;
+  z-index: 2;
+}
+
+.carrusel__deporte {
+  display: inline-block;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--acento-texto);
+  background: var(--acento);
+  border-radius: 999px;
+}
+
+.carrusel__titular {
+  margin: 0.75rem 0 0;
+  max-width: 22ch;
+  font-size: clamp(1.6rem, 2.6vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.carrusel__pie {
+  position: absolute;
+  left: 2rem;
+  right: 2rem;
+  bottom: 1.5rem;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.carrusel__puntos {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.carrusel__punto {
+  position: relative;
+  width: 2.5rem;
+  height: 1.25rem; /* área de toque cómoda; la barra visible es el ::before */
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.carrusel__punto::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  background: rgb(255 255 255 / 0.3);
+  border-radius: 2px;
+}
+
+.carrusel__punto[data-activo='true']::before {
+  background: rgb(255 255 255 / 0.55);
+}
+
+.carrusel__punto:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.carrusel__progreso {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  background: var(--acento);
+  border-radius: 2px;
+  animation: llenar linear forwards;
+}
+
+@keyframes llenar {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+.carrusel__credito {
+  font-size: 0.7rem;
+  color: rgb(255 255 255 / 0.65);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.carrusel__credito:hover,
+.carrusel__credito:focus-visible {
+  color: #fff;
+  text-decoration: underline;
+}
+
+/* ───── Pantallas angostas: el carrusel pasa a ser una franja arriba ───── */
+
+@media (max-width: 900px) {
+  .auth {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .auth__formulario,
+  .auth__carrusel {
+    position: static;
+    width: auto;
+  }
+
+  .auth__carrusel {
+    order: -1;
+    flex: 0 0 min(34dvh, 18rem);
+    padding: 0.75rem 0.75rem 0;
+  }
+
+  .auth__formulario {
+    flex: 1 0 auto;
+    overflow: visible;
+    padding: 1.75rem 1.25rem 2.5rem;
+  }
+
+  .carrusel__texto {
+    left: 1.25rem;
+    right: 1.25rem;
+    bottom: 3.25rem;
+  }
+
+  .carrusel__titular {
+    font-size: 1.4rem;
+  }
+
+  .carrusel__pie {
+    left: 1.25rem;
+    right: 1.25rem;
+    bottom: 0.75rem;
+  }
+
+  .carrusel__credito {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth__contenido {
+    animation: none;
+  }
+
+  .carrusel__slide {
+    transition: none;
+  }
+}
