@@ -1,8 +1,10 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { and, eq, inArray, ne, or, sql } from 'drizzle-orm';
 import { DB, type Database } from '../database/database.module';
-import {archivos,type DatosOcr,clubes,miembroRoles,miembrosClub,representantesLegales,rolesClub,
-usuarios,verificacionesIdentidad,} from '../database/schema';
+import {
+  archivos, type DatosOcr, clubes, miembroRoles, miembrosClub, representantesLegales, rolesClub,
+  usuarios, verificacionesIdentidad,
+} from '../database/schema';
 import { esMenorDeEdad, validarFechaNacimiento } from '../auth/fecha-nacimiento';
 import type { PropositoDocumento } from '../storage/dto/subir-documento.dto';
 import { mismaCedula } from '../storage/ocr.service';
@@ -15,7 +17,7 @@ export class PerfilService {
   constructor(
     @Inject(DB)
     private readonly db: Database,
-  ) {}
+  ) { }
 
   async obtenerPerfil(usuarioId: string) {
     const usuario = await this.db.query.usuarios.findFirst({
