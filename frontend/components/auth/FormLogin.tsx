@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { type FormEvent, useState } from 'react';
 import { type Errores, datosDe, validarCorreo } from '@/lib/validacion';
 import Campo from './Campo';
@@ -53,6 +54,10 @@ export default function FormLogin() {
           </p>
         )}
       </form>
+
+      <p className="auth__cambio">
+        ¿Aún no tienes cuenta? <Link href="/registro">Regístrate</Link>
+      </p>
     </>
   );
 }

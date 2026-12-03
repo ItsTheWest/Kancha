@@ -335,6 +335,29 @@
   text-decoration: underline;
 }
 
+/* ───── Registro: los paneles se intercambian de lado ───── */
+
+.form__fila {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.auth__formulario,
+.auth__carrusel {
+  transition: transform 0.85s var(--curva);
+  will-change: transform;
+}
+
+/* El formulario pasa a la derecha y el carrusel a la izquierda. */
+.auth[data-modo='registro'] .auth__formulario {
+  transform: translateX(100%);
+}
+
+.auth[data-modo='registro'] .auth__carrusel {
+  transform: translateX(-100%);
+}
+
 /* ───── Pantallas angostas: el carrusel pasa a ser una franja arriba ───── */
 
 @media (max-width: 900px) {
@@ -348,6 +371,16 @@
   .auth__carrusel {
     position: static;
     width: auto;
+  }
+
+  /* Sin lado que intercambiar: se anulan los desplazamientos. */
+  .auth[data-modo='registro'] .auth__formulario,
+  .auth[data-modo='registro'] .auth__carrusel {
+    transform: none;
+  }
+
+  .form__fila {
+    grid-template-columns: 1fr;
   }
 
   .auth__carrusel {
@@ -384,6 +417,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .auth__formulario,
+  .auth__carrusel {
+    transition: none;
+  }
+
   .auth__contenido {
     animation: none;
   }
