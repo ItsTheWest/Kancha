@@ -1,14 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useEffect, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import {
   restablecerPasswordAction,
   validarCodigoRecuperacionAction,
 } from '../../../../acciones/auth';
 import { BotonDeportivo } from '../../../../componentes/boton-deportivo';
 import { CampoPassword } from '../../../../componentes/campo-password';
-import { useToast } from '../../../../componentes/toast-deportivo';
+import { resumirErroresFormulario, useToast } from '../../../../componentes/toast-deportivo';
 
 export function FormularioConfirmarRecuperacion({ correoInicial }: { correoInicial: string }) {
   const [estadoValidar, accionValidar, pendienteValidar] = useActionState(
@@ -20,12 +20,16 @@ export function FormularioConfirmarRecuperacion({ correoInicial }: { correoInici
     undefined,
   );
   const { mostrarToast } = useToast();
+  const ultimoValidarRef = useRef(estadoValidar);
+  const ultimoRestablecerRef = useRef(estadoRestablecer);
 
   const [codigoIngresado, setCodigoIngresado] = useState('');
   const [paso, setPaso] = useState<1 | 2>(1);
 
   useEffect(() => {
-    if (!estadoValidar) return;
+    if (!estadoValidar || estadoValidar === ultimoValidarRef.current) return;
+    ultimoValidarRef.current = estadoValidar;
+
     if (estadoValidar.exito === 'codigo_valido') {
       setPaso(2);
       if (estadoValidar.campos?.codigo) {
@@ -39,18 +43,20 @@ export function FormularioConfirmarRecuperacion({ correoInicial }: { correoInici
     } else if (estadoValidar.error) {
       mostrarToast({ mensaje: estadoValidar.error, tipo: 'error' });
     } else if (estadoValidar.errores) {
-      const primero = Object.values(estadoValidar.errores)[0];
-      if (primero) mostrarToast({ mensaje: primero, tipo: 'error' });
+      const resumen = resumirErroresFormulario(estadoValidar.errores);
+      if (resumen) mostrarToast({ ...resumen, tipo: 'error' });
     }
   }, [estadoValidar, mostrarToast]);
 
   useEffect(() => {
-    if (!estadoRestablecer) return;
+    if (!estadoRestablecer || estadoRestablecer === ultimoRestablecerRef.current) return;
+    ultimoRestablecerRef.current = estadoRestablecer;
+
     if (estadoRestablecer.error) {
       mostrarToast({ mensaje: estadoRestablecer.error, tipo: 'error' });
     } else if (estadoRestablecer.errores) {
-      const primero = Object.values(estadoRestablecer.errores)[0];
-      if (primero) mostrarToast({ mensaje: primero, tipo: 'error' });
+      const resumen = resumirErroresFormulario(estadoRestablecer.errores);
+      if (resumen) mostrarToast({ ...resumen, tipo: 'error' });
     }
   }, [estadoRestablecer, mostrarToast]);
 

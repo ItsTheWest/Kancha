@@ -1,21 +1,24 @@
 'use client';
 
-import { useActionState, useEffect } from 'react';
+import { useActionState, useEffect, useRef } from 'react';
 import { solicitarRecuperacionAction } from '../../../acciones/auth';
 import { BotonDeportivo } from '../../../componentes/boton-deportivo';
-import { useToast } from '../../../componentes/toast-deportivo';
+import { resumirErroresFormulario, useToast } from '../../../componentes/toast-deportivo';
 
 export function FormularioSolicitarRecuperacion() {
   const [estado, accion, pendiente] = useActionState(solicitarRecuperacionAction, undefined);
   const { mostrarToast } = useToast();
+  const ultimoEstadoRef = useRef(estado);
 
   useEffect(() => {
-    if (!estado) return;
+    if (!estado || estado === ultimoEstadoRef.current) return;
+    ultimoEstadoRef.current = estado;
+
     if (estado.error) {
       mostrarToast({ mensaje: estado.error, tipo: 'error' });
     } else if (estado.errores) {
-      const primero = Object.values(estado.errores)[0];
-      if (primero) mostrarToast({ mensaje: primero, tipo: 'error' });
+      const resumen = resumirErroresFormulario(estado.errores);
+      if (resumen) mostrarToast({ ...resumen, tipo: 'error' });
     }
   }, [estado, mostrarToast]);
 

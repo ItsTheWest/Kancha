@@ -1,18 +1,21 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState, useEffect } from 'react';
+import { useActionState, useEffect, useRef } from 'react';
 import { iniciarSesion } from '../../../acciones/auth';
 import { BotonDeportivo } from '../../../componentes/boton-deportivo';
 import { CampoPassword } from '../../../componentes/campo-password';
-import { useToast } from '../../../componentes/toast-deportivo';
+import { resumirErroresFormulario, useToast } from '../../../componentes/toast-deportivo';
 
 export function FormularioLogin({ siguiente }: { siguiente: string }) {
   const [estado, accion, pendiente] = useActionState(iniciarSesion, undefined);
   const { mostrarToast } = useToast();
+  const ultimoEstadoRef = useRef(estado);
 
   useEffect(() => {
-    if (!estado) return;
+    if (!estado || estado === ultimoEstadoRef.current) return;
+    ultimoEstadoRef.current = estado;
+
     if (estado.error) {
       mostrarToast({
         titulo: 'NO SE PUDO INGRESAR',
@@ -20,13 +23,9 @@ export function FormularioLogin({ siguiente }: { siguiente: string }) {
         tipo: 'error',
       });
     } else if (estado.errores) {
-      const primero = Object.values(estado.errores)[0];
-      if (primero) {
-        mostrarToast({
-          titulo: 'DATOS INCOMPLETOS',
-          mensaje: primero,
-          tipo: 'error',
-        });
+      const resumen = resumirErroresFormulario(estado.errores);
+      if (resumen) {
+        mostrarToast({ ...resumen, tipo: 'error' });
       }
     }
   }, [estado, mostrarToast]);

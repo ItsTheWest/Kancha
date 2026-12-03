@@ -21,12 +21,15 @@ export function ShellAcceso({ children }: { children: ReactNode }) {
     <PaginaAcceso modo={modo}>
       {centrado && <FondoRegistro />}
 
+      <div className="acceso__tema-fijo">
+        <BotonTema />
+      </div>
+
       <div className="acceso__formulario">
         <div className={centrado ? 'registro-marco' : 'login-marco'}>
           <header className="login-cabecera">
             <img className="login-logo logo-tema-oscuro" src="/kancha-wordmark-claro.png" alt="Kancha" width={1072} height={235} />
             <img className="login-logo logo-tema-claro" src="/kancha-wordmark-oscuro.png" alt="Kancha" width={1072} height={235} />
-            <BotonTema />
           </header>
           {/* La key reinicia la animación de entrada del contenido en cada cambio de pantalla. */}
           <div className="acceso__contenido" key={modo}>

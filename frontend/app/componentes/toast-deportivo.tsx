@@ -39,6 +39,46 @@ const ETIQUETAS_DEFECTO: Record<TipoToast, string> = {
   info: 'PIZARRA // INFORMACIÓN',
 };
 
+const ETIQUETAS_CAMPO: Record<string, string> = {
+  nombres: 'Nombres',
+  apellidos: 'Apellidos',
+  rol: 'Rol',
+  cedula: 'Documento',
+  fechaNacimiento: 'Fecha de nacimiento',
+  telefono: 'Teléfono',
+  correo: 'Correo electrónico',
+  contrasena: 'Contraseña',
+  codigo: 'Código',
+  nuevaContrasena: 'Nueva contraseña',
+  confirmacion: 'Confirmar contraseña',
+};
+
+export function resumirErroresFormulario(errores: Record<string, string>): {
+  titulo: string;
+  mensaje: string;
+} | null {
+  const entradas = Object.entries(errores).filter(([, v]) => Boolean(v));
+  if (entradas.length === 0) return null;
+
+  if (entradas.length === 1) {
+    const [campo, detalle] = entradas[0];
+    const nombreCampo = ETIQUETAS_CAMPO[campo];
+    return {
+      titulo: nombreCampo ? `REVISA: ${nombreCampo.toUpperCase()}` : 'REVISA EL FORMULARIO',
+      mensaje: detalle,
+    };
+  }
+
+  const nombres = entradas.map(([campo]) => ETIQUETAS_CAMPO[campo] ?? campo);
+  const ultimo = nombres.pop();
+  const listaTexto = nombres.length > 0 ? `${nombres.join(', ')} y ${ultimo}` : String(ultimo);
+
+  return {
+    titulo: `FALTAN ${entradas.length} CAMPOS`,
+    mensaje: `Completa o corrige: ${listaTexto}.`,
+  };
+}
+
 function IconoToast({ tipo }: { tipo: TipoToast }) {
   if (tipo === 'exito') {
     return (
@@ -64,7 +104,6 @@ function IconoToast({ tipo }: { tipo: TipoToast }) {
       </svg>
     );
   }
-  // Error: tarjeta roja / alerta deportiva
   return (
     <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <rect x="6" y="3" width="12" height="18" rx="2" fill="currentColor" fillOpacity="0.22" />
@@ -75,83 +114,77 @@ function IconoToast({ tipo }: { tipo: TipoToast }) {
 }
 
 export function ProveedorToast({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [toastActual, setToastActual] = useState<ToastItem | null>(null);
   const contadorRef = useRef(0);
-  const timersRef = useRef<Map<number, number[]>>(new Map());
+  const timerAutoRef = useRef<number | null>(null);
+  const timerSalidaRef = useRef<number | null>(null);
 
-  const limpiarTimers = useCallback((id: number) => {
-    const lista = timersRef.current.get(id);
-    if (lista) {
-      lista.forEach((t) => window.clearTimeout(t));
-      timersRef.current.delete(id);
+  const limpiarTimers = useCallback(() => {
+    if (timerAutoRef.current !== null) {
+      window.clearTimeout(timerAutoRef.current);
+      timerAutoRef.current = null;
+    }
+    if (timerSalidaRef.current !== null) {
+      window.clearTimeout(timerSalidaRef.current);
+      timerSalidaRef.current = null;
     }
   }, []);
 
-  const cerrarToast = useCallback(
-    (id: number) => {
-      limpiarTimers(id);
-      setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, saliendo: true } : t)));
-      const tSalida = window.setTimeout(() => {
-        setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 280);
-      timersRef.current.set(id, [tSalida]);
-    },
-    [limpiarTimers],
-  );
+  const cerrarToast = useCallback(() => {
+    limpiarTimers();
+    setToastActual((prev) => (prev ? { ...prev, saliendo: true } : null));
+    timerSalidaRef.current = window.setTimeout(() => {
+      setToastActual(null);
+      timerSalidaRef.current = null;
+    }, 260);
+  }, [limpiarTimers]);
 
+  // Siempre garantiza exactamente UN solo toast activo a la vez.
   const mostrarToast = useCallback(
     ({ titulo, mensaje, tipo = 'error', duracionMs = 4600 }: EntradaToast) => {
+      limpiarTimers();
       const id = ++contadorRef.current;
-      const item: ToastItem = {
+      setToastActual({
         id,
         titulo: titulo || ETIQUETAS_DEFECTO[tipo],
         mensaje,
         tipo,
         duracionMs,
         saliendo: false,
-      };
+      });
 
-      setToasts((prev) => [...prev.slice(-3), item]);
-
-      const tAuto = window.setTimeout(() => {
-        cerrarToast(id);
+      timerAutoRef.current = window.setTimeout(() => {
+        cerrarToast();
       }, duracionMs);
-      timersRef.current.set(id, [tAuto]);
     },
-    [cerrarToast],
+    [cerrarToast, limpiarTimers],
   );
 
-  useEffect(() => {
-    const mapa = timersRef.current;
-    return () => {
-      mapa.forEach((lista) => lista.forEach((t) => window.clearTimeout(t)));
-      mapa.clear();
-    };
-  }, []);
+  useEffect(() => limpiarTimers, [limpiarTimers]);
 
   return (
     <ContextoToast.Provider value={{ mostrarToast }}>
       {children}
       <div className="kancha-toast-contenedor" aria-live="polite" aria-atomic="true">
-        {toasts.map((t) => (
+        {toastActual && (
           <div
-            key={t.id}
-            role={t.tipo === 'error' ? 'alert' : 'status'}
-            className={`kancha-toast kancha-toast--${t.tipo}${t.saliendo ? ' saliendo' : ''}`}
+            key={toastActual.id}
+            role={toastActual.tipo === 'error' ? 'alert' : 'status'}
+            className={`kancha-toast kancha-toast--${toastActual.tipo}${toastActual.saliendo ? ' saliendo' : ''}`}
           >
             <div className="kancha-toast__icono">
-              <IconoToast tipo={t.tipo} />
+              <IconoToast tipo={toastActual.tipo} />
             </div>
 
             <div className="kancha-toast__cuerpo">
-              <div className="kancha-toast__titulo">{t.titulo}</div>
-              <div className="kancha-toast__mensaje">{t.mensaje}</div>
+              <div className="kancha-toast__titulo">{toastActual.titulo}</div>
+              <div className="kancha-toast__mensaje">{toastActual.mensaje}</div>
             </div>
 
             <button
               type="button"
               className="kancha-toast__cerrar"
-              onClick={() => cerrarToast(t.id)}
+              onClick={cerrarToast}
               aria-label="Cerrar notificación"
             >
               ×
@@ -159,11 +192,11 @@ export function ProveedorToast({ children }: { children: ReactNode }) {
 
             <span
               className="kancha-toast__progreso"
-              style={{ animationDuration: `${t.duracionMs}ms` }}
+              style={{ animationDuration: `${toastActual.duracionMs}ms` }}
               aria-hidden="true"
             />
           </div>
-        ))}
+        )}
       </div>
     </ContextoToast.Provider>
   );
@@ -173,7 +206,10 @@ export function useToast() {
   return useContext(ContextoToast);
 }
 
-/** Dispara un toast automáticamente desde props de servidor (ej. errores por query param). */
+/**
+ * Dispara un toast único desde query params (?error= / ?exito=) y limpia la URL
+ * inmediatamente para que al volver atrás o ir/regresar de Google no reaparezca.
+ */
 export function DisparadorToast({
   mensaje,
   tipo = 'error',
@@ -184,12 +220,21 @@ export function DisparadorToast({
   titulo?: string;
 }) {
   const { mostrarToast } = useToast();
-  const ultimoMensaje = useRef<string | null>(null);
+  const disparadoRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (mensaje && mensaje !== ultimoMensaje.current) {
-      ultimoMensaje.current = mensaje;
-      mostrarToast({ mensaje, tipo, titulo });
+    if (!mensaje) return;
+    const firma = `${tipo}:${mensaje}`;
+    if (disparadoRef.current === firma) return;
+    disparadoRef.current = firma;
+
+    mostrarToast({ mensaje, tipo, titulo });
+
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('error') || url.searchParams.has('exito')) {
+      url.searchParams.delete('error');
+      url.searchParams.delete('exito');
+      window.history.replaceState(null, '', url.pathname + url.search + url.hash);
     }
   }, [mensaje, tipo, titulo, mostrarToast]);
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useEffect, useMemo, useState } from 'react';
+import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
 import { registrarse } from '../../../acciones/auth';
 import { PREFIJOS_TELEFONO } from '../../../../lib/datos-personales';
 import { BotonDeportivo } from '../../../componentes/boton-deportivo';
@@ -9,7 +9,7 @@ import {
   SelectorPersonalizado,
   type OpcionSelector,
 } from '../../../componentes/selector-personalizado';
-import { useToast } from '../../../componentes/toast-deportivo';
+import { resumirErroresFormulario, useToast } from '../../../componentes/toast-deportivo';
 
 const OPCIONES_ROL: OpcionSelector[] = [
   { valor: 'jugador', etiqueta: 'Jugador', detalle: 'Atleta' },
@@ -55,9 +55,12 @@ function diasEnMes(mes: string, anio: string): number {
 export function FormularioRegistro() {
   const [estado, accion, pendiente] = useActionState(registrarse, undefined);
   const { mostrarToast } = useToast();
+  const ultimoEstadoRef = useRef(estado);
 
   useEffect(() => {
-    if (!estado) return;
+    if (!estado || estado === ultimoEstadoRef.current) return;
+    ultimoEstadoRef.current = estado;
+
     if (estado.error) {
       mostrarToast({
         titulo: 'ERROR DE REGISTRO',
@@ -65,13 +68,9 @@ export function FormularioRegistro() {
         tipo: 'error',
       });
     } else if (estado.errores) {
-      const lista = Object.values(estado.errores).filter(Boolean);
-      if (lista.length > 0) {
-        mostrarToast({
-          titulo: `REVISA ${lista.length} ${lista.length === 1 ? 'CAMPO' : 'CAMPOS'}`,
-          mensaje: lista[0],
-          tipo: 'error',
-        });
+      const resumen = resumirErroresFormulario(estado.errores);
+      if (resumen) {
+        mostrarToast({ ...resumen, tipo: 'error' });
       }
     }
   }, [estado, mostrarToast]);

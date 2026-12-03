@@ -403,16 +403,15 @@ body:has(.barra-inferior) {
   }
 }
 
-/* ---------- Toast deportivo (arriba a la derecha) ---------- */
+/* ---------- Toast deportivo (arriba a la derecha, debajo del toggle de tema) ---------- */
 .kancha-toast-contenedor {
   position: fixed;
-  top: 1.15rem;
-  right: 1.15rem;
+  top: 4.35rem;
+  right: 1.25rem;
   z-index: 9999;
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
-  width: min(24rem, calc(100vw - 2.3rem));
+  width: min(24rem, calc(100vw - 2.5rem));
   pointer-events: none;
 }
 
@@ -599,10 +598,11 @@ body:has(.barra-inferior) {
   }
 }
 
-/* ---------- Botón con animación de carga deportiva ---------- */
+/* ---------- Botón con animación de carga deportiva (cambio entre pelotas) ---------- */
 .boton-deportivo {
   position: relative;
   overflow: hidden;
+  min-height: 3rem;
 }
 
 .boton-deportivo__contenido {
@@ -611,36 +611,12 @@ body:has(.barra-inferior) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.55rem;
+  min-height: 1.375rem;
 }
 
-.boton-deportivo__balon {
+.boton-deportivo__pelota {
   flex-shrink: 0;
-  animation: kanchaGirarBalon 0.9s linear infinite;
-}
-
-.boton-deportivo__barras {
-  display: inline-flex;
-  align-items: flex-end;
-  gap: 2.5px;
-  height: 13px;
-}
-
-.boton-deportivo__barras i {
-  display: block;
-  width: 2.5px;
-  height: 5px;
-  border-radius: 2px;
-  background: currentColor;
-  animation: kanchaPulsoEstadio 0.75s ease-in-out infinite;
-}
-
-.boton-deportivo__barras i:nth-child(2) {
-  animation-delay: 0.15s;
-}
-
-.boton-deportivo__barras i:nth-child(3) {
-  animation-delay: 0.3s;
+  animation: kanchaCambioPelota 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .boton-deportivo--cargando::after {
@@ -657,23 +633,18 @@ body:has(.barra-inferior) {
   animation: kanchaBarridoEstadio 1.25s ease-in-out infinite;
 }
 
-@keyframes kanchaGirarBalon {
-  from {
-    transform: rotate(0deg);
+@keyframes kanchaCambioPelota {
+  0% {
+    opacity: 0;
+    transform: scale(0.55) rotate(-45deg);
   }
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes kanchaPulsoEstadio {
-  0%, 100% {
-    height: 4px;
-    opacity: 0.45;
-  }
-  50% {
-    height: 13px;
+  65% {
     opacity: 1;
+    transform: scale(1.12) rotate(12deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
   }
 }
 
@@ -690,8 +661,7 @@ body:has(.barra-inferior) {
   .kancha-toast,
   .kancha-toast.saliendo,
   .kancha-toast__progreso,
-  .boton-deportivo__balon,
-  .boton-deportivo__barras i,
+  .boton-deportivo__pelota,
   .boton-deportivo--cargando::after {
     animation: none;
   }
