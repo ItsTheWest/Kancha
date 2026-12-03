@@ -13,6 +13,7 @@ import {
   formatearTelefono,
 } from '../../../../lib/datos-personales';
 import { SubidorDocumento } from '../../../componentes/subidor-documento';
+import { IconoCheck, IconoVerificacion } from '../../../componentes/iconos-deporte';
 import { verificarIdentidadAdulto, verificarIdentidadMenor } from '../../../acciones/perfil';
 
 interface Props {
@@ -198,10 +199,9 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            fontSize: '2rem',
           }}
         >
-          ✓
+          <IconoCheck width={28} height={28} />
         </div>
 
         <div>
@@ -317,7 +317,7 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
     >
       <div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
-          <span style={{ fontSize: '1.25rem' }}>🛡️</span>
+          <IconoVerificacion width={22} height={22} style={{ color: 'var(--ok)' }} />
           <h2 style={{ fontSize: '1.4rem', fontWeight: 700, margin: 0 }}>
             Verificación de Identidad del Atleta
           </h2>
@@ -342,7 +342,7 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
         }}
       >
         <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: '0.85rem', fontWeight: 700 }}>🔒 Datos registrados</span>
+          <span style={{ fontSize: '0.85rem', fontWeight: 700 }}>Datos registrados</span>
           <span className="suave" style={{ fontSize: '0.75rem' }}>No editables en este paso</span>
         </div>
         <div>

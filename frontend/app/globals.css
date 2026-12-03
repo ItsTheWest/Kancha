@@ -94,8 +94,9 @@ h1 {
   color: var(--error);
 }
 
-/* En páginas privadas con barra de navegación, el body se extiende al 100% sin padding exterior */
-body:has(.barra) {
+/* En páginas privadas con shell o barra, el body se extiende al 100% sin padding exterior */
+body:has(.barra),
+body:has(.kancha-shell) {
   display: block;
   padding: 0;
   margin: 0;
@@ -680,7 +681,452 @@ body:has(.barra-inferior) {
   .kancha-toast-envoltorio.saliendo,
   .kancha-toast__progreso,
   .boton-deportivo__pelota,
-  .boton-deportivo--cargando::after {
+  .boton-deportivo--cargando::after,
+  .kancha-sidebar,
+  .kancha-shell__cuerpo,
+  .kancha-header {
     animation: none;
+    transition: none;
+  }
+}
+
+/* ============================================================================
+   Dashboard Privado: Sidebar Deportivo Colapsable + Header Fijo + Dark/Light
+   ============================================================================ */
+.kancha-shell[data-tema-privado='oscuro'],
+:root[data-tema-privado='oscuro'] {
+  color-scheme: dark;
+  --fondo: #090c11;
+  --superficie: #11161f;
+  --borde: #1f2937;
+  --texto: #f1f5f9;
+  --texto-suave: #94a3b8;
+  --sidebar-bg: #0c1017;
+  --sidebar-borde: #1e2633;
+  --header-bg: rgba(12, 16, 23, 0.88);
+  --header-texto: #f1f5f9;
+  --header-borde: #1e2633;
+  --color-texto-boton-secundario: #f1f5f9;
+}
+
+.kancha-shell[data-tema-privado='claro'],
+:root[data-tema-privado='claro'] {
+  color-scheme: light;
+  --fondo: #f3f5f8;
+  --superficie: #ffffff;
+  --borde: #dce3ec;
+  --texto: #0f172a;
+  --texto-suave: #526075;
+  --sidebar-bg: #ffffff;
+  --sidebar-borde: #e2e8f0;
+  --header-bg: rgba(255, 255, 255, 0.9);
+  --header-texto: #0f172a;
+  --header-borde: #e2e8f0;
+  --color-texto-boton-secundario: #0f172a;
+}
+
+.kancha-shell {
+  --sidebar-ancho-actual: 256px;
+  min-height: 100dvh;
+  background-color: var(--fondo);
+  color: var(--texto);
+  transition: background-color 0.28s ease, color 0.28s ease;
+}
+
+.kancha-shell.sidebar-compacta:not(.sidebar-fija) {
+  --sidebar-ancho-actual: 74px;
+}
+
+.kancha-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.58);
+  backdrop-filter: blur(3px);
+  z-index: 65;
+}
+
+/* ---------- Sidebar ---------- */
+.kancha-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 256px;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--sidebar-borde);
+  transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1), transform 0.25s ease, background-color 0.25s ease;
+  overflow: hidden;
+  box-shadow: 4px 0 28px rgba(0, 0, 0, 0.14);
+}
+
+.kancha-shell.sidebar-compacta:not(.sidebar-fija):not(.sidebar-expandida) .kancha-sidebar {
+  width: 74px;
+}
+
+.kancha-shell.sidebar-expandida:not(.sidebar-fija) .kancha-sidebar {
+  width: 256px;
+  box-shadow: 16px 0 44px rgba(0, 0, 0, 0.42);
+}
+
+.kancha-sidebar__cinta {
+  height: 3px;
+  width: 100%;
+  flex-shrink: 0;
+  background: linear-gradient(90deg, var(--color-club-primario, #e10600) 0%, var(--color-club-acento, #ff4a42) 65%, transparent 100%);
+}
+
+.kancha-sidebar__marca {
+  height: 61px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--sidebar-borde);
+  flex-shrink: 0;
+}
+
+.kancha-shell.sidebar-compacta:not(.sidebar-fija):not(.sidebar-expandida) .kancha-sidebar__marca {
+  justify-content: center;
+  padding: 0 0.5rem;
+}
+
+.kancha-sidebar__logo-enlace {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  color: var(--texto);
+}
+
+.kancha-sidebar__wordmark {
+  height: 24px;
+  width: auto;
+  display: block;
+}
+
+.kancha-sidebar__monograma {
+  color: var(--texto);
+}
+
+.kancha-sidebar__pin {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 0.4rem;
+  border: 1px solid var(--sidebar-borde);
+  background: transparent;
+  color: var(--texto-suave);
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.kancha-sidebar__pin:hover {
+  color: var(--texto);
+  border-color: var(--color-club-primario, #e10600);
+  background: rgba(127, 127, 127, 0.08);
+}
+
+.kancha-sidebar__club {
+  margin: 0.75rem 0.75rem 0.25rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--sidebar-borde);
+  background: rgba(127, 127, 127, 0.06);
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-shrink: 0;
+}
+
+.kancha-shell.sidebar-compacta:not(.sidebar-fija):not(.sidebar-expandida) .kancha-sidebar__club {
+  margin: 0.75rem auto 0.25rem;
+  padding: 0.35rem;
+  justify-content: center;
+  border-color: transparent;
+  background: transparent;
+}
+
+.kancha-sidebar__club-escudo {
+  width: 32px;
+  height: 32px;
+  border-radius: 0.45rem;
+  background: var(--color-club-primario, #e10600);
+  color: var(--color-texto-boton-primario, #ffffff);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.85rem;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.kancha-sidebar__club-escudo img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: var(--superficie);
+}
+
+.kancha-sidebar__club-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.kancha-sidebar__club-info strong {
+  font-size: 0.82rem;
+  color: var(--texto);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kancha-sidebar__club-info span {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--texto-suave);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kancha-sidebar__nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.65rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  scrollbar-width: thin;
+}
+
+.kancha-sidebar__grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.kancha-sidebar__titulo-grupo {
+  padding: 0 0.6rem 0.25rem;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--texto-suave);
+}
+
+.kancha-sidebar__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.72rem;
+  border-radius: 0.45rem;
+  color: var(--texto-suave);
+  text-decoration: none;
+  font-size: 0.87rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.kancha-shell.sidebar-compacta:not(.sidebar-fija):not(.sidebar-expandida) .kancha-sidebar__item {
+  justify-content: center;
+  padding: 0.62rem;
+}
+
+.kancha-sidebar__item:hover {
+  background: rgba(127, 127, 127, 0.1);
+  color: var(--texto);
+}
+
+.kancha-sidebar__item.activo {
+  background: rgba(62, 207, 142, 0.12);
+  color: var(--color-club-primario, var(--ok));
+  font-weight: 700;
+}
+
+.kancha-sidebar__item.activo::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3.5px;
+  background: var(--color-club-primario, var(--ok));
+  border-radius: 0 3px 3px 0;
+}
+
+.kancha-sidebar__icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kancha-sidebar__texto {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kancha-sidebar__badge {
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 0.12rem 0.42rem;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.kancha-sidebar__badge.ok {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+}
+
+.kancha-sidebar__badge.alerta {
+  background: rgba(245, 158, 11, 0.16);
+  color: #f59e0b;
+}
+
+.kancha-sidebar__pie {
+  padding: 0.65rem;
+  border-top: 1px solid var(--sidebar-borde);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.kancha-sidebar__boton {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+
+.kancha-sidebar__salir:hover {
+  color: var(--error);
+  background: rgba(255, 107, 107, 0.1);
+}
+
+/* ---------- Cuerpo principal y Header fijo ---------- */
+.kancha-shell__cuerpo {
+  margin-left: var(--sidebar-ancho-actual);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  transition: margin-left 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kancha-header {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: var(--sidebar-ancho-actual);
+  height: 64px;
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 1.25rem;
+  background: var(--header-bg);
+  color: var(--header-texto);
+  border-bottom: 1px solid var(--header-borde);
+  backdrop-filter: blur(14px);
+  transition: left 0.25s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+}
+
+.kancha-header__izq,
+.kancha-header__der {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.kancha-header__menu-btn,
+.kancha-header__tema-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 0.45rem;
+  border: 1px solid var(--header-borde);
+  background: var(--superficie);
+  color: var(--texto);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.kancha-header__menu-btn:hover,
+.kancha-header__tema-btn:hover {
+  border-color: var(--color-club-primario, var(--ok));
+  color: var(--color-club-primario, var(--ok));
+}
+
+.kancha-header__menu-btn.movil {
+  display: none;
+}
+
+.kancha-header__titulo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+  font-size: 1rem;
+  letter-spacing: 0.01em;
+}
+
+.kancha-header__balon {
+  color: var(--color-club-primario, var(--ok));
+  flex-shrink: 0;
+}
+
+.kancha-shell__contenido {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5.25rem 1.25rem 3.5rem;
+}
+
+@media (max-width: 900px) {
+  .kancha-shell,
+  .kancha-shell.sidebar-compacta:not(.sidebar-fija) {
+    --sidebar-ancho-actual: 0px;
+  }
+
+  .kancha-sidebar {
+    width: 256px !important;
+    transform: translateX(-100%);
+  }
+
+  .kancha-shell.movil-abierta .kancha-sidebar {
+    transform: translateX(0);
+  }
+
+  .kancha-header__menu-btn.escritorio {
+    display: none;
+  }
+
+  .kancha-header__menu-btn.movil {
+    display: grid;
+  }
+
+  .kancha-header__titulo span {
+    display: none;
+  }
+
+  .kancha-shell__contenido {
+    padding: 5rem 0.9rem 5.5rem;
   }
 }

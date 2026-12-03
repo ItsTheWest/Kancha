@@ -2,11 +2,10 @@ import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
 import { requerirSesion } from '../../lib/sesion';
 import { COOKIE_CLUB_ACTIVO } from '../../lib/cookies';
-import { calcularVariablesTema } from '../../lib/tema';
+import { calcularLuminancia, calcularVariablesTema } from '../../lib/tema';
 import { obtenerMisClubes } from '../acciones/clubes';
 import { NavegacionInferior } from '../componentes/navegacion-inferior';
-import { SelectorClub } from '../componentes/selector-club';
-import { MenuUsuario } from '../componentes/menu-usuario';
+import { ShellPrivado } from '../componentes/shell-privado';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,70 +19,48 @@ export default async function LayoutPrivado({ children }: { children: ReactNode 
 
   const clubActivo = misClubes.find((c) => c.id === idGuardado) || misClubes[0] || null;
 
-  // Inyección de variables CSS completas para header, menú, fondo, botones y contrastes
   const estiloTema = clubActivo
     ? (calcularVariablesTema(
         clubActivo.colorPrimario ?? '#3ecf8e',
         clubActivo.colorSecundario ?? '#1f7a52',
         clubActivo.colorAcento ?? '#6ef0b0',
-        clubActivo.colorFondo ?? '#0b0f14'
+        clubActivo.colorFondo ?? '#0b0f14',
       ) as unknown as Record<string, string>)
     : null;
 
+  const temaInicialOscuro = clubActivo?.colorFondo
+    ? calcularLuminancia(clubActivo.colorFondo) <= 0.42
+    : true;
+
   return (
     <>
-      {/* Inyección directa en el DOM para que html y body adopten el fondo y colores sin cajas residuales */}
       {estiloTema && (
         <style
           id="kancha-tema-servidor"
           dangerouslySetInnerHTML={{
             __html: `
-              :root, html, body {
-                ${Object.entries(estiloTema)
-                  .map(([k, v]) => `${k}: ${v};`)
-                  .join('\n')}
-                background-color: var(--fondo) !important;
-                color: var(--texto) !important;
-              }
-              .barra {
-                background: var(--header-bg, var(--superficie)) !important;
-                border-bottom: 1px solid var(--header-borde, var(--borde)) !important;
-                color: var(--header-texto, var(--texto)) !important;
+              :root {
+                --color-club-primario: ${estiloTema['--color-club-primario']};
+                --color-club-secundario: ${estiloTema['--color-club-secundario']};
+                --color-club-acento: ${estiloTema['--color-club-acento']};
+                --color-texto-boton-primario: ${estiloTema['--color-texto-boton-primario']};
+                --ok: ${estiloTema['--ok']};
               }
             `,
           }}
         />
       )}
 
-      <div
-        style={{
-          width: '100%',
-          minHeight: '100dvh',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          backgroundColor: 'var(--fondo)',
-          color: 'var(--texto)',
-          paddingTop: '5rem',
-          paddingBottom: '3.5rem',
-          paddingLeft: '1rem',
-          paddingRight: '1rem',
-          transition: 'background-color 0.4s ease, color 0.4s ease',
-        }}
+      <ShellPrivado
+        perfil={perfil}
+        clubes={misClubes}
+        clubActivo={clubActivo}
+        temaInicialOscuro={temaInicialOscuro}
       >
-        <header className="barra">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <SelectorClub clubes={misClubes} clubActivoId={clubActivo?.id} />
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <MenuUsuario perfil={perfil} />
-          </div>
-        </header>
-
         {children}
-        <NavegacionInferior />
-      </div>
+      </ShellPrivado>
+
+      <NavegacionInferior />
     </>
   );
 }

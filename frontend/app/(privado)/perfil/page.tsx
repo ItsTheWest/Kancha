@@ -2,6 +2,12 @@ import { requerirSesion } from '../../../lib/sesion';
 import { formatearTelefono, telefonoInternacional } from '../../../lib/datos-personales';
 import { obtenerPerfilCompleto } from '../../acciones/perfil';
 import { CarnetDigital } from '../../componentes/carnet-digital';
+import {
+  IconoAlerta,
+  IconoBalon,
+  IconoPlantilla,
+  IconoVerificacion,
+} from '../../componentes/iconos-deporte';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
@@ -51,9 +57,10 @@ export default async function PaginaMiPerfil() {
         <Link
           href="/perfil/verificacion"
           className={`boton ${verificado ? 'boton-secundario' : 'boton-primario'}`}
-          style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.5rem' }}
+          style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.5rem', width: 'auto' }}
         >
-          <span>{verificado ? '🛡️ Identidad Verificada' : '⚠️ Verificar Identidad'}</span>
+          {verificado ? <IconoVerificacion width={16} height={16} /> : <IconoAlerta width={16} height={16} />}
+          <span>{verificado ? 'Identidad Verificada' : 'Verificar Identidad'}</span>
         </Link>
       </div>
 
@@ -160,8 +167,8 @@ export default async function PaginaMiPerfil() {
                 gap: '1rem',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <span>👨‍👦</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: '#60a5fa' }}>
+                <IconoPlantilla width={18} height={18} />
                 <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0, color: '#60a5fa' }}>
                   Representante Legal y Tutor
                 </h3>
@@ -244,7 +251,7 @@ export default async function PaginaMiPerfil() {
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                      <span style={{ fontSize: '1.25rem' }}>⚽</span>
+                      <IconoBalon width={20} height={20} style={{ color: 'var(--ok)' }} />
                       <div>
                         <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{m.clubNombre}</div>
                         <div className="suave" style={{ fontSize: '0.75rem' }}>

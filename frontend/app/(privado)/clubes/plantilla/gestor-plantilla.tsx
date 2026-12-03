@@ -614,15 +614,15 @@ export function GestorPlantilla({
                             </span>
                             {m.verificado ? (
                               <span style={{ fontSize: '0.68rem', padding: '0.12rem 0.45rem', borderRadius: '999px', backgroundColor: 'rgba(16, 185, 129, 0.15)', color: '#10b981', fontWeight: 600 }}>
-                                🛡️ Verificado
+                                Verificado
                               </span>
                             ) : m.vinculado ? (
                               <span style={{ fontSize: '0.68rem', padding: '0.12rem 0.45rem', borderRadius: '999px', backgroundColor: 'rgba(245, 158, 11, 0.15)', color: '#f59e0b', fontWeight: 600 }}>
-                                ⚠️ Sin verificar
+                                Sin verificar
                               </span>
                             ) : (
                               <span style={{ fontSize: '0.68rem', padding: '0.12rem 0.45rem', borderRadius: '999px', backgroundColor: 'rgba(148, 163, 184, 0.14)', color: 'var(--texto-suave)', fontWeight: 600 }}>
-                                📝 Ficha local
+                                Ficha local
                               </span>
                             )}
                           </div>

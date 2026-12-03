@@ -6,6 +6,7 @@ import { useState } from 'react';
 import type { ClubItem } from '../../lib/api';
 import { cambiarClubActivo } from '../acciones/clubes';
 import { AnimacionTema } from './animacion-tema';
+import { IconoAjustes, IconoCheck } from './iconos-deporte';
 
 interface SelectorClubProps {
   clubes: ClubItem[];
@@ -181,7 +182,11 @@ export function SelectorClub({ clubes, clubActivoId }: SelectorClubProps) {
                   />
                   <span style={{ fontWeight: esActivo ? 600 : 400 }}>{c.nombre}</span>
                 </div>
-                {esActivo && <span style={{ fontSize: '0.8rem', color: 'var(--ok)' }}>✓</span>}
+                {esActivo && (
+                  <span style={{ color: 'var(--ok)', display: 'inline-flex' }}>
+                    <IconoCheck width={14} height={14} />
+                  </span>
+                )}
               </button>
             );
           })}
@@ -207,7 +212,7 @@ export function SelectorClub({ clubes, clubActivoId }: SelectorClubProps) {
                 fontSize: '0.82rem',
               }}
             >
-              <span>✏️</span> Modificar club activo
+              <IconoAjustes width={14} height={14} /> Modificar club activo
             </Link>
           )}
 

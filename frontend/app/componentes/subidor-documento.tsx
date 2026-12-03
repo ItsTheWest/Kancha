@@ -117,7 +117,7 @@ export function SubidorDocumento({
               gap: '0.25rem',
             }}
           >
-            ✓ Foto cargada
+            <span>Foto cargada</span>
           </span>
         )}
       </div>

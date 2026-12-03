@@ -4,6 +4,14 @@ import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import type { Perfil } from '../../lib/api';
 import { cerrarSesion } from '../acciones/auth';
+import {
+  IconoAlerta,
+  IconoCheck,
+  IconoClub,
+  IconoPerfil,
+  IconoSalir,
+  IconoVerificacion,
+} from './iconos-deporte';
 
 interface Props {
   perfil: Perfil;
@@ -34,10 +42,10 @@ export function MenuUsuario({ perfil }: Props) {
           display: 'flex',
           alignItems: 'center',
           gap: '0.5rem',
-          background: 'none',
+          background: 'var(--superficie)',
           border: '1px solid var(--header-borde, var(--borde))',
-          borderRadius: '2rem',
-          padding: '0.35rem 0.75rem',
+          borderRadius: '0.55rem',
+          padding: '0.32rem 0.65rem',
           color: 'var(--header-texto, var(--texto))',
           cursor: 'pointer',
           transition: 'all 0.2s ease',
@@ -45,14 +53,13 @@ export function MenuUsuario({ perfil }: Props) {
         aria-expanded={abierto}
         aria-haspopup="true"
       >
-        {/* Avatar o Inicial */}
         <div
           style={{
             width: '28px',
             height: '28px',
-            borderRadius: '50%',
-            backgroundColor: 'var(--primario, #3ecf8e)',
-            color: 'var(--primario-texto, #000)',
+            borderRadius: '0.45rem',
+            backgroundColor: 'var(--color-club-primario, #3ecf8e)',
+            color: 'var(--color-texto-boton-primario, #000)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -79,15 +86,16 @@ export function MenuUsuario({ perfil }: Props) {
           </span>
           <span
             style={{
-              fontSize: '0.65rem',
-              fontWeight: 500,
-              display: 'flex',
+              fontSize: '0.66rem',
+              fontWeight: 600,
+              display: 'inline-flex',
               alignItems: 'center',
-              gap: '0.2rem',
+              gap: '0.25rem',
               color: verificado ? '#10b981' : '#f59e0b',
             }}
           >
-            {verificado ? '✓ Verificado' : '⚠️ No verificado'}
+            {verificado ? <IconoCheck width={12} height={12} /> : <IconoAlerta width={12} height={12} />}
+            <span>{verificado ? 'Verificado' : 'Sin verificar'}</span>
           </span>
         </div>
 
@@ -110,7 +118,6 @@ export function MenuUsuario({ perfil }: Props) {
         </svg>
       </button>
 
-      {/* Menú desplegable */}
       {abierto && (
         <div
           style={{
@@ -118,10 +125,10 @@ export function MenuUsuario({ perfil }: Props) {
             top: 'calc(100% + 0.5rem)',
             right: 0,
             width: '240px',
-            backgroundColor: 'var(--superficie, #111827)',
-            border: '1px solid var(--borde, #374151)',
-            borderRadius: '0.75rem',
-            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.4)',
+            backgroundColor: 'var(--superficie)',
+            border: '1px solid var(--borde)',
+            borderRadius: '0.65rem',
+            boxShadow: '0 14px 32px rgba(0, 0, 0, 0.35)',
             zIndex: 100,
             overflow: 'hidden',
             display: 'flex',
@@ -155,12 +162,9 @@ export function MenuUsuario({ perfil }: Props) {
                 color: 'var(--texto)',
                 textDecoration: 'none',
                 fontSize: '0.85rem',
-                transition: 'background-color 0.15s ease',
               }}
-              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--borde)')}
-              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
             >
-              <span>🪪</span>
+              <IconoPerfil width={16} height={16} />
               <span>Mi Perfil y Carnet QR</span>
             </Link>
 
@@ -176,12 +180,9 @@ export function MenuUsuario({ perfil }: Props) {
                 textDecoration: 'none',
                 fontSize: '0.85rem',
                 fontWeight: verificado ? 400 : 600,
-                transition: 'background-color 0.15s ease',
               }}
-              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--borde)')}
-              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
             >
-              <span>🛡️</span>
+              <IconoVerificacion width={16} height={16} />
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 <span>Verificar Identidad</span>
                 {!verificado && (
@@ -203,12 +204,9 @@ export function MenuUsuario({ perfil }: Props) {
                 color: 'var(--texto)',
                 textDecoration: 'none',
                 fontSize: '0.85rem',
-                transition: 'background-color 0.15s ease',
               }}
-              onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--borde)')}
-              onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
             >
-              <span>⚽</span>
+              <IconoClub width={16} height={16} />
               <span>Mis Clubes</span>
             </Link>
           </div>
@@ -227,17 +225,17 @@ export function MenuUsuario({ perfil }: Props) {
                   padding: '0.5rem 0.75rem',
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '0.5rem',
+                  gap: '0.55rem',
                   border: 'none',
                   background: 'none',
-                  color: '#ef4444',
+                  color: 'var(--error)',
                   fontSize: '0.85rem',
                   cursor: 'pointer',
                   borderRadius: '0.375rem',
                   textAlign: 'left',
                 }}
               >
-                <span>🚪</span>
+                <IconoSalir width={16} height={16} />
                 <span>Cerrar sesión</span>
               </button>
             </form>

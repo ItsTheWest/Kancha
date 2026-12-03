@@ -5,6 +5,13 @@ import QRCode from 'qrcode';
 import Link from 'next/link';
 import type { DetallePerfilCompleto } from '../../lib/api';
 import { formatearTelefono, telefonoInternacional } from '../../lib/datos-personales';
+import {
+  IconoAlerta,
+  IconoBalon,
+  IconoGirar,
+  IconoImprimir,
+  IconoVerificacion,
+} from './iconos-deporte';
 
 interface Props {
   perfilCompleto: DetallePerfilCompleto;
@@ -100,10 +107,10 @@ export function CarnetDigital({ perfilCompleto }: Props) {
                       fontWeight: 800,
                       fontSize: '1rem',
                     }}
-                  >
-                    ⚽
-                  </div>
-                )}
+                    >
+                      <IconoBalon width={18} height={18} />
+                    </div>
+                  )}
                 <div>
                   <div style={{ fontSize: '0.95rem', fontWeight: 800, letterSpacing: '0.02em', color: 'var(--texto)' }}>
                     {clubPrincipal?.clubNombre || 'KANCHA ATHLETICS'}
@@ -119,7 +126,7 @@ export function CarnetDigital({ perfilCompleto }: Props) {
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: '0.25rem',
+                  gap: '0.28rem',
                   padding: '0.25rem 0.55rem',
                   borderRadius: '999px',
                   backgroundColor: verificado ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.15)',
@@ -129,7 +136,8 @@ export function CarnetDigital({ perfilCompleto }: Props) {
                   color: verificado ? '#10b981' : '#f59e0b',
                 }}
               >
-                {verificado ? '🛡️ OFICIAL' : '⚠️ NO VERIFICADO'}
+                {verificado ? <IconoVerificacion width={13} height={13} /> : <IconoAlerta width={13} height={13} />}
+                <span>{verificado ? 'OFICIAL' : 'NO VERIFICADO'}</span>
               </div>
             </div>
 
@@ -374,28 +382,31 @@ export function CarnetDigital({ perfilCompleto }: Props) {
           type="button"
           onClick={() => setVistaReverso((prev) => !prev)}
           className="boton boton-secundario"
-          style={{ flex: 1, fontSize: '0.85rem' }}
+          style={{ flex: 1, fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}
         >
-          🔄 {vistaReverso ? 'Ver Frente' : 'Ver Reverso / Tutor'}
+          <IconoGirar />
+          <span>{vistaReverso ? 'Ver Frente' : 'Ver Reverso / Tutor'}</span>
         </button>
 
         {!verificado ? (
           <Link
             href="/perfil/verificacion"
             className="boton boton-primario"
-            style={{ flex: 1, textDecoration: 'none', textAlign: 'center', fontSize: '0.85rem' }}
+            style={{ flex: 1, textDecoration: 'none', textAlign: 'center', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}
           >
-            🛡️ Verificar Identidad
+            <IconoVerificacion width={16} height={16} />
+            <span>Verificar Identidad</span>
           </Link>
         ) : (
           <button
             type="button"
             onClick={() => window.print()}
             className="boton boton-secundario"
-            style={{ fontSize: '0.85rem' }}
+            style={{ fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}
             title="Imprimir carnet"
           >
-            🖨️ Imprimir
+            <IconoImprimir />
+            <span>Imprimir</span>
           </button>
         )}
       </div>

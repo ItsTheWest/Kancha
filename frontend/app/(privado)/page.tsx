@@ -3,6 +3,13 @@ import { cookies } from 'next/headers';
 import { requerirSesion } from '../../lib/sesion';
 import { COOKIE_CLUB_ACTIVO } from '../../lib/cookies';
 import { obtenerMisClubes } from '../acciones/clubes';
+import {
+  IconoAjustes,
+  IconoAlineaciones,
+  IconoBalon,
+  IconoCategorias,
+  IconoPlantilla,
+} from '../componentes/iconos-deporte';
 import { UnirseClubCodigo } from '../componentes/unirse-club-codigo';
 
 // Se evalúa en cada petición para mostrar el estado real del backend.
@@ -14,7 +21,6 @@ async function obtenerSalud(): Promise<Salud | null> {
   const base = process.env.BACKEND_INTERNAL_URL ?? 'http://localhost:3001';
   try {
     const respuesta = await fetch(`${base}/health`, { cache: 'no-store' });
-    // El backend responde 503 con el detalle cuando algún servicio falla.
     const cuerpo = await respuesta.json();
     const detalle = cuerpo?.message ?? cuerpo;
     if (detalle?.db && detalle?.redis) return { db: detalle.db, redis: detalle.redis };
@@ -40,7 +46,7 @@ export default async function Inicio() {
   ];
 
   return (
-    <main>
+    <main style={{ width: 'min(48rem, 100%)' }}>
       <h1>Kancha</h1>
       <p className="sub">Gestión deportiva institucional</p>
 
@@ -99,7 +105,7 @@ export default async function Inicio() {
           <div className="fila">
             <span className="suave">Mi membresía</span>
             <span style={{ fontWeight: 600, color: clubActivo.esPropietario ? 'var(--color-club-acento)' : 'var(--texto)' }}>
-              {clubActivo.esPropietario ? 'Propietario (Owner)' : 'Miembro activo'}
+              {clubActivo.esPropietario ? 'Propietario' : 'Miembro activo'}
             </span>
           </div>
 
@@ -108,15 +114,15 @@ export default async function Inicio() {
             <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
               <span
                 title={`Primario: ${clubActivo.colorPrimario}`}
-                style={{ width: '18px', height: '18px', borderRadius: '50%', background: clubActivo.colorPrimario ?? '#3ecf8e', border: '1px solid rgba(255,255,255,0.2)' }}
+                style={{ width: '18px', height: '18px', borderRadius: '50%', background: clubActivo.colorPrimario ?? '#3ecf8e', border: '1px solid var(--borde)' }}
               />
               <span
                 title={`Secundario: ${clubActivo.colorSecundario}`}
-                style={{ width: '18px', height: '18px', borderRadius: '50%', background: clubActivo.colorSecundario ?? '#1f7a52', border: '1px solid rgba(255,255,255,0.2)' }}
+                style={{ width: '18px', height: '18px', borderRadius: '50%', background: clubActivo.colorSecundario ?? '#1f7a52', border: '1px solid var(--borde)' }}
               />
               <span
                 title={`Acento: ${clubActivo.colorAcento}`}
-                style={{ width: '18px', height: '18px', borderRadius: '50%', background: clubActivo.colorAcento ?? '#6ef0b0', border: '1px solid rgba(255,255,255,0.2)' }}
+                style={{ width: '18px', height: '18px', borderRadius: '50%', background: clubActivo.colorAcento ?? '#6ef0b0', border: '1px solid var(--borde)' }}
               />
             </div>
           </div>
@@ -133,7 +139,8 @@ export default async function Inicio() {
                 fontSize: '0.82rem',
               }}
             >
-              🏷️ Categorías
+              <IconoCategorias width={15} height={15} />
+              <span>Categorías</span>
             </Link>
             <Link
               href="/clubes/plantilla"
@@ -146,7 +153,8 @@ export default async function Inicio() {
                 fontSize: '0.82rem',
               }}
             >
-              👥 Plantilla
+              <IconoPlantilla width={15} height={15} />
+              <span>Plantilla</span>
             </Link>
             <Link
               href="/clubes/alineaciones"
@@ -159,7 +167,8 @@ export default async function Inicio() {
                 fontSize: '0.82rem',
               }}
             >
-              📋 Alineaciones
+              <IconoAlineaciones width={15} height={15} />
+              <span>Alineaciones</span>
             </Link>
             {clubActivo.esPropietario && (
               <Link
@@ -173,7 +182,8 @@ export default async function Inicio() {
                   fontSize: '0.82rem',
                 }}
               >
-                ✏️ Modificar club y colores
+                <IconoAjustes width={15} height={15} />
+                <span>Modificar club</span>
               </Link>
             )}
           </div>
@@ -189,12 +199,14 @@ export default async function Inicio() {
             padding: '1.5rem 1rem',
           }}
         >
-          <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>⚽</div>
+          <div style={{ display: 'inline-flex', padding: '0.65rem', borderRadius: '0.75rem', background: 'rgba(62, 207, 142, 0.12)', color: 'var(--ok)', marginBottom: '0.65rem' }}>
+            <IconoBalon width={28} height={28} />
+          </div>
           <h2 style={{ textTransform: 'none', fontSize: '1.1rem', color: 'var(--texto)', margin: '0 0 0.5rem' }}>
             Aún no tienes un club deportivo
           </h2>
           <p className="suave" style={{ fontSize: '0.85rem', margin: '0 0 1rem' }}>
-            Crea tu institución para organizar categorías, invitar a tu cuerpo técnico, gestionar atletas y pagos.
+            Crea tu institución para organizar categorías, invitar a tu cuerpo técnico, gestionar atletas y armar alineaciones.
           </p>
           <Link href="/clubes/nuevo" className="boton" style={{ maxWidth: '14rem', margin: '0 auto' }}>
             + Crear mi club

@@ -400,9 +400,9 @@ export function ModalPaletaClub({
                       >
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                           <span style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--texto)' }}>
-                            {opcion.icono} {opcion.nombre}
+                            {opcion.nombre}
                           </span>
-                          {activa && <span style={{ fontSize: '0.65rem', color: colorPrimario }}>✓</span>}
+                          {activa && <span style={{ fontSize: '0.68rem', color: colorPrimario, fontWeight: 700 }}>Activa</span>}
                         </div>
                         <div style={{ display: 'flex', height: '14px', borderRadius: '4px', overflow: 'hidden', border: '1px solid var(--borde)' }}>
                           <span style={{ flex: 1, backgroundColor: opcion.colorFondo }} title={`Fondo: ${opcion.colorFondo}`} />

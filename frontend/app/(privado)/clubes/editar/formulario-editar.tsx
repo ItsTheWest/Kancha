@@ -10,6 +10,7 @@ import {
 } from '../../../../lib/tema';
 import { actualizarClubAction } from '../../../acciones/clubes';
 import { ModalPaletaClub } from '../../../componentes/modal-paleta-club';
+import { IconoClub } from '../../../componentes/iconos-deporte';
 import { analizarYProcesarLogo } from '../../../lib/extractor-logo';
 
 interface FormularioEditarClubProps {
@@ -221,7 +222,9 @@ export function FormularioEditarClub({ club }: FormularioEditarClubProps) {
             </div>
           ) : (
             <label style={{ cursor: 'pointer', display: 'block' }}>
-              <div style={{ fontSize: '1.75rem', marginBottom: '0.25rem' }}>🛡️</div>
+              <div style={{ display: 'inline-flex', color: 'var(--ok)', marginBottom: '0.35rem' }}>
+                <IconoClub width={28} height={28} />
+              </div>
               <span style={{ fontSize: '0.85rem', color: 'var(--ok)', fontWeight: 500 }}>
                 Sube o actualiza el logo para escanear colores
               </span>
