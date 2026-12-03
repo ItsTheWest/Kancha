@@ -40,6 +40,9 @@ export async function GET(peticion: NextRequest) {
     if (respuesta.codigo === 'correo_en_uso') {
       return fallar('correo_en_uso', '/registro');
     }
+    if (respuesta.status === 429 || respuesta.codigo === 'demasiados_intentos') {
+      return fallar('demasiados_intentos');
+    }
     return fallar(respuesta.codigo === 'google_ya_vinculado' ? 'google_vinculado' : 'google');
   }
 

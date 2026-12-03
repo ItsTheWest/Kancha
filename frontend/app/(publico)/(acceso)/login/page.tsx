@@ -10,6 +10,7 @@ const ERRORES: Record<string, string> = {
   google: 'No pudimos iniciar sesión con Google. Inténtalo de nuevo.',
   google_vinculado: 'Ese correo ya está vinculado a otra cuenta de Google.',
   correo_en_uso: 'Ya existe una cuenta con este correo. Inicia sesión con tus credenciales.',
+  demasiados_intentos: 'Demasiados intentos con Google en poco tiempo. Espera unos minutos antes de reintentar.',
 };
 
 const EXITOS: Record<string, string> = {

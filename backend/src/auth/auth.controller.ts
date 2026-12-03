@@ -148,14 +148,14 @@ export class AuthController {
   }
 
   @Publico()
-  @LimitePorIp('oauth', 20, 3600)
+  @LimitePorIp('oauth_inicio', 60, 900)
   @Get('google/inicio')
   googleInicio(@Query() consulta: GoogleInicioDto) {
     return this.auth.iniciarGoogle(consulta.siguiente);
   }
 
   @Publico()
-  @LimitePorIp('oauth', 20, 3600)
+  @LimitePorIp('oauth_callback', 60, 900)
   @HttpCode(200)
   @Post('google/callback')
   googleCallback(@Body() dto: GoogleCallbackDto, @Req() req: Request) {

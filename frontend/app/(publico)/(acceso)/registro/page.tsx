@@ -10,6 +10,7 @@ const MENSAJES_ERROR: Record<string, string> = {
   cedula_en_uso: 'Ya existe una cuenta con este documento de identidad.',
   google: 'No pudimos conectar con Google. Inténtalo de nuevo.',
   google_vinculado: 'Ese correo ya está vinculado a otra cuenta.',
+  demasiados_intentos: 'Demasiados intentos con Google en poco tiempo. Espera unos minutos antes de reintentar.',
 };
 
 export default async function Registro({

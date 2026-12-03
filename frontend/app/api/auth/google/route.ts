@@ -12,7 +12,11 @@ export async function GET(peticion: NextRequest) {
     { ip: ipDe(peticion.headers), agente: peticion.headers.get('user-agent') },
   );
   if (!respuesta.ok || !respuesta.datos) {
-    return NextResponse.redirect(urlPublica('/login?error=google'));
+    const motivo =
+      respuesta.status === 429 || respuesta.codigo === 'demasiados_intentos'
+        ? 'demasiados_intentos'
+        : 'google';
+    return NextResponse.redirect(urlPublica(`/login?error=${motivo}`));
   }
 
   const destino = NextResponse.redirect(respuesta.datos.url);
