@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useActionState } from 'react';
-import { iniciarSesion } from '../../acciones/auth';
-import { CampoPassword } from '../../componentes/campo-password';
+import { iniciarSesion } from '../../../acciones/auth';
+import { CampoPassword } from '../../../componentes/campo-password';
 
 export function FormularioLogin({ siguiente }: { siguiente: string }) {
   const [estado, accion, pendiente] = useActionState(iniciarSesion, undefined);

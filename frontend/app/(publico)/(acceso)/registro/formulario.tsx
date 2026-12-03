@@ -1,9 +1,9 @@
 'use client';
 
 import { useActionState } from 'react';
-import { registrarse } from '../../acciones/auth';
-import { PREFIJOS_TELEFONO } from '../../../lib/datos-personales';
-import { CampoPassword } from '../../componentes/campo-password';
+import { registrarse } from '../../../acciones/auth';
+import { PREFIJOS_TELEFONO } from '../../../../lib/datos-personales';
+import { CampoPassword } from '../../../componentes/campo-password';
 
 export function FormularioRegistro() {
   const [estado, accion, pendiente] = useActionState(registrarse, undefined);

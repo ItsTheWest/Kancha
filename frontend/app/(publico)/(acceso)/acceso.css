@@ -1,0 +1,106 @@
+/* Marco de las pantallas de acceso: formulario a un lado, carrusel al otro. */
+
+.acceso {
+  --curva: cubic-bezier(0.77, 0, 0.18, 1);
+
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--fondo);
+  color: var(--texto);
+}
+
+.acceso__formulario,
+.acceso__carrusel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+}
+
+.acceso__formulario {
+  left: 0;
+  display: flex;
+  overflow-y: auto;
+  padding: 2rem;
+}
+
+.acceso__carrusel {
+  right: 0;
+  padding: 1rem;
+}
+
+.acceso__contenido {
+  width: min(28rem, 100%);
+  margin: auto; /* centra sin recortar el principio si el formulario no cabe */
+  animation: acceso-entrar 0.6s 0.15s var(--curva) both;
+}
+
+@keyframes acceso-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Dentro del marco las páginas existentes pierden su tarjeta: el panel ya es el fondo. */
+.acceso main {
+  width: 100%;
+}
+
+.acceso h1 {
+  color: var(--color-club-primario, var(--ok));
+}
+
+.acceso .sub {
+  margin-bottom: 1.75rem;
+}
+
+.acceso .tarjeta {
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+
+.acceso .boton {
+  margin-top: 0.4rem;
+}
+
+/* ───── Pantallas angostas: el carrusel pasa a ser una franja arriba ───── */
+
+@media (max-width: 900px) {
+  .acceso {
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .acceso__formulario,
+  .acceso__carrusel {
+    position: static;
+    width: auto;
+  }
+
+  .acceso__carrusel {
+    order: -1;
+    flex: 0 0 min(30dvh, 16rem);
+    padding: 0.75rem 0.75rem 0;
+  }
+
+  .acceso__formulario {
+    flex: 1 0 auto;
+    overflow: visible;
+    padding: 1.75rem 1.25rem 2.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .acceso__contenido {
+    animation: none;
+  }
+}

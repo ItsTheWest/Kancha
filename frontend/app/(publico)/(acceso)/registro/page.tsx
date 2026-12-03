@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { BotonGoogle } from '../boton-google';
+import { BotonGoogle } from '../../boton-google';
 import { FormularioRegistro } from './formulario';
 
 export const dynamic = 'force-dynamic';

@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { rutaSegura } from '../../../lib/cookies';
-import { BotonGoogle } from '../boton-google';
+import { rutaSegura } from '../../../../lib/cookies';
+import { BotonGoogle } from '../../boton-google';
 import { FormularioLogin } from './formulario';
 
 export const dynamic = 'force-dynamic';
