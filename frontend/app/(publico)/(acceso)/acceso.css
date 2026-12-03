@@ -71,6 +71,23 @@
   margin-top: 0.4rem;
 }
 
+/* ───── Transición login ⇄ registro: los paneles se intercambian de lado ───── */
+
+.acceso__formulario,
+.acceso__carrusel {
+  transition: transform 0.85s var(--curva);
+  will-change: transform;
+}
+
+/* En el registro el formulario pasa a la derecha y el carrusel a la izquierda. */
+.acceso[data-modo='registro'] .acceso__formulario {
+  transform: translateX(100%);
+}
+
+.acceso[data-modo='registro'] .acceso__carrusel {
+  transform: translateX(-100%);
+}
+
 /* ───── Pantallas angostas: el carrusel pasa a ser una franja arriba ───── */
 
 @media (max-width: 900px) {
@@ -84,6 +101,12 @@
   .acceso__carrusel {
     position: static;
     width: auto;
+  }
+
+  /* Apilados no hay lado que intercambiar: se anulan los desplazamientos. */
+  .acceso[data-modo='registro'] .acceso__formulario,
+  .acceso[data-modo='registro'] .acceso__carrusel {
+    transform: none;
   }
 
   .acceso__carrusel {
@@ -100,6 +123,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .acceso__formulario,
+  .acceso__carrusel {
+    transition: none;
+  }
+
   .acceso__contenido {
     animation: none;
   }
