@@ -21,17 +21,18 @@ export default async function Registro({
 
   return (
     <main>
-      <h1>Kancha</h1>
-      <p className="sub">Crea tu cuenta</p>
-      {aviso && (
-        <p className="aviso" role="alert">
-          {aviso}
-        </p>
-      )}
-      <section className="tarjeta">
+      <div className="login-contenido">
+        <h1>Crear cuenta</h1>
+        <p className="sub">Regístrate para entrar a la cancha</p>
+        {aviso && (
+          <p className="aviso" role="alert">
+            {aviso}
+          </p>
+        )}
         <FormularioRegistro />
         <BotonGoogle siguiente="/?origen=registro" />
-      </section>
+      </div>
+
       <p className="pie">
         ¿Ya tienes cuenta? <Link href="/login">Inicia sesión</Link>
       </p>

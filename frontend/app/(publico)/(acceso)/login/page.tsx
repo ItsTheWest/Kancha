@@ -25,11 +25,12 @@ export default async function Login({
 
   return (
     <main>
-      <h1>Kancha</h1>
-      <p className="sub">Inicia sesión para continuar</p>
-      <section className="tarjeta">
+      <div className="login-contenido">
+        <h1>Iniciar sesión</h1>
+        <p className="sub">Inicia sesión para continuar</p>
+
         {exito && EXITOS[exito] && (
-          <p className="aviso" style={{ borderColor: 'var(--ok)', color: 'var(--ok)' }} role="status">
+          <p className="aviso login-aviso-ok" role="status">
             {EXITOS[exito]}
           </p>
         )}
@@ -40,7 +41,8 @@ export default async function Login({
         )}
         <FormularioLogin siguiente={destino} />
         <BotonGoogle siguiente={destino === '/' ? undefined : destino} />
-      </section>
+      </div>
+
       <p className="pie">
         ¿No tienes cuenta? <Link href="/registro">Regístrate</Link>
       </p>
