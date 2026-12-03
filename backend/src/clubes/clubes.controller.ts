@@ -158,6 +158,15 @@ export class ClubesController {
     return this.alineacionesService.crearAlineacion(clubId, usuario.id, dto);
   }
 
+  @Patch(':clubId/alineaciones/:alineacionId/principal')
+  marcarAlineacionPrincipal(
+    @Param('clubId') clubId: string,
+    @Param('alineacionId') alineacionId: string,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ) {
+    return this.alineacionesService.marcarPrincipal(clubId, alineacionId, usuario.id);
+  }
+
   @Patch(':clubId/alineaciones/:alineacionId')
   actualizarAlineacion(
     @Param('clubId') clubId: string,

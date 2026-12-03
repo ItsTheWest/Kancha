@@ -75,13 +75,14 @@ export class AlineacionesService {
         esquema: alineaciones.esquema,
         deporte: alineaciones.deporte,
         notas: alineaciones.notas,
+        esPrincipal: alineaciones.esPrincipal,
         creadoEn: alineaciones.creadoEn,
         actualizadoEn: alineaciones.actualizadoEn,
       })
       .from(alineaciones)
       .leftJoin(categorias, eq(categorias.id, alineaciones.categoriaId))
       .where(and(...condiciones))
-      .orderBy(desc(alineaciones.actualizadoEn));
+      .orderBy(desc(alineaciones.esPrincipal), desc(alineaciones.actualizadoEn));
 
     if (cabeceras.length === 0) return [];
 
@@ -155,6 +156,20 @@ export class AlineacionesService {
     const categoriaId = await this.validarMiembrosYCategoria(clubId, dto);
 
     const creada = await this.db.transaction(async (tx) => {
+      const [principalActual] = await tx
+        .select({ id: alineaciones.id })
+        .from(alineaciones)
+        .where(and(eq(alineaciones.clubId, clubId), eq(alineaciones.esPrincipal, true)))
+        .limit(1);
+
+      const seraPrincipal = dto.esPrincipal === true || !principalActual;
+      if (seraPrincipal && principalActual) {
+        await tx
+          .update(alineaciones)
+          .set({ esPrincipal: false })
+          .where(and(eq(alineaciones.clubId, clubId), eq(alineaciones.esPrincipal, true)));
+      }
+
       const [a] = await tx
         .insert(alineaciones)
         .values({
@@ -164,6 +179,7 @@ export class AlineacionesService {
           esquema: dto.esquema.trim(),
           deporte: club.deporte,
           notas: dto.notas?.trim() || null,
+          esPrincipal: seraPrincipal,
           creadoPor: usuarioId,
         })
         .returning();
@@ -214,6 +230,13 @@ export class AlineacionesService {
     const categoriaId = await this.validarMiembrosYCategoria(clubId, dto);
 
     await this.db.transaction(async (tx) => {
+      if (dto.esPrincipal === true) {
+        await tx
+          .update(alineaciones)
+          .set({ esPrincipal: false })
+          .where(and(eq(alineaciones.clubId, clubId), eq(alineaciones.esPrincipal, true)));
+      }
+
       await tx
         .update(alineaciones)
         .set({
@@ -221,6 +244,7 @@ export class AlineacionesService {
           nombre: dto.nombre.trim(),
           esquema: dto.esquema.trim(),
           notas: dto.notas?.trim() || null,
+          ...(dto.esPrincipal !== undefined ? { esPrincipal: dto.esPrincipal } : {}),
           actualizadoEn: new Date(),
         })
         .where(eq(alineaciones.id, alineacionId));
@@ -254,6 +278,42 @@ export class AlineacionesService {
     ]);
 
     const [existente] = await this.db
+      .select({ id: alineaciones.id, esPrincipal: alineaciones.esPrincipal })
+      .from(alineaciones)
+      .where(and(eq(alineaciones.id, alineacionId), eq(alineaciones.clubId, clubId)))
+      .limit(1);
+
+    if (!existente) {
+      throw new NotFoundException('alineacion_no_encontrada');
+    }
+
+    await this.db.transaction(async (tx) => {
+      await tx.delete(alineaciones).where(eq(alineaciones.id, alineacionId));
+      if (existente.esPrincipal) {
+        const [siguiente] = await tx
+          .select({ id: alineaciones.id })
+          .from(alineaciones)
+          .where(eq(alineaciones.clubId, clubId))
+          .orderBy(desc(alineaciones.actualizadoEn))
+          .limit(1);
+        if (siguiente) {
+          await tx
+            .update(alineaciones)
+            .set({ esPrincipal: true })
+            .where(eq(alineaciones.id, siguiente.id));
+        }
+      }
+    });
+    return { ok: true };
+  }
+
+  async marcarPrincipal(clubId: string, alineacionId: string, usuarioId: string) {
+    await this.clubesService.asegurarGestionClub(clubId, usuarioId, [
+      'Administrador',
+      'Entrenador',
+    ]);
+
+    const [existente] = await this.db
       .select({ id: alineaciones.id })
       .from(alineaciones)
       .where(and(eq(alineaciones.id, alineacionId), eq(alineaciones.clubId, clubId)))
@@ -263,7 +323,19 @@ export class AlineacionesService {
       throw new NotFoundException('alineacion_no_encontrada');
     }
 
-    await this.db.delete(alineaciones).where(eq(alineaciones.id, alineacionId));
-    return { ok: true };
+    await this.db.transaction(async (tx) => {
+      await tx
+        .update(alineaciones)
+        .set({ esPrincipal: false })
+        .where(and(eq(alineaciones.clubId, clubId), eq(alineaciones.esPrincipal, true)));
+
+      await tx
+        .update(alineaciones)
+        .set({ esPrincipal: true })
+        .where(eq(alineaciones.id, alineacionId));
+    });
+
+    const [hidratada] = await this.hidratarAlineaciones(clubId, undefined, alineacionId);
+    return hidratada;
   }
 }

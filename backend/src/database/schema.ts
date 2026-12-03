@@ -277,6 +277,7 @@ export const alineaciones = pgTable('alineaciones', {
   esquema: text('esquema').notNull().default('4-3-3'),
   deporte: text('deporte').notNull().default('futbol'),
   notas: text('notas'),
+  esPrincipal: boolean('es_principal').notNull().default(false),
   creadoPor: uuid('creado_por').references(() => usuarios.id, { onDelete: 'set null' }),
   creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
   actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),

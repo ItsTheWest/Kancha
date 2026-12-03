@@ -104,7 +104,7 @@ export function SelectorClub({ clubes, clubActivoId }: SelectorClubProps) {
           <img
             src={clubActual.logoUrl}
             alt=""
-            style={{ width: '20px', height: '20px', borderRadius: '0.25rem', objectFit: 'contain' }}
+            style={{ width: '20px', height: '20px', objectFit: 'contain' }}
           />
         ) : (
           <span

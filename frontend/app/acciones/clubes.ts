@@ -377,6 +377,7 @@ export async function crearMiembroManualAction(
 
   revalidatePath('/clubes/plantilla');
   revalidatePath('/clubes/categorias');
+  revalidatePath('/');
   return { ok: true, miembro: res.datos };
 }
 
@@ -413,6 +414,7 @@ export async function vincularUsuarioClubAction(
 
   revalidatePath('/clubes/plantilla');
   revalidatePath('/clubes/categorias');
+  revalidatePath('/');
   return { ok: true, miembro: res.datos };
 }
 
@@ -448,6 +450,7 @@ export async function actualizarMiembroAction(
 
   revalidatePath('/clubes/plantilla');
   revalidatePath('/clubes/categorias');
+  revalidatePath('/');
   return { ok: true, miembro: res.datos };
 }
 
@@ -473,6 +476,7 @@ export async function eliminarMiembroAction(
 
   revalidatePath('/clubes/plantilla');
   revalidatePath('/clubes/categorias');
+  revalidatePath('/');
   return { ok: true };
 }
 
@@ -535,6 +539,7 @@ export interface EntradaGuardarAlineacion {
   categoriaId?: string;
   esquema: string;
   notas?: string;
+  esPrincipal?: boolean;
   jugadores: Array<{
     miembroId: string;
     rolConvocatoria: 'titular' | 'suplente';
@@ -565,6 +570,7 @@ export async function crearAlineacionAction(
   }
 
   revalidatePath('/clubes/alineaciones');
+  revalidatePath('/');
   return { ok: true, alineacion: res.datos };
 }
 
@@ -588,6 +594,32 @@ export async function actualizarAlineacionAction(
   }
 
   revalidatePath('/clubes/alineaciones');
+  revalidatePath('/');
+  return { ok: true, alineacion: res.datos };
+}
+
+export async function marcarAlineacionPrincipalAction(
+  clubId: string,
+  alineacionId: string,
+): Promise<{ ok: true; alineacion: AlineacionClub } | { ok: false; error: string }> {
+  const token = (await cookies()).get(COOKIE_ACCESO)?.value;
+  if (!token) return { ok: false, error: 'Sesión expirada. Inicia sesión nuevamente.' };
+
+  const res = await llamarApi<AlineacionClub>(
+    `/clubes/${clubId}/alineaciones/${alineacionId}/principal`,
+    {
+      metodo: 'PATCH',
+      token,
+      ...(await metaCliente()),
+    },
+  );
+
+  if (!res.ok || !res.datos) {
+    return { ok: false, error: res.codigo || 'No se pudo marcar como alineación principal.' };
+  }
+
+  revalidatePath('/clubes/alineaciones');
+  revalidatePath('/');
   return { ok: true, alineacion: res.datos };
 }
 
@@ -609,5 +641,6 @@ export async function eliminarAlineacionAction(
   }
 
   revalidatePath('/clubes/alineaciones');
+  revalidatePath('/');
   return { ok: true };
 }

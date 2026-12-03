@@ -83,6 +83,10 @@ export class GuardarAlineacionDto {
   @MaxLength(300)
   notas?: string;
 
+  @IsOptional()
+  @IsBoolean()
+  esPrincipal?: boolean;
+
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => JugadorAlineacionDto)

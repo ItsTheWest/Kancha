@@ -207,7 +207,7 @@ export function ShellPrivado({
           >
             {clubActivo ? (
               <>
-                <div className="kancha-header__escudo">
+                <div className={`kancha-header__escudo${clubActivo.logoUrl ? ' con-logo' : ''}`}>
                   {clubActivo.logoUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={clubActivo.logoUrl} alt={clubActivo.nombre} />

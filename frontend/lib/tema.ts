@@ -206,8 +206,7 @@ export function calcularVariablesTema(
   let textoSuaveBase: string;
 
   if (esFondoClaro) {
-    // Si intentan usar blanco puro (#ffffff), lo convertimos al Gris Perla (#f8fafc)
-    fondoBase = colorFondo.toLowerCase() === '#ffffff' ? '#f8fafc' : colorFondo;
+    fondoBase = colorFondo;
     superficieBase = '#ffffff';
     bordeBase = '#cbd5e1'; // Borde contrastado para delimitar tarjetas e inputs sobre gris perla
     textoBase = '#0f172a'; // Texto oscuro nítido

@@ -11,6 +11,7 @@ import {
   actualizarAlineacionAction,
   crearAlineacionAction,
   eliminarAlineacionAction,
+  marcarAlineacionPrincipalAction,
 } from '../../../acciones/clubes';
 import { esquemasParaDeporte, type SlotFormacion } from './esquemas-tacticos';
 
@@ -94,7 +95,7 @@ export function GestorAlineaciones({
   const esquemas = useMemo(() => esquemasParaDeporte(deporte), [deporte]);
   const [alineaciones, setAlineaciones] = useState<AlineacionClub[]>(alineacionesIniciales);
 
-  const primera = alineacionesIniciales[0] ?? null;
+  const primera = alineacionesIniciales.find((a) => a.esPrincipal) ?? alineacionesIniciales[0] ?? null;
   const estadoInicial = primera
     ? hidratarEstadoAlineacion(primera, deporte)
     : { slots: construirSlotsDesdeEsquema(esquemas[0].nombre, deporte), suplentes: [] };
@@ -104,12 +105,16 @@ export function GestorAlineaciones({
   const [categoriaId, setCategoriaId] = useState(primera?.categoriaId ?? categorias[0]?.id ?? '');
   const [esquema, setEsquema] = useState(primera?.esquema ?? esquemas[0].nombre);
   const [notas, setNotas] = useState(primera?.notas ?? '');
+  const [esPrincipal, setEsPrincipal] = useState<boolean>(
+    primera ? Boolean(primera.esPrincipal) : alineacionesIniciales.length === 0,
+  );
   const [slots, setSlots] = useState<SlotEnCancha[]>(estadoInicial.slots);
   const [suplentes, setSuplentes] = useState<string[]>(estadoInicial.suplentes);
 
   const [slotSeleccionado, setSlotSeleccionado] = useState<number | null>(null);
   const [mostrarTodaPlantilla, setMostrarTodaPlantilla] = useState(false);
   const [guardando, setGuardando] = useState(false);
+  const [fijandoPrincipal, setFijandoPrincipal] = useState(false);
   const [eliminando, setEliminando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mensaje, setMensaje] = useState<string | null>(null);
@@ -144,6 +149,7 @@ export function GestorAlineaciones({
     setCategoriaId(a.categoriaId ?? categorias[0]?.id ?? '');
     setEsquema(a.esquema);
     setNotas(a.notas ?? '');
+    setEsPrincipal(Boolean(a.esPrincipal));
     const hid = hidratarEstadoAlineacion(a, deporte);
     setSlots(hid.slots);
     setSuplentes(hid.suplentes);
@@ -158,6 +164,7 @@ export function GestorAlineaciones({
     const esq = esquemas[0].nombre;
     setEsquema(esq);
     setNotas('');
+    setEsPrincipal(alineaciones.length === 0);
     setSlots(construirSlotsDesdeEsquema(esq, deporte));
     setSuplentes([]);
     setSlotSeleccionado(null);
@@ -259,6 +266,7 @@ export function GestorAlineaciones({
       categoriaId: categoriaId || undefined,
       esquema,
       notas: notas.trim() || undefined,
+      esPrincipal,
       jugadores: jugadoresPayload,
     };
 
@@ -272,16 +280,49 @@ export function GestorAlineaciones({
         setError(res.error);
       } else {
         setAlineacionActivaId(res.alineacion.id);
+        setEsPrincipal(Boolean(res.alineacion.esPrincipal));
         setAlineaciones((prev) => {
-          const existe = prev.some((a) => a.id === res.alineacion.id);
+          const base = res.alineacion.esPrincipal
+            ? prev.map((a) => ({ ...a, esPrincipal: false }))
+            : prev;
+          const existe = base.some((a) => a.id === res.alineacion.id);
           return existe
-            ? prev.map((a) => (a.id === res.alineacion.id ? res.alineacion : a))
-            : [res.alineacion, ...prev];
+            ? base.map((a) => (a.id === res.alineacion.id ? res.alineacion : a))
+            : [res.alineacion, ...base];
         });
-        setMensaje(`Alineación "${res.alineacion.nombre}" guardada.`);
+        setMensaje(
+          res.alineacion.esPrincipal
+            ? `Alineación "${res.alineacion.nombre}" guardada como principal en Inicio.`
+            : `Alineación "${res.alineacion.nombre}" guardada.`,
+        );
       }
     } finally {
       setGuardando(false);
+    }
+  }
+
+  async function manejarFijarPrincipal() {
+    if (!alineacionActivaId) return;
+    setError(null);
+    setMensaje(null);
+    setFijandoPrincipal(true);
+    try {
+      const res = await marcarAlineacionPrincipalAction(clubId, alineacionActivaId);
+      if (!res.ok) {
+        setError(res.error);
+      } else {
+        setEsPrincipal(true);
+        setAlineaciones((prev) =>
+          prev.map((a) =>
+            a.id === res.alineacion.id
+              ? { ...res.alineacion, esPrincipal: true }
+              : { ...a, esPrincipal: false },
+          ),
+        );
+        setMensaje(`"${res.alineacion.nombre}" ahora es la alineación principal en Inicio.`);
+      }
+    } finally {
+      setFijandoPrincipal(false);
     }
   }
 
@@ -296,9 +337,13 @@ export function GestorAlineaciones({
         setError(res.error);
       } else {
         const restantes = alineaciones.filter((a) => a.id !== alineacionActivaId);
-        setAlineaciones(restantes);
-        if (restantes[0]) {
-          cargarAlineacion(restantes[0]);
+        const promovida =
+          esPrincipal && restantes.length > 0 && !restantes.some((a) => a.esPrincipal)
+            ? restantes.map((a, i) => (i === 0 ? { ...a, esPrincipal: true } : a))
+            : restantes;
+        setAlineaciones(promovida);
+        if (promovida[0]) {
+          cargarAlineacion(promovida.find((a) => a.esPrincipal) ?? promovida[0]);
         } else {
           iniciarNueva();
         }
@@ -351,7 +396,7 @@ export function GestorAlineaciones({
             Aún no has guardado alineaciones. Arma tu formación abajo y presiona Guardar.
           </p>
         ) : (
-          <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', alignItems: 'center' }}>
             {alineaciones.map((a) => (
               <button
                 key={a.id}
@@ -359,9 +404,34 @@ export function GestorAlineaciones({
                 onClick={() => cargarAlineacion(a)}
                 className={`boton boton-chico ${alineacionActivaId === a.id ? '' : 'boton-secundario'}`}
               >
+                {a.esPrincipal ? '★ ' : ''}
                 {a.nombre} · {a.esquema} ({a.categoriaNombre})
               </button>
             ))}
+          </div>
+        )}
+
+        {alineacionActivaId && puedeGestionar && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid var(--borde)' }}>
+            {esPrincipal ? (
+              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ok)' }}>
+                ★ Esta alineación se muestra en la pantalla de Inicio
+              </span>
+            ) : (
+              <>
+                <span className="suave" style={{ fontSize: '0.8rem' }}>
+                  ¿Quieres que esta formación aparezca en la pantalla de Inicio?
+                </span>
+                <button
+                  type="button"
+                  onClick={manejarFijarPrincipal}
+                  className="boton boton-secundario boton-chico"
+                  disabled={fijandoPrincipal || guardando || eliminando}
+                >
+                  {fijandoPrincipal ? 'Aplicando…' : '★ Fijar como principal en Inicio'}
+                </button>
+              </>
+            )}
           </div>
         )}
       </section>
@@ -426,6 +496,18 @@ export function GestorAlineaciones({
               />
             </label>
           </div>
+
+          {puedeGestionar && (
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.85rem', width: 'fit-content' }}>
+              <input
+                type="checkbox"
+                checked={esPrincipal}
+                onChange={(e) => setEsPrincipal(e.target.checked)}
+                style={{ width: 'auto' }}
+              />
+              <span>Alineación principal (mostrar en la pantalla de Inicio)</span>
+            </label>
+          )}
         </div>
       </section>
 

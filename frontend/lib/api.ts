@@ -138,6 +138,7 @@ export interface AlineacionClub {
   esquema: string;
   deporte: string;
   notas: string | null;
+  esPrincipal?: boolean;
   creadoEn: string;
   actualizadoEn: string;
   jugadores: JugadorAlineacion[];
