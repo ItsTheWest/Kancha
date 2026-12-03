@@ -7,17 +7,22 @@ import { FondoRegistro } from './fondo-registro';
 import { BotonTema, PaginaAcceso } from './tema-acceso';
 
 // En /login se muestran dos paneles (formulario + carrusel).
-// En /registro el carrusel desaparece y el formulario queda centrado sobre un fondo táctico.
+// En /registro y /recuperar-password el formulario queda centrado sobre el fondo táctico.
 export function ShellAcceso({ children }: { children: ReactNode }) {
   const ruta = usePathname();
-  const modo = ruta.startsWith('/registro') ? 'registro' : 'login';
+  const modo = ruta.startsWith('/registro')
+    ? 'registro'
+    : ruta.startsWith('/recuperar-password')
+      ? 'recuperar'
+      : 'login';
+  const centrado = modo !== 'login';
 
   return (
     <PaginaAcceso modo={modo}>
-      {modo === 'registro' && <FondoRegistro />}
+      {centrado && <FondoRegistro />}
 
       <div className="acceso__formulario">
-        <div className={modo === 'registro' ? 'registro-marco' : 'login-marco'}>
+        <div className={centrado ? 'registro-marco' : 'login-marco'}>
           <header className="login-cabecera">
             <img className="login-logo logo-tema-oscuro" src="/kancha-wordmark-claro.png" alt="Kancha" width={1072} height={235} />
             <img className="login-logo logo-tema-claro" src="/kancha-wordmark-oscuro.png" alt="Kancha" width={1072} height={235} />
@@ -30,7 +35,7 @@ export function ShellAcceso({ children }: { children: ReactNode }) {
         </div>
       </div>
 
-      {modo === 'login' && (
+      {!centrado && (
         <div className="acceso__carrusel">
           <CarruselMarca />
         </div>

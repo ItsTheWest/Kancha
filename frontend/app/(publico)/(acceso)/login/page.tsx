@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { rutaSegura } from '../../../../lib/cookies';
+import { DisparadorToast } from '../../../componentes/toast-deportivo';
 import { BotonGoogle } from '../../boton-google';
 import { FormularioLogin } from './formulario';
 
@@ -25,20 +26,21 @@ export default async function Login({
 
   return (
     <main>
+      <DisparadorToast
+        mensaje={exito && EXITOS[exito] ? EXITOS[exito] : null}
+        tipo="exito"
+        titulo="CLAVE ACTUALIZADA"
+      />
+      <DisparadorToast
+        mensaje={error && ERRORES[error] ? ERRORES[error] : null}
+        tipo="error"
+        titulo="ERROR DE ACCESO"
+      />
+
       <div className="login-contenido">
         <h1>Iniciar sesión</h1>
         <p className="sub">Inicia sesión para continuar</p>
 
-        {exito && EXITOS[exito] && (
-          <p className="aviso login-aviso-ok" role="status">
-            {EXITOS[exito]}
-          </p>
-        )}
-        {error && ERRORES[error] && (
-          <p className="aviso" role="alert">
-            {ERRORES[error]}
-          </p>
-        )}
         <FormularioLogin siguiente={destino} />
         <BotonGoogle siguiente={destino === '/' ? undefined : destino} />
       </div>

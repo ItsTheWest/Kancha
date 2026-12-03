@@ -1,13 +1,15 @@
 'use client';
 
-import { useActionState, useMemo, useState } from 'react';
+import { useActionState, useEffect, useMemo, useState } from 'react';
 import { registrarse } from '../../../acciones/auth';
 import { PREFIJOS_TELEFONO } from '../../../../lib/datos-personales';
+import { BotonDeportivo } from '../../../componentes/boton-deportivo';
 import { CampoPassword } from '../../../componentes/campo-password';
 import {
   SelectorPersonalizado,
   type OpcionSelector,
 } from '../../../componentes/selector-personalizado';
+import { useToast } from '../../../componentes/toast-deportivo';
 
 const OPCIONES_ROL: OpcionSelector[] = [
   { valor: 'jugador', etiqueta: 'Jugador', detalle: 'Atleta' },
@@ -52,6 +54,27 @@ function diasEnMes(mes: string, anio: string): number {
 
 export function FormularioRegistro() {
   const [estado, accion, pendiente] = useActionState(registrarse, undefined);
+  const { mostrarToast } = useToast();
+
+  useEffect(() => {
+    if (!estado) return;
+    if (estado.error) {
+      mostrarToast({
+        titulo: 'ERROR DE REGISTRO',
+        mensaje: estado.error,
+        tipo: 'error',
+      });
+    } else if (estado.errores) {
+      const lista = Object.values(estado.errores).filter(Boolean);
+      if (lista.length > 0) {
+        mostrarToast({
+          titulo: `REVISA ${lista.length} ${lista.length === 1 ? 'CAMPO' : 'CAMPOS'}`,
+          mensaje: lista[0],
+          tipo: 'error',
+        });
+      }
+    }
+  }, [estado, mostrarToast]);
 
   const [rol, setRol] = useState(estado?.campos?.rol ?? 'jugador');
   const [tipoDocumento, setTipoDocumento] = useState(estado?.campos?.tipoDocumento ?? 'V');
@@ -270,15 +293,11 @@ export function FormularioRegistro() {
         error={estado?.errores?.contrasena}
       />
 
-      {estado?.error && (
-        <p className="aviso" role="alert">
-          {estado.error}
-        </p>
-      )}
-
-      <button className="boton" type="submit" disabled={pendiente}>
-        {pendiente ? 'Creando cuenta…' : 'Crear cuenta'}
-      </button>
+      <BotonDeportivo
+        texto="Crear cuenta"
+        textoCargando="Creando tu ficha…"
+        cargando={pendiente}
+      />
     </form>
   );
 }

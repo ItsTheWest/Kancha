@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { DisparadorToast } from '../../../componentes/toast-deportivo';
 import { BotonGoogle } from '../../boton-google';
 import { FormularioRegistro } from './formulario';
 
@@ -21,14 +22,14 @@ export default async function Registro({
 
   return (
     <main>
+      <DisparadorToast
+        mensaje={aviso}
+        tipo="error"
+        titulo="ERROR EN REGISTRO"
+      />
       <div className="login-contenido">
         <h1>Crear cuenta</h1>
         <p className="sub">Completa tus datos para entrar a la cancha</p>
-        {aviso && (
-          <p className="aviso" role="alert">
-            {aviso}
-          </p>
-        )}
         <FormularioRegistro />
         <BotonGoogle siguiente="/?origen=registro" />
       </div>

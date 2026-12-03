@@ -1,12 +1,35 @@
 'use client';
 
 import Link from 'next/link';
-import { useActionState } from 'react';
+import { useActionState, useEffect } from 'react';
 import { iniciarSesion } from '../../../acciones/auth';
+import { BotonDeportivo } from '../../../componentes/boton-deportivo';
 import { CampoPassword } from '../../../componentes/campo-password';
+import { useToast } from '../../../componentes/toast-deportivo';
 
 export function FormularioLogin({ siguiente }: { siguiente: string }) {
   const [estado, accion, pendiente] = useActionState(iniciarSesion, undefined);
+  const { mostrarToast } = useToast();
+
+  useEffect(() => {
+    if (!estado) return;
+    if (estado.error) {
+      mostrarToast({
+        titulo: 'NO SE PUDO INGRESAR',
+        mensaje: estado.error,
+        tipo: 'error',
+      });
+    } else if (estado.errores) {
+      const primero = Object.values(estado.errores)[0];
+      if (primero) {
+        mostrarToast({
+          titulo: 'DATOS INCOMPLETOS',
+          mensaje: primero,
+          tipo: 'error',
+        });
+      }
+    }
+  }, [estado, mostrarToast]);
 
   return (
     <form action={accion} className="formulario" noValidate>
@@ -38,14 +61,11 @@ export function FormularioLogin({ siguiente }: { siguiente: string }) {
         }
       />
 
-      {estado?.error && (
-        <p className="aviso" role="alert">
-          {estado.error}
-        </p>
-      )}
-      <button className="boton" type="submit" disabled={pendiente}>
-        {pendiente ? 'Ingresando…' : 'Iniciar sesión'}
-      </button>
+      <BotonDeportivo
+        texto="Iniciar sesión"
+        textoCargando="Ingresando a la cancha…"
+        cargando={pendiente}
+      />
     </form>
   );
 }

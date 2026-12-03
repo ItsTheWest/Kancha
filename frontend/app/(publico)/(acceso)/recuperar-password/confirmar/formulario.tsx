@@ -5,8 +5,10 @@ import { useActionState, useEffect, useState } from 'react';
 import {
   restablecerPasswordAction,
   validarCodigoRecuperacionAction,
-} from '../../../acciones/auth';
-import { CampoPassword } from '../../../componentes/campo-password';
+} from '../../../../acciones/auth';
+import { BotonDeportivo } from '../../../../componentes/boton-deportivo';
+import { CampoPassword } from '../../../../componentes/campo-password';
+import { useToast } from '../../../../componentes/toast-deportivo';
 
 export function FormularioConfirmarRecuperacion({ correoInicial }: { correoInicial: string }) {
   const [estadoValidar, accionValidar, pendienteValidar] = useActionState(
@@ -17,28 +19,68 @@ export function FormularioConfirmarRecuperacion({ correoInicial }: { correoInici
     restablecerPasswordAction,
     undefined,
   );
+  const { mostrarToast } = useToast();
 
   const [codigoIngresado, setCodigoIngresado] = useState('');
   const [paso, setPaso] = useState<1 | 2>(1);
 
   useEffect(() => {
-    if (estadoValidar?.exito === 'codigo_valido') {
+    if (!estadoValidar) return;
+    if (estadoValidar.exito === 'codigo_valido') {
       setPaso(2);
       if (estadoValidar.campos?.codigo) {
         setCodigoIngresado(estadoValidar.campos.codigo);
       }
+      mostrarToast({
+        titulo: 'CÓDIGO VALIDADO',
+        mensaje: 'Ahora define tu nueva contraseña.',
+        tipo: 'exito',
+      });
+    } else if (estadoValidar.error) {
+      mostrarToast({ mensaje: estadoValidar.error, tipo: 'error' });
+    } else if (estadoValidar.errores) {
+      const primero = Object.values(estadoValidar.errores)[0];
+      if (primero) mostrarToast({ mensaje: primero, tipo: 'error' });
     }
-  }, [estadoValidar]);
+  }, [estadoValidar, mostrarToast]);
+
+  useEffect(() => {
+    if (!estadoRestablecer) return;
+    if (estadoRestablecer.error) {
+      mostrarToast({ mensaje: estadoRestablecer.error, tipo: 'error' });
+    } else if (estadoRestablecer.errores) {
+      const primero = Object.values(estadoRestablecer.errores)[0];
+      if (primero) mostrarToast({ mensaje: primero, tipo: 'error' });
+    }
+  }, [estadoRestablecer, mostrarToast]);
 
   return (
     <div>
+      <div className="pasos-recuperacion" aria-label="Progreso de recuperación">
+        <div className="paso-item completado">
+          <span />
+          1. Correo
+        </div>
+        <div className={`paso-item ${paso === 1 ? 'activo' : 'completado'}`}>
+          <span />
+          2. Código
+        </div>
+        <div className={`paso-item ${paso === 2 ? 'activo' : ''}`}>
+          <span />
+          3. Nueva clave
+        </div>
+      </div>
+
+      <h1>{paso === 1 ? 'Verifica tu código' : 'Nueva contraseña'}</h1>
+      <p className="sub">
+        {paso === 1
+          ? `Enviamos un código de 6 caracteres a ${correoInicial}.`
+          : 'Crea una nueva contraseña segura de al menos 8 caracteres.'}
+      </p>
+
       {paso === 1 ? (
         <form action={accionValidar} className="formulario" noValidate>
           <input type="hidden" name="correo" value={correoInicial} />
-
-          <p style={{ fontSize: '0.85rem', color: 'var(--texto-suave)', margin: '0 0 1rem' }}>
-            Paso 1 de 2: Hemos enviado un código a <strong>{correoInicial}</strong>. Ingrésalo a continuación para verificar tu solicitud.
-          </p>
 
           <label>
             Código de 6 caracteres
@@ -46,14 +88,14 @@ export function FormularioConfirmarRecuperacion({ correoInicial }: { correoInici
               type="text"
               name="codigo"
               maxLength={6}
-              placeholder="Ej: 936WG4"
+              placeholder="936WG4"
               autoComplete="one-time-code"
               style={{
-                letterSpacing: '0.2em',
+                letterSpacing: '0.28em',
                 textTransform: 'uppercase',
                 textAlign: 'center',
-                fontSize: '1.2rem',
-                fontWeight: 600,
+                fontSize: '1.25rem',
+                fontWeight: 700,
               }}
               defaultValue={estadoValidar?.campos?.codigo || codigoIngresado}
               required
@@ -64,18 +106,14 @@ export function FormularioConfirmarRecuperacion({ correoInicial }: { correoInici
             )}
           </label>
 
-          {estadoValidar?.error && (
-            <p className="aviso" role="alert">
-              {estadoValidar.error}
-            </p>
-          )}
+          <BotonDeportivo
+            texto="Verificar código"
+            textoCargando="Verificando código…"
+            cargando={pendienteValidar}
+          />
 
-          <button className="boton" type="submit" disabled={pendienteValidar}>
-            {pendienteValidar ? 'Verificando código…' : 'Verificar código'}
-          </button>
-
-          <p className="pie" style={{ marginTop: '0.5rem' }}>
-            <Link href="/recuperar-password">Reenviar código a otro correo</Link>
+          <p className="pie" style={{ marginTop: '0.35rem' }}>
+            <Link href="/recuperar-password">Solicitar o reenviar a otro correo</Link>
           </p>
         </form>
       ) : (
@@ -86,15 +124,14 @@ export function FormularioConfirmarRecuperacion({ correoInicial }: { correoInici
           <div
             style={{
               padding: '0.65rem 0.85rem',
-              borderRadius: '0.5rem',
+              borderRadius: '0.35rem',
               background: 'rgba(62, 207, 142, 0.1)',
-              border: '1px solid var(--ok)',
-              color: 'var(--ok)',
-              fontSize: '0.85rem',
+              border: '1px solid rgba(62, 207, 142, 0.45)',
+              color: '#3ecf8e',
+              fontSize: '0.84rem',
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              marginBottom: '0.5rem',
             }}
           >
             <span>Código <strong>{codigoIngresado}</strong> validado</span>
@@ -110,13 +147,9 @@ export function FormularioConfirmarRecuperacion({ correoInicial }: { correoInici
                 fontSize: '0.78rem',
               }}
             >
-              Cambiar código
+              Cambiar
             </button>
           </div>
-
-          <p style={{ fontSize: '0.85rem', color: 'var(--texto-suave)', margin: '0 0 0.5rem' }}>
-            Paso 2 de 2: Ingresa tu nueva contraseña para completar el restablecimiento.
-          </p>
 
           <CampoPassword
             label="Nueva contraseña"
@@ -135,15 +168,11 @@ export function FormularioConfirmarRecuperacion({ correoInicial }: { correoInici
             error={estadoRestablecer?.errores?.confirmacion}
           />
 
-          {estadoRestablecer?.error && (
-            <p className="aviso" role="alert">
-              {estadoRestablecer.error}
-            </p>
-          )}
-
-          <button className="boton" type="submit" disabled={pendienteRestablecer}>
-            {pendienteRestablecer ? 'Guardando nueva contraseña…' : 'Restablecer contraseña'}
-          </button>
+          <BotonDeportivo
+            texto="Restablecer contraseña"
+            textoCargando="Guardando nueva clave…"
+            cargando={pendienteRestablecer}
+          />
         </form>
       )}
     </div>

@@ -402,3 +402,297 @@ body:has(.barra-inferior) {
     opacity: 1;
   }
 }
+
+/* ---------- Toast deportivo (arriba a la derecha) ---------- */
+.kancha-toast-contenedor {
+  position: fixed;
+  top: 1.15rem;
+  right: 1.15rem;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  width: min(24rem, calc(100vw - 2.3rem));
+  pointer-events: none;
+}
+
+.kancha-toast {
+  position: relative;
+  overflow: hidden;
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 0.75rem;
+  padding: 0.85rem 0.9rem 1rem;
+  border-radius: 0.45rem;
+  background: rgba(14, 14, 18, 0.94);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-left: 4px solid #e10600;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55), 0 0 24px rgba(225, 6, 0, 0.14);
+  animation: kanchaToastEntrar 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.kancha-toast::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: -12px;
+  width: 48px;
+  height: 100%;
+  background: linear-gradient(125deg, transparent 40%, rgba(255, 255, 255, 0.04) 41%, rgba(255, 255, 255, 0.04) 52%, transparent 53%);
+  pointer-events: none;
+}
+
+.kancha-toast.saliendo {
+  animation: kanchaToastSalir 0.28s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.kancha-toast--error {
+  border-left-color: #e10600;
+}
+
+.kancha-toast--exito {
+  border-left-color: #3ecf8e;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55), 0 0 24px rgba(62, 207, 142, 0.16);
+}
+
+.kancha-toast--advertencia {
+  border-left-color: #f59e0b;
+}
+
+.kancha-toast--info {
+  border-left-color: #60a5fa;
+}
+
+.kancha-toast__icono {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.35rem;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  background: rgba(225, 6, 0, 0.16);
+  color: #ff4a42;
+}
+
+.kancha-toast--exito .kancha-toast__icono {
+  background: rgba(62, 207, 142, 0.16);
+  color: #3ecf8e;
+}
+
+.kancha-toast--advertencia .kancha-toast__icono {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+}
+
+.kancha-toast--info .kancha-toast__icono {
+  background: rgba(96, 165, 250, 0.16);
+  color: #60a5fa;
+}
+
+.kancha-toast__cuerpo {
+  min-width: 0;
+}
+
+.kancha-toast__titulo {
+  font-family: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #ff5c55;
+  margin-bottom: 0.15rem;
+}
+
+.kancha-toast--exito .kancha-toast__titulo {
+  color: #3ecf8e;
+}
+
+.kancha-toast--advertencia .kancha-toast__titulo {
+  color: #fbbf24;
+}
+
+.kancha-toast--info .kancha-toast__titulo {
+  color: #60a5fa;
+}
+
+.kancha-toast__mensaje {
+  font-size: 0.85rem;
+  line-height: 1.38;
+  color: #f1f5f9;
+}
+
+.kancha-toast__cerrar {
+  background: transparent;
+  border: 0;
+  color: #94a3b8;
+  font-size: 1.15rem;
+  line-height: 1;
+  padding: 0.1rem 0.25rem;
+  cursor: pointer;
+  border-radius: 0.25rem;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.kancha-toast__cerrar:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.kancha-toast__progreso {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  transform-origin: left center;
+  background: #e10600;
+  animation-name: kanchaToastProgreso;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+.kancha-toast--exito .kancha-toast__progreso {
+  background: #3ecf8e;
+}
+
+.kancha-toast--advertencia .kancha-toast__progreso {
+  background: #f59e0b;
+}
+
+.kancha-toast--info .kancha-toast__progreso {
+  background: #60a5fa;
+}
+
+@keyframes kanchaToastEntrar {
+  from {
+    opacity: 0;
+    transform: translateX(115%) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes kanchaToastSalir {
+  from {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(115%) scale(0.95);
+  }
+}
+
+@keyframes kanchaToastProgreso {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* ---------- Botón con animación de carga deportiva ---------- */
+.boton-deportivo {
+  position: relative;
+  overflow: hidden;
+}
+
+.boton-deportivo__contenido {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+}
+
+.boton-deportivo__balon {
+  flex-shrink: 0;
+  animation: kanchaGirarBalon 0.9s linear infinite;
+}
+
+.boton-deportivo__barras {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2.5px;
+  height: 13px;
+}
+
+.boton-deportivo__barras i {
+  display: block;
+  width: 2.5px;
+  height: 5px;
+  border-radius: 2px;
+  background: currentColor;
+  animation: kanchaPulsoEstadio 0.75s ease-in-out infinite;
+}
+
+.boton-deportivo__barras i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.boton-deportivo__barras i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+.boton-deportivo--cargando::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.24) 48%,
+    transparent 76%
+  );
+  transform: translateX(-120%);
+  animation: kanchaBarridoEstadio 1.25s ease-in-out infinite;
+}
+
+@keyframes kanchaGirarBalon {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes kanchaPulsoEstadio {
+  0%, 100% {
+    height: 4px;
+    opacity: 0.45;
+  }
+  50% {
+    height: 13px;
+    opacity: 1;
+  }
+}
+
+@keyframes kanchaBarridoEstadio {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kancha-toast,
+  .kancha-toast.saliendo,
+  .kancha-toast__progreso,
+  .boton-deportivo__balon,
+  .boton-deportivo__barras i,
+  .boton-deportivo--cargando::after {
+    animation: none;
+  }
+}

@@ -67,13 +67,15 @@
   right: 0;
 }
 
-/* En /registro el carrusel desaparece y el formulario se centra sobre el fondo táctico */
-.acceso[data-modo='registro'] {
+/* En /registro y /recuperar-password el carrusel desaparece y el formulario se centra sobre el fondo táctico */
+.acceso[data-modo='registro'],
+.acceso[data-modo='recuperar'] {
   --panel-card: rgba(14, 14, 16, 0.86);
   --panel-borde-card: rgba(255, 255, 255, 0.11);
 }
 
-.acceso.tema-claro[data-modo='registro'] {
+.acceso.tema-claro[data-modo='registro'],
+.acceso.tema-claro[data-modo='recuperar'] {
   --panel: #f3f4f6;
   --panel-card: rgba(255, 255, 255, 0.92);
   --panel-borde-card: rgba(15, 23, 42, 0.12);
@@ -86,7 +88,8 @@
   flex: 1 0 auto;
 }
 
-.acceso[data-modo='registro'] .acceso__formulario {
+.acceso[data-modo='registro'] .acceso__formulario,
+.acceso[data-modo='recuperar'] .acceso__formulario {
   left: 0;
   right: 0;
   width: 100%;
@@ -280,15 +283,74 @@
   margin: auto;
 }
 
-/* El registro centrado ocupa todo el ancho de la tarjeta */
-.acceso[data-modo='registro'] .login-contenido {
+/* El registro y recuperación centrados ocupan todo el ancho de la tarjeta */
+.acceso[data-modo='registro'] .login-contenido,
+.acceso[data-modo='recuperar'] .login-contenido {
   width: 100%;
   margin: 0;
 }
 
-.acceso[data-modo='registro'] .pie {
+.acceso[data-modo='registro'] .pie,
+.acceso[data-modo='recuperar'] .pie {
   text-align: center;
   padding-top: 0.25rem;
+}
+
+/* Indicador de pasos para recuperación de contraseña */
+.acceso .pasos-recuperacion {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.45rem;
+  margin-bottom: 1.35rem;
+}
+
+.acceso .paso-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+}
+
+.acceso .paso-item span {
+  height: 3px;
+  border-radius: 999px;
+  background: var(--borde);
+  transition: background-color 0.25s ease;
+}
+
+.acceso .paso-item.activo {
+  color: var(--texto);
+}
+
+.acceso .paso-item.activo span {
+  background: var(--rojo);
+}
+
+.acceso .paso-item.completado {
+  color: #3ecf8e;
+}
+
+.acceso .paso-item.completado span {
+  background: #3ecf8e;
+}
+
+.acceso .nota-google-clave {
+  margin-top: 1rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 0.35rem;
+  border: 1px solid var(--borde);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--texto-suave);
+}
+
+.acceso.tema-claro .nota-google-clave {
+  background: rgba(15, 23, 42, 0.03);
 }
 
 .acceso h1 {
@@ -331,16 +393,49 @@
 .acceso input,
 .acceso select {
   padding: 0.85rem 0.9rem;
-  border: 1px solid transparent;
+  border: 1px solid var(--borde);
   border-radius: 0.35rem;
   font-size: 1rem;
+  background: var(--superficie);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    box-shadow 0.22s ease,
+    background-color 0.2s ease;
+}
+
+.acceso input:hover:not(:disabled):not(:focus),
+.acceso select:hover:not(:disabled):not(:focus) {
+  transform: translateY(-1px);
+  border-color: rgba(225, 6, 0, 0.65);
+  box-shadow:
+    inset 0 -2px 0 0 var(--rojo),
+    0 6px 16px -8px rgba(225, 6, 0, 0.45);
+}
+
+.acceso .formulario label:hover,
+.acceso .formulario label:focus-within {
+  color: var(--texto);
 }
 
 .acceso input:focus-visible,
 .acceso select:focus-visible {
   outline: none;
+  transform: translateY(-1px);
   border-color: var(--rojo);
-  box-shadow: 0 0 0 3px rgba(225, 6, 0, 0.3);
+  box-shadow:
+    inset 0 -2px 0 0 var(--rojo),
+    0 0 0 3px rgba(225, 6, 0, 0.28),
+    0 8px 20px -8px rgba(225, 6, 0, 0.5);
+}
+
+/* Misma animación distintiva al pasar sobre el selector personalizado */
+.acceso .selector-kancha__boton:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgba(225, 6, 0, 0.65);
+  box-shadow:
+    inset 0 -2px 0 0 var(--rojo),
+    0 6px 16px -8px rgba(225, 6, 0, 0.45);
 }
 
 .acceso input.con-error,
@@ -374,6 +469,18 @@
 
 .acceso .boton-secundario:hover {
   background: rgba(127, 127, 127, 0.12);
+}
+
+.acceso .boton-google,
+.boton-google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+}
+
+.boton-google__icono {
+  flex-shrink: 0;
 }
 
 .acceso .boton:focus-visible {
@@ -644,7 +751,11 @@
   font-weight: 400;
   text-align: left;
   cursor: pointer;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    box-shadow 0.22s ease,
+    background-color 0.2s ease;
 }
 
 .acceso .selector-kancha.compacto .selector-kancha__boton {
@@ -653,7 +764,11 @@
 }
 
 .acceso .selector-kancha__boton:hover:not(:disabled) {
-  border-color: var(--texto-suave);
+  transform: translateY(-1px);
+  border-color: rgba(225, 6, 0, 0.65);
+  box-shadow:
+    inset 0 -2px 0 0 var(--rojo),
+    0 6px 16px -8px rgba(225, 6, 0, 0.45);
 }
 
 .acceso .selector-kancha.abierto .selector-kancha__boton,
@@ -742,7 +857,8 @@
 }
 
 @media (max-width: 520px) {
-  .acceso[data-modo='registro'] .acceso__formulario {
+  .acceso[data-modo='registro'] .acceso__formulario,
+  .acceso[data-modo='recuperar'] .acceso__formulario {
     padding: 1rem 0.75rem;
   }
 

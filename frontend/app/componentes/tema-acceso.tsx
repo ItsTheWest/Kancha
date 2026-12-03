@@ -13,7 +13,13 @@ const ContextoTema = createContext<{ tema: Tema; alternar: () => void }>({
 });
 
 /** Contenedor de las pantallas de acceso. Guarda el tema elegido del panel del formulario. */
-export function PaginaAcceso({ modo, children }: { modo: 'login' | 'registro'; children: ReactNode }) {
+export function PaginaAcceso({
+  modo,
+  children,
+}: {
+  modo: 'login' | 'registro' | 'recuperar';
+  children: ReactNode;
+}) {
   const [tema, setTema] = useState<Tema>('oscuro');
 
   // Se lee después del montaje para no romper la hidratación del servidor.

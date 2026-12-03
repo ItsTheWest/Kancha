@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { FormularioConfirmarRecuperacion } from './formulario';
 
@@ -15,12 +16,13 @@ export default async function ConfirmarRecuperacionPage({
 
   return (
     <main>
-      <h1>Kancha</h1>
-      <p className="sub">Nueva contraseña</p>
-      <section className="tarjeta">
-        <h2>Ingresa tu código</h2>
+      <div className="login-contenido">
         <FormularioConfirmarRecuperacion correoInicial={correo} />
-      </section>
+      </div>
+
+      <p className="pie">
+        ¿Prefieres intentar de nuevo? <Link href="/login">Volver a iniciar sesión</Link>
+      </p>
     </main>
   );
 }
