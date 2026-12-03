@@ -190,32 +190,97 @@ export function ShellPrivado({
   };
 
   const subopcionesActivas = subopcionesPorSeccion[seccionActiva];
+  const mostrarSubheader = seccionActiva !== 'inicio';
 
   return (
-    <div className="kancha-shell kancha-shell--fifa" data-tema-privado={modoEfectivo}>
-      {/* RAIL VERTICAL FIJO TIPO FIFA (no desplegable): Inicio, Mi Club, Torneo, Perfil */}
-      <aside className="kancha-rail" aria-label="Menú principal">
-        <div className="kancha-rail__cinta" aria-hidden="true" />
+    <div
+      className={`kancha-shell kancha-shell--fifa${mostrarSubheader ? '' : ' kancha-shell--sin-subnav'}`}
+      data-tema-privado={modoEfectivo}
+    >
+      {/* HEADER DE ANCHO COMPLETO ARRIBA: Logo/Escudo + Nombre del Club/Kancha */}
+      <header className="kancha-header">
+        <div className="kancha-header__izq">
+          <Link
+            href="/"
+            className="kancha-header__marca"
+            title={clubActivo ? clubActivo.nombre.toUpperCase() : 'KANCHA'}
+          >
+            {clubActivo ? (
+              <>
+                <div className="kancha-header__escudo">
+                  {clubActivo.logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={clubActivo.logoUrl} alt={clubActivo.nombre} />
+                  ) : (
+                    <span>{clubActivo.nombre.slice(0, 1).toUpperCase()}</span>
+                  )}
+                </div>
+                <span className="kancha-titulo-equipo kancha-header__nombre-club">
+                  {clubActivo.nombre}
+                </span>
+              </>
+            ) : (
+              <>
+                <IconoKanchaK className="kancha-header__monograma" />
+                <span className="kancha-titulo-equipo kancha-header__nombre-club">KANCHA</span>
+              </>
+            )}
+          </Link>
 
-        <Link
-          href="/"
-          className="kancha-rail__marca"
-          title={clubActivo ? clubActivo.nombre.toUpperCase() : 'KANCHA'}
-        >
-          {clubActivo ? (
-            <div className="kancha-rail__escudo">
-              {clubActivo.logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={clubActivo.logoUrl} alt={clubActivo.nombre} />
-              ) : (
-                <span>{clubActivo.nombre.slice(0, 1).toUpperCase()}</span>
-              )}
+          {seccionActiva !== 'inicio' && (
+            <div className="kancha-header__titulo">
+              <span className="kancha-header__divisor" aria-hidden="true">/</span>
+              <IconoBalon className="kancha-header__balon" width={15} height={15} />
+              <span>{tituloHeader}</span>
             </div>
-          ) : (
-            <IconoKanchaK className="kancha-sidebar__monograma" />
           )}
-        </Link>
+        </div>
 
+        <div className="kancha-header__der">
+          <SelectorClub clubes={clubes} clubActivoId={clubActivo?.id} />
+
+          {/* 3 Modos de apariencia: Claro, Oscuro y Personalizado */}
+          <div className="kancha-modos-tema" role="group" aria-label="Modo de color">
+            <button
+              type="button"
+              className={`kancha-modo-btn${modoEfectivo === 'claro' ? ' activo' : ''}`}
+              onClick={() => seleccionarModoTema('claro')}
+              title="Modo Claro"
+              aria-label="Modo Claro"
+              aria-pressed={modoEfectivo === 'claro'}
+            >
+              <IconoSol width={15} height={15} />
+            </button>
+            <button
+              type="button"
+              className={`kancha-modo-btn${modoEfectivo === 'oscuro' ? ' activo' : ''}`}
+              onClick={() => seleccionarModoTema('oscuro')}
+              title="Modo Oscuro"
+              aria-label="Modo Oscuro"
+              aria-pressed={modoEfectivo === 'oscuro'}
+            >
+              <IconoLuna width={15} height={15} />
+            </button>
+            {clubActivo && (
+              <button
+                type="button"
+                className={`kancha-modo-btn${modoEfectivo === 'personalizado' ? ' activo' : ''}`}
+                onClick={() => seleccionarModoTema('personalizado')}
+                title={`Modo Personalizado (${clubActivo.nombre.toUpperCase()})`}
+                aria-label="Modo Personalizado del Club"
+                aria-pressed={modoEfectivo === 'personalizado'}
+              >
+                <IconoPaleta width={15} height={15} />
+              </button>
+            )}
+          </div>
+
+          <MenuUsuario perfil={perfil} />
+        </div>
+      </header>
+
+      {/* RAIL VERTICAL FIJO TIPO FIFA DEBAJO DEL HEADER (sin fondo personalizado ni logo) */}
+      <aside className="kancha-rail" aria-label="Menú principal">
         <nav className="kancha-rail__nav">
           {menuPrincipal.map(({ id, href, etiqueta, Icono }) => {
             const activo = seccionActiva === id;
@@ -245,81 +310,33 @@ export function ShellPrivado({
         </div>
       </aside>
 
-      {/* CUERPO PRINCIPAL + HEADER + SUBOPCIONES HORIZONTALES TIPO FIFA */}
+      {/* CUERPO PRINCIPAL + SUBOPCIONES (solo fuera de Inicio) */}
       <div className="kancha-shell__cuerpo">
-        <header className="kancha-header">
-          <div className="kancha-header__izq">
-            <div className="kancha-header__titulo">
-              <IconoBalon className="kancha-header__balon" />
-              <span>{tituloHeader}</span>
-            </div>
-          </div>
-
-          <div className="kancha-header__der">
-            <SelectorClub clubes={clubes} clubActivoId={clubActivo?.id} />
-
-            {/* 3 Modos de apariencia: Claro, Oscuro y Personalizado */}
-            <div className="kancha-modos-tema" role="group" aria-label="Modo de color">
-              <button
-                type="button"
-                className={`kancha-modo-btn${modoEfectivo === 'claro' ? ' activo' : ''}`}
-                onClick={() => seleccionarModoTema('claro')}
-                title="Modo Claro"
-                aria-label="Modo Claro"
-                aria-pressed={modoEfectivo === 'claro'}
-              >
-                <IconoSol width={15} height={15} />
-              </button>
-              <button
-                type="button"
-                className={`kancha-modo-btn${modoEfectivo === 'oscuro' ? ' activo' : ''}`}
-                onClick={() => seleccionarModoTema('oscuro')}
-                title="Modo Oscuro"
-                aria-label="Modo Oscuro"
-                aria-pressed={modoEfectivo === 'oscuro'}
-              >
-                <IconoLuna width={15} height={15} />
-              </button>
-              {clubActivo && (
-                <button
-                  type="button"
-                  className={`kancha-modo-btn${modoEfectivo === 'personalizado' ? ' activo' : ''}`}
-                  onClick={() => seleccionarModoTema('personalizado')}
-                  title={`Modo Personalizado (${clubActivo.nombre.toUpperCase()})`}
-                  aria-label="Modo Personalizado del Club"
-                  aria-pressed={modoEfectivo === 'personalizado'}
+        {mostrarSubheader && (
+          <nav className="kancha-subnav" aria-label="Subopciones de sección">
+            <div className="kancha-subnav__pista">
+              {subopcionesActivas.map((sub) => (
+                <Link
+                  key={`${sub.href}-${sub.etiqueta}`}
+                  href={sub.href}
+                  className={`kancha-subnav__tab${sub.activo ? ' activo' : ''}`}
                 >
-                  <IconoPaleta width={15} height={15} />
-                </button>
-              )}
+                  {sub.etiqueta}
+                </Link>
+              ))}
             </div>
+          </nav>
+        )}
 
-            <MenuUsuario perfil={perfil} />
+        <div className="kancha-shell__contenido">
+          {children}
+
+          {/* Marca de agua transparente de Kancha debajo del contenido/tarjetas a la derecha */}
+          <div className="kancha-marca-agua" aria-hidden="true">
+            <IconoKanchaK width={18} height={18} />
+            <span>KANCHA</span>
           </div>
-        </header>
-
-        {/* Subopciones horizontales tipo FIFA (CENTRAL | PIZARRA | PLANTILLA...) */}
-        <nav className="kancha-subnav" aria-label="Subopciones de sección">
-          <div className="kancha-subnav__pista">
-            {subopcionesActivas.map((sub) => (
-              <Link
-                key={`${sub.href}-${sub.etiqueta}`}
-                href={sub.href}
-                className={`kancha-subnav__tab${sub.activo ? ' activo' : ''}`}
-              >
-                {sub.etiqueta}
-              </Link>
-            ))}
-          </div>
-        </nav>
-
-        <div className="kancha-shell__contenido">{children}</div>
-      </div>
-
-      {/* Marca de agua transparente de Kancha fija abajo a la derecha */}
-      <div className="kancha-marca-agua" aria-hidden="true">
-        <IconoKanchaK width={18} height={18} />
-        <span>KANCHA</span>
+        </div>
       </div>
 
       <NavegacionInferior tieneClub={Boolean(clubActivo)} />
