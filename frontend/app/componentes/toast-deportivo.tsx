@@ -116,33 +116,14 @@ function IconoToast({ tipo }: { tipo: TipoToast }) {
 export function ProveedorToast({ children }: { children: ReactNode }) {
   const [toastActual, setToastActual] = useState<ToastItem | null>(null);
   const contadorRef = useRef(0);
-  const timerAutoRef = useRef<number | null>(null);
-  const timerSalidaRef = useRef<number | null>(null);
-
-  const limpiarTimers = useCallback(() => {
-    if (timerAutoRef.current !== null) {
-      window.clearTimeout(timerAutoRef.current);
-      timerAutoRef.current = null;
-    }
-    if (timerSalidaRef.current !== null) {
-      window.clearTimeout(timerSalidaRef.current);
-      timerSalidaRef.current = null;
-    }
-  }, []);
 
   const cerrarToast = useCallback(() => {
-    limpiarTimers();
-    setToastActual((prev) => (prev ? { ...prev, saliendo: true } : null));
-    timerSalidaRef.current = window.setTimeout(() => {
-      setToastActual(null);
-      timerSalidaRef.current = null;
-    }, 260);
-  }, [limpiarTimers]);
+    setToastActual((prev) => (prev && !prev.saliendo ? { ...prev, saliendo: true } : prev));
+  }, []);
 
   // Siempre garantiza exactamente UN solo toast activo a la vez.
   const mostrarToast = useCallback(
     ({ titulo, mensaje, tipo = 'error', duracionMs = 4600 }: EntradaToast) => {
-      limpiarTimers();
       const id = ++contadorRef.current;
       setToastActual({
         id,
@@ -152,15 +133,26 @@ export function ProveedorToast({ children }: { children: ReactNode }) {
         duracionMs,
         saliendo: false,
       });
-
-      timerAutoRef.current = window.setTimeout(() => {
-        cerrarToast();
-      }, duracionMs);
     },
-    [cerrarToast, limpiarTimers],
+    [],
   );
 
-  useEffect(() => limpiarTimers, [limpiarTimers]);
+  // Temporizador gestionado por efecto para sobrevivir a montajes dobles de React StrictMode
+  useEffect(() => {
+    if (!toastActual || toastActual.saliendo) return;
+    const temporizador = window.setTimeout(() => {
+      cerrarToast();
+    }, toastActual.duracionMs);
+    return () => window.clearTimeout(temporizador);
+  }, [toastActual, cerrarToast]);
+
+  useEffect(() => {
+    if (!toastActual?.saliendo) return;
+    const salida = window.setTimeout(() => {
+      setToastActual(null);
+    }, 260);
+    return () => window.clearTimeout(salida);
+  }, [toastActual]);
 
   return (
     <ContextoToast.Provider value={{ mostrarToast }}>
