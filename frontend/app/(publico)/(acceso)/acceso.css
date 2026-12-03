@@ -477,3 +477,122 @@
   font-weight: 400;
   letter-spacing: normal;
 }
+
+/* ---------- Selector personalizado (sin dropdown nativo del navegador) ---------- */
+.acceso .selector-kancha {
+  position: relative;
+  width: 100%;
+}
+
+.acceso .selector-kancha__boton {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.85rem 0.9rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.35rem;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.98rem;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.acceso .selector-kancha.compacto .selector-kancha__boton {
+  padding: 0.85rem 0.65rem;
+  font-size: 0.94rem;
+}
+
+.acceso .selector-kancha__boton:hover:not(:disabled) {
+  border-color: var(--texto-suave);
+}
+
+.acceso .selector-kancha.abierto .selector-kancha__boton,
+.acceso .selector-kancha__boton:focus-visible {
+  outline: none;
+  border-color: var(--rojo);
+  box-shadow: 0 0 0 3px rgba(225, 6, 0, 0.28);
+}
+
+.acceso .selector-kancha.con-error .selector-kancha__boton {
+  border-color: var(--error);
+}
+
+.acceso .selector-kancha__texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acceso .selector-kancha__texto.placeholder {
+  color: var(--texto-suave);
+}
+
+.acceso .selector-kancha__flecha {
+  flex-shrink: 0;
+  color: var(--texto-suave);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.acceso .selector-kancha.abierto .selector-kancha__flecha {
+  transform: rotate(180deg);
+  color: var(--rojo);
+}
+
+.acceso .selector-kancha__lista {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  right: 0;
+  min-width: 100%;
+  max-height: 13.5rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+  background: var(--panel);
+  border: 1px solid var(--borde);
+  border-radius: 0.45rem;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.55);
+  z-index: 60;
+  scrollbar-width: thin;
+  scrollbar-color: var(--borde) transparent;
+}
+
+.acceso.tema-claro .selector-kancha__lista {
+  box-shadow: 0 14px 32px rgba(15, 23, 42, 0.14);
+}
+
+.acceso .selector-kancha__opcion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 0.3rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--texto);
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.acceso .selector-kancha__opcion.enfocada {
+  background: rgba(225, 6, 0, 0.14);
+}
+
+.acceso .selector-kancha__opcion.seleccionada {
+  background: var(--rojo);
+  color: #fff;
+  font-weight: 700;
+}
+
+.acceso .selector-kancha__detalle {
+  font-size: 0.75rem;
+  opacity: 0.72;
+}
