@@ -1,38 +1,85 @@
-/* Marco de las pantallas de acceso: formulario a un lado, carrusel al otro. */
-
+/* Acceso Kancha (rojo, negro y blanco): login y registro. Todo acotado a .acceso. */
 .acceso {
-  --curva: cubic-bezier(0.77, 0, 0.18, 1);
+  --rojo: #e10600;
+  --rojo-hover: #b80500;
+  --negro: #0a0a0a;
+  --campo: #161616;
 
+  --color-club-primario: var(--rojo);
+  --color-texto-boton-primario: #fff;
+  --ok: #ff4a42;
+  --texto: #fff;
+  --texto-suave: #a3a3a3;
+  --borde: #2e2e2e;
+  --superficie: var(--campo);
+  --etiqueta: #bdbdbd;
+  --panel: var(--negro);
+
+  --ancho-form: max(23rem, 38%);
+  --curva: cubic-bezier(0.77, 0, 0.18, 1);
+  color-scheme: dark;
+
+  /* Fijo a toda la ventana: no depende del centrado global del body */
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: var(--fondo);
+  container-type: inline-size;
+  background: var(--negro);
   color: var(--texto);
 }
 
-.acceso__formulario,
-.acceso__carrusel {
+/* Tema claro: solo cambia el panel del formulario; el carrusel sigue oscuro */
+.acceso.tema-claro {
+  color-scheme: light;
+  --negro: #ffffff;
+  --panel: #ffffff;
+  --campo: #f4f4f5;
+  --texto: #0a0a0a;
+  --texto-suave: #5f5f66;
+  --borde: #d4d4d8;
+  --superficie: #f4f4f5;
+  --etiqueta: #3f3f46;
+  --ok: #c40500;
+}
+
+/* ---------- Panel del formulario ---------- */
+.acceso .acceso__formulario,
+.acceso .acceso__carrusel {
   position: absolute;
   top: 0;
   bottom: 0;
-  width: 50%;
+  transition: transform 0.85s var(--curva), background-color 0.3s ease;
 }
 
-.acceso__formulario {
+.acceso .acceso__formulario {
   left: 0;
+  width: var(--ancho-form);
   display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
   overflow-y: auto;
-  padding: 2rem;
+  padding: 2rem clamp(1.5rem, 4vw, 4rem);
+  background: var(--panel);
 }
 
-.acceso__carrusel {
+.acceso .acceso__carrusel {
+  left: var(--ancho-form);
   right: 0;
-  padding: 1rem;
 }
 
-.acceso__contenido {
-  width: min(28rem, 100%);
-  margin: auto; /* centra sin recortar el principio si el formulario no cabe */
+/* En el registro los paneles se intercambian de lado */
+.acceso[data-modo='registro'] .acceso__formulario {
+  transform: translateX(calc(100cqw - 100%));
+}
+
+.acceso[data-modo='registro'] .acceso__carrusel {
+  transform: translateX(calc(100% - 100cqw));
+}
+
+.acceso .acceso__contenido {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
   animation: acceso-entrar 0.6s 0.15s var(--curva) both;
 }
 
@@ -47,88 +94,386 @@
   }
 }
 
-/* Dentro del marco las páginas existentes pierden su tarjeta: el panel ya es el fondo. */
 .acceso main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
   width: 100%;
 }
 
+.acceso .login-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.acceso .login-logo {
+  width: 9.5rem;
+  height: auto;
+}
+
+/* Muestra el logo que contrasta con el tema activo */
+.acceso .logo-tema-claro {
+  display: none;
+}
+
+.acceso.tema-claro .logo-tema-claro {
+  display: block;
+}
+
+.acceso.tema-claro .logo-tema-oscuro {
+  display: none;
+}
+
+.acceso .login-tema {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  padding: 0;
+  border: 1px solid var(--borde);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--texto-suave);
+  cursor: pointer;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.acceso .login-tema:hover {
+  color: var(--texto);
+  border-color: var(--texto-suave);
+  background: rgba(127, 127, 127, 0.12);
+}
+
+.acceso .login-tema:focus-visible {
+  outline: 2px solid var(--rojo);
+  outline-offset: 2px;
+}
+
+.acceso .login-contenido {
+  width: min(22rem, 100%);
+  margin: auto;
+}
+
+/* El registro tiene campos en pareja: necesita un poco más de ancho */
+.acceso[data-modo='registro'] .login-contenido {
+  width: min(26rem, 100%);
+}
+
 .acceso h1 {
-  color: var(--color-club-primario, var(--ok));
+  margin: 0;
+  font-family: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  font-size: 2.5rem;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1;
+  text-transform: uppercase;
 }
 
 .acceso .sub {
-  margin-bottom: 1.75rem;
+  margin: 0.5rem 0 1.75rem;
 }
 
-.acceso .tarjeta {
-  padding: 0;
-  background: none;
-  border: 0;
-  box-shadow: none;
+.acceso .formulario label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--etiqueta);
+}
+
+.acceso input,
+.acceso select {
+  padding: 0.85rem 0.9rem;
+  border: 1px solid transparent;
+  border-radius: 0.35rem;
+  font-size: 1rem;
+}
+
+.acceso input:focus-visible,
+.acceso select:focus-visible {
+  outline: none;
+  border-color: var(--rojo);
+  box-shadow: 0 0 0 3px rgba(225, 6, 0, 0.3);
+}
+
+.acceso input.con-error,
+.acceso select.con-error {
+  border-color: var(--error);
 }
 
 .acceso .boton {
-  margin-top: 0.4rem;
+  padding: 0.9rem 1rem;
+  border-radius: 0.35rem;
+  font-weight: 700;
 }
 
-/* ───── Transición login ⇄ registro: los paneles se intercambian de lado ───── */
-
-.acceso__formulario,
-.acceso__carrusel {
-  transition: transform 0.85s var(--curva);
-  will-change: transform;
+.acceso button.boton {
+  margin-top: 0.5rem;
+  background: var(--rojo);
+  border-color: var(--rojo);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 
-/* En el registro el formulario pasa a la derecha y el carrusel a la izquierda. */
-.acceso[data-modo='registro'] .acceso__formulario {
-  transform: translateX(100%);
+.acceso button.boton:hover:not(:disabled) {
+  background: var(--rojo-hover);
+  border-color: var(--rojo-hover);
 }
 
-.acceso[data-modo='registro'] .acceso__carrusel {
-  transform: translateX(-100%);
+.acceso .boton-secundario {
+  background: transparent;
+  color: var(--texto);
 }
 
-/* ───── Pantallas angostas: el carrusel pasa a ser una franja arriba ───── */
+.acceso .boton-secundario:hover {
+  background: rgba(127, 127, 127, 0.12);
+}
 
-@media (max-width: 900px) {
-  .acceso {
-    display: flex;
-    flex-direction: column;
-    overflow-y: auto;
+.acceso .boton:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.acceso .aviso {
+  background: rgba(225, 6, 0, 0.12);
+}
+
+.acceso .login-aviso-ok {
+  border-color: #3ecf8e;
+  background: rgba(62, 207, 142, 0.1);
+  color: #3ecf8e;
+}
+
+.acceso.tema-claro .login-aviso-ok {
+  border-color: #0f7a4c;
+  background: rgba(15, 122, 76, 0.08);
+  color: #0f7a4c;
+}
+
+.acceso .pie {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.acceso .pie a {
+  color: var(--texto);
+  font-weight: 700;
+  text-decoration-color: var(--rojo);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+/* ---------- Carrusel con corte diagonal ----------
+   Un solo ángulo (--corte en la parte superior, bajando hasta la esquina inferior izquierda)
+   define el borde del carrusel, la franja roja y el filete blanco. */
+.acceso .login-visual {
+  --corte: 13%;
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  /* La cuña a la izquierda del corte debe ser del mismo color que el panel en cada tema */
+  background: var(--panel);
+  color: #fff;
+  transition: background-color 0.3s ease;
+}
+
+.acceso .carrusel {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: linear-gradient(150deg, #2a0303 0%, #0f0f0f 55%, #000 100%);
+  clip-path: polygon(var(--corte) 0, 100% 0, 100% 100%, 0 100%);
+  transition: clip-path 0.85s var(--curva);
+}
+
+/* Filo: franja roja de 4px que se desvanece hacia abajo, con brillo suave */
+.acceso .carrusel-filo {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 0 16px rgba(225, 6, 0, 0.35));
+}
+
+.acceso .carrusel-filo::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #ff2a1f 0%, var(--rojo) 40%, rgba(225, 6, 0, 0.15) 100%);
+  clip-path: polygon(var(--corte) 0, calc(var(--corte) + 4px) 0, 4px 100%, 0 100%);
+  transition: clip-path 0.85s var(--curva);
+}
+
+/* Filete blanco fino y paralelo, separado 6px de la franja roja */
+.acceso .carrusel-filo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.16);
+  clip-path: polygon(calc(var(--corte) + 10px) 0, calc(var(--corte) + 11px) 0, 11px 100%, 10px 100%);
+  transition: clip-path 0.85s var(--curva);
+}
+
+/* En el registro el carrusel queda a la izquierda: el corte pasa a su borde derecho */
+.acceso[data-modo='registro'] .carrusel {
+  clip-path: polygon(0 0, 100% 0, calc(100% - var(--corte)) 100%, 0 100%);
+}
+
+.acceso[data-modo='registro'] .carrusel-filo::before {
+  clip-path: polygon(calc(100% - 4px) 0, 100% 0, calc(100% - var(--corte)) 100%, calc(100% - var(--corte) - 4px) 100%);
+}
+
+.acceso[data-modo='registro'] .carrusel-filo::after {
+  clip-path: polygon(calc(100% - 11px) 0, calc(100% - 10px) 0, calc(100% - var(--corte) - 10px) 100%, calc(100% - var(--corte) - 11px) 100%);
+}
+
+.acceso[data-modo='registro'] .carrusel-texto,
+.acceso[data-modo='registro'] .carrusel-controles {
+  left: 8%;
+  right: 16%;
+}
+
+.acceso .carrusel-diapositiva {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.7s ease, visibility 0.7s;
+}
+
+.acceso .carrusel-diapositiva.activa {
+  opacity: 1;
+  visibility: visible;
+}
+
+.acceso .carrusel-arte {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.08);
+  transition: transform 7s ease-out;
+}
+
+.acceso .activa .carrusel-arte {
+  transform: scale(1);
+}
+
+.acceso .carrusel-sombra {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.95) 8%, rgba(0, 0, 0, 0.55) 30%, transparent 60%);
+}
+
+.acceso .carrusel-texto {
+  position: absolute;
+  left: 16%;
+  right: 8%;
+  bottom: 6.5rem;
+}
+
+.acceso .carrusel-etiqueta {
+  display: inline-block;
+  padding: 0.25rem 0.75rem;
+  background: var(--rojo);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.acceso .carrusel-texto h2 {
+  margin: 0.75rem 0 0.5rem;
+  font-family: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  font-size: clamp(2rem, 4.2vw, 3.75rem);
+  font-weight: 800;
+  font-style: italic;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.acceso .carrusel-texto p {
+  margin: 0;
+  max-width: 32rem;
+  color: #d4d4d4;
+}
+
+.acceso .carrusel-controles {
+  position: absolute;
+  left: 16%;
+  right: 8%;
+  bottom: 1.75rem;
+  display: flex;
+  gap: 0.75rem;
+}
+
+.acceso .carrusel-controles button {
+  flex: 1;
+  max-width: 10rem;
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.25rem 0;
+  background: none;
+  border: 0;
+  color: #8f8f8f;
+  font: inherit;
+  font-size: 0.75rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.acceso .carrusel-controles button span {
+  height: 3px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.acceso .carrusel-controles button.activo {
+  color: #fff;
+}
+
+.acceso .carrusel-controles button.activo span {
+  background: var(--rojo);
+}
+
+/* En pantallas angostas queda solo el formulario */
+@media (max-width: 860px) {
+  .acceso .acceso__formulario {
+    width: 100%;
+    padding-top: 1.5rem;
   }
 
-  .acceso__formulario,
-  .acceso__carrusel {
-    position: static;
-    width: auto;
+  .acceso .acceso__carrusel {
+    display: none;
   }
 
-  /* Apilados no hay lado que intercambiar: se anulan los desplazamientos. */
-  .acceso[data-modo='registro'] .acceso__formulario,
-  .acceso[data-modo='registro'] .acceso__carrusel {
+  .acceso[data-modo='registro'] .acceso__formulario {
     transform: none;
-  }
-
-  .acceso__carrusel {
-    order: -1;
-    flex: 0 0 min(30dvh, 16rem);
-    padding: 0.75rem 0.75rem 0;
-  }
-
-  .acceso__formulario {
-    flex: 1 0 auto;
-    overflow: visible;
-    padding: 1.75rem 1.25rem 2.5rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .acceso__formulario,
-  .acceso__carrusel {
+  .acceso .acceso__formulario,
+  .acceso .acceso__carrusel,
+  .acceso .carrusel,
+  .acceso .carrusel-filo::before,
+  .acceso .carrusel-filo::after,
+  .acceso .carrusel-diapositiva,
+  .acceso .carrusel-arte {
     transition: none;
   }
 
-  .acceso__contenido {
+  .acceso .acceso__contenido {
     animation: none;
   }
+}
+
+/* Las ayudas y los valores no heredan la negrita de la etiqueta */
+.acceso .formulario small,
+.acceso .formulario input,
+.acceso .formulario select {
+  font-weight: 400;
+  letter-spacing: normal;
 }
