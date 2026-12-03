@@ -26,8 +26,15 @@
   box-sizing: border-box;
 }
 
+html {
+  width: 100%;
+  min-height: 100%;
+  background-color: var(--fondo);
+}
+
 body {
   margin: 0;
+  width: 100%;
   min-height: 100dvh;
   background-color: var(--fondo);
   color: var(--texto);
@@ -681,6 +688,11 @@ a {
   padding-right: 1.35rem;
 }
 
+.boton-deportivo--cargando:disabled {
+  opacity: 0.96;
+  cursor: progress;
+}
+
 .boton-deportivo__franja {
   position: absolute;
   top: 0;
@@ -715,13 +727,16 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
+  width: 26px;
   height: 22px;
+  perspective: 220px;
 }
 
 .boton-deportivo__pelota {
   flex-shrink: 0;
-  animation: kanchaCambioPelota 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  transform-style: preserve-3d;
+  backface-visibility: hidden;
+  animation: kanchaGiroDeporte 1150ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 .boton-deportivo--cargando::after {
@@ -735,21 +750,26 @@ a {
     transparent 76%
   );
   transform: translateX(-120%);
-  animation: kanchaBarridoEstadio 1.25s ease-in-out infinite;
+  animation: kanchaBarridoEstadio 1.8s ease-in-out infinite;
 }
 
-@keyframes kanchaCambioPelota {
+@keyframes kanchaGiroDeporte {
   0% {
     opacity: 0;
-    transform: scale(0.55) rotate(-45deg);
+    transform: rotateY(-90deg) rotateZ(-16deg) scale(0.82);
   }
-  65% {
+  22% {
     opacity: 1;
-    transform: scale(1.12) rotate(12deg);
+    transform: rotateY(0deg) rotateZ(0deg) scale(1.06);
+  }
+  30%,
+  78% {
+    opacity: 1;
+    transform: rotateY(0deg) rotateZ(0deg) scale(1);
   }
   100% {
-    opacity: 1;
-    transform: scale(1) rotate(0deg);
+    opacity: 0;
+    transform: rotateY(90deg) rotateZ(16deg) scale(0.82);
   }
 }
 
@@ -789,10 +809,16 @@ a {
   --texto-suave: #a1a1aa;
   --sidebar-bg: #0e0e11;
   --sidebar-borde: #232329;
-  --header-bg: rgba(14, 14, 17, 0.9);
+  --sidebar-texto: #a1a1aa;
+  --sidebar-hover-bg: rgba(255, 255, 255, 0.08);
+  --sidebar-hover-texto: #ffffff;
+  --sidebar-activo-bg: color-mix(in srgb, var(--color-acento-oscuro, #e10600) 16%, transparent);
+  --sidebar-activo-texto: var(--color-acento-oscuro, #ff4a42);
+  --header-bg: rgba(14, 14, 17, 0.92);
   --header-texto: #fafafa;
   --header-borde: #232329;
   --color-texto-boton-secundario: #fafafa;
+  --ok: var(--color-acento-oscuro, #ff4a42);
 }
 
 .kancha-shell[data-tema-privado='claro'],
@@ -805,15 +831,45 @@ a {
   --texto-suave: #52525b;
   --sidebar-bg: #ffffff;
   --sidebar-borde: #e4e4e7;
+  --sidebar-texto: #52525b;
+  --sidebar-hover-bg: rgba(15, 23, 42, 0.06);
+  --sidebar-hover-texto: #111113;
+  --sidebar-activo-bg: color-mix(in srgb, var(--color-acento-claro, #e10600) 12%, transparent);
+  --sidebar-activo-texto: var(--color-acento-claro, #e10600);
   --header-bg: rgba(255, 255, 255, 0.92);
   --header-texto: #111113;
   --header-borde: #e4e4e7;
   --color-texto-boton-secundario: #111113;
+  --ok: var(--color-acento-claro, #e10600);
+}
+
+.kancha-shell[data-tema-privado='personalizado'],
+:root[data-tema-privado='personalizado'] {
+  --fondo: var(--pers-fondo, #0a0a0a);
+  --superficie: var(--pers-superficie, #141416);
+  --borde: var(--pers-borde, #27272a);
+  --texto: var(--pers-texto, #fafafa);
+  --texto-suave: var(--pers-texto-suave, #a1a1aa);
+  --sidebar-bg: var(--pers-menu-bg, #161618);
+  --sidebar-borde: var(--pers-header-borde, rgba(255, 255, 255, 0.14));
+  --sidebar-texto: var(--pers-menu-texto, #e2e8f0);
+  --sidebar-hover-bg: var(--pers-menu-hover-bg, rgba(255, 255, 255, 0.14));
+  --sidebar-hover-texto: var(--pers-menu-hover-texto, #ffffff);
+  --sidebar-activo-bg: var(--pers-menu-activo-bg, rgba(255, 255, 255, 0.18));
+  --sidebar-activo-texto: var(--pers-menu-activo, #ffffff);
+  --header-bg: var(--pers-header-bg, #161618);
+  --header-texto: var(--pers-header-texto, #ffffff);
+  --header-borde: var(--pers-header-borde, rgba(255, 255, 255, 0.14));
+  --color-texto-boton-secundario: var(--pers-texto, #fafafa);
+  --ok: var(--pers-ok, #e10600);
 }
 
 .kancha-shell {
   --sidebar-ancho-actual: 256px;
+  width: 100%;
+  min-width: 100%;
   min-height: 100dvh;
+  display: block;
   background-color: var(--fondo);
   color: var(--texto);
   transition: background-color 0.28s ease, color 0.28s ease;
@@ -884,7 +940,7 @@ a {
   align-items: center;
   justify-content: center;
   text-decoration: none;
-  color: var(--texto);
+  color: var(--sidebar-hover-texto, var(--texto));
 }
 
 .kancha-sidebar__wordmark {
@@ -894,7 +950,7 @@ a {
 }
 
 .kancha-sidebar__monograma {
-  color: var(--texto);
+  color: var(--sidebar-hover-texto, var(--texto));
 }
 
 .kancha-sidebar__pin {
@@ -965,8 +1021,8 @@ a {
 }
 
 .kancha-sidebar__club-info strong {
-  font-size: 0.82rem;
-  color: var(--texto);
+  font-size: 1.08rem;
+  color: var(--sidebar-hover-texto, var(--texto));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -976,7 +1032,7 @@ a {
   font-size: 0.68rem;
   font-weight: 600;
   letter-spacing: 0.06em;
-  color: var(--texto-suave);
+  color: var(--sidebar-texto, var(--texto-suave));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1003,7 +1059,8 @@ a {
   font-size: 0.66rem;
   font-weight: 700;
   letter-spacing: 0.12em;
-  color: var(--texto-suave);
+  color: var(--sidebar-texto, var(--texto-suave));
+  opacity: 0.8;
 }
 
 .kancha-sidebar__item {
@@ -1013,7 +1070,7 @@ a {
   gap: 0.75rem;
   padding: 0.6rem 0.72rem;
   border-radius: 0.45rem;
-  color: var(--texto-suave);
+  color: var(--sidebar-texto, var(--texto-suave));
   text-decoration: none;
   font-size: 0.87rem;
   font-weight: 500;
@@ -1027,13 +1084,13 @@ a {
 }
 
 .kancha-sidebar__item:hover {
-  background: rgba(127, 127, 127, 0.1);
-  color: var(--texto);
+  background: var(--sidebar-hover-bg, rgba(127, 127, 127, 0.1));
+  color: var(--sidebar-hover-texto, var(--texto));
 }
 
 .kancha-sidebar__item.activo {
-  background: color-mix(in srgb, var(--color-club-primario, #e10600) 14%, transparent);
-  color: var(--color-club-primario, var(--ok));
+  background: var(--sidebar-activo-bg, color-mix(in srgb, var(--color-club-primario, #e10600) 14%, transparent));
+  color: var(--sidebar-activo-texto, var(--ok));
   font-weight: 700;
 }
 
@@ -1044,7 +1101,7 @@ a {
   top: 6px;
   bottom: 6px;
   width: 3.5px;
-  background: var(--color-club-primario, var(--ok));
+  background: var(--sidebar-activo-texto, var(--ok));
   border-radius: 0 3px 3px 0;
 }
 
@@ -1146,16 +1203,52 @@ a {
   height: 36px;
   border-radius: 0.45rem;
   border: 1px solid var(--header-borde);
-  background: var(--superficie);
-  color: var(--texto);
+  background: transparent;
+  color: var(--header-texto);
   cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
 
 .kancha-header__menu-btn:hover,
 .kancha-header__tema-btn:hover {
-  border-color: var(--color-club-primario, var(--ok));
-  color: var(--color-club-primario, var(--ok));
+  border-color: var(--sidebar-activo-texto, var(--ok));
+  background: var(--sidebar-hover-bg, rgba(127, 127, 127, 0.12));
+}
+
+/* Selector de los 3 modos en el header: Claro, Oscuro, Personalizado */
+.kancha-modos-tema {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 0.5rem;
+  border: 1px solid var(--header-borde);
+  background: rgba(127, 127, 127, 0.1);
+}
+
+.kancha-modo-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 0.36rem;
+  background: transparent;
+  color: var(--header-texto);
+  opacity: 0.72;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+}
+
+.kancha-modo-btn:hover {
+  opacity: 1;
+  background: rgba(127, 127, 127, 0.15);
+}
+
+.kancha-modo-btn.activo {
+  opacity: 1;
+  background: var(--color-club-primario, #e10600);
+  color: var(--color-texto-boton-primario, #ffffff);
 }
 
 .kancha-header__menu-btn.movil {
@@ -1166,14 +1259,48 @@ a {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-weight: 700;
-  font-size: 1rem;
-  letter-spacing: 0.01em;
+  color: var(--header-texto);
+  font-family: var(--font-display), 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  font-weight: 800;
+  font-style: italic;
+  font-size: 1.2rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .kancha-header__balon {
-  color: var(--color-club-primario, var(--ok));
+  color: var(--sidebar-activo-texto, var(--ok));
   flex-shrink: 0;
+}
+
+.kancha-titulo-equipo {
+  font-family: var(--font-display), 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  line-height: 1.05;
+}
+
+/* Marca de agua transparente fija abajo a la derecha visible sobre cualquier tema */
+.kancha-marca-agua {
+  position: fixed;
+  right: 1.35rem;
+  bottom: 1.05rem;
+  z-index: 35;
+  pointer-events: none;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--texto);
+  opacity: 0.24;
+  font-family: var(--font-display), 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .kancha-shell__contenido {
@@ -1216,6 +1343,12 @@ a {
     width: 100%;
     max-width: 100%;
   }
+
+  .kancha-marca-agua {
+    right: 0.85rem;
+    bottom: calc(4.45rem + env(safe-area-inset-bottom));
+    font-size: 0.92rem;
+  }
 }
 
 /* ---------- Marca personalizable de club en sidebar ---------- */
@@ -1249,7 +1382,7 @@ a {
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--texto-suave);
+  color: var(--sidebar-texto, var(--texto-suave));
   opacity: 0.75;
 }
 

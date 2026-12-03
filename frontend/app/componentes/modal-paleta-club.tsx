@@ -56,6 +56,7 @@ export function ModalPaletaClub({
   useEffect(() => {
     if (abierto && !temaOriginalRef.current) {
       temaOriginalRef.current = calcularVariablesTema(colores[0], colores[1], colores[2], colorFondo);
+      window.dispatchEvent(new CustomEvent('kancha:modo-tema', { detail: 'personalizado' }));
     }
   }, [abierto, colores, colorFondo]);
 
@@ -233,7 +234,7 @@ export function ModalPaletaClub({
                     boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
                   }}
                 >
-                  🌫️ Fondo Claro (Gris Perla)
+                  Fondo Claro (Gris Perla)
                 </button>
 
                 <button
@@ -251,7 +252,7 @@ export function ModalPaletaClub({
                     boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
                   }}
                 >
-                  🌙 Fondo Oscuro (Noche Pro)
+                  Fondo Oscuro (Noche Pro)
                 </button>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>

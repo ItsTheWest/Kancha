@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { ClubItem } from '../../lib/api';
+import { calcularContrasteTexto } from '../../lib/tema';
 import { cambiarClubActivo } from '../acciones/clubes';
 import { AnimacionTema } from './animacion-tema';
 import { IconoAjustes, IconoCheck } from './iconos-deporte';
@@ -112,7 +113,7 @@ export function SelectorClub({ clubes, clubActivoId }: SelectorClubProps) {
               height: '20px',
               borderRadius: '0.25rem',
               backgroundColor: clubActual?.colorPrimario ?? 'var(--ok)',
-              color: '#04130c',
+              color: calcularContrasteTexto(clubActual?.colorPrimario ?? '#e10600'),
               fontSize: '0.65rem',
               fontWeight: 700,
               display: 'flex',
@@ -123,7 +124,7 @@ export function SelectorClub({ clubes, clubActivoId }: SelectorClubProps) {
             {clubActual?.nombre.slice(0, 1).toUpperCase()}
           </span>
         )}
-        <span style={{ fontWeight: 600, maxWidth: '9rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <span className="kancha-titulo-equipo" style={{ fontSize: '1rem', maxWidth: '9.5rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {clubActual?.nombre}
         </span>
         <span style={{ fontSize: '0.65rem', color: 'var(--texto-suave)' }}>▼</span>
@@ -180,7 +181,7 @@ export function SelectorClub({ clubes, clubActivoId }: SelectorClubProps) {
                       backgroundColor: c.colorPrimario,
                     }}
                   />
-                  <span style={{ fontWeight: esActivo ? 600 : 400 }}>{c.nombre}</span>
+                  <span className="kancha-titulo-equipo" style={{ fontSize: '0.95rem', fontWeight: esActivo ? 800 : 700 }}>{c.nombre}</span>
                 </div>
                 {esActivo && (
                   <span style={{ color: 'var(--ok)', display: 'inline-flex' }}>

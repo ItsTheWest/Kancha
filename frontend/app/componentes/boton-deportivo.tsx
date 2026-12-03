@@ -139,7 +139,7 @@ export function BotonDeportivo({
     }
     const id = window.setInterval(() => {
       setIndice((prev) => (prev + 1) % SECUENCIA_DEPORTE.length);
-    }, 340);
+    }, 1150);
     return () => window.clearInterval(id);
   }, [cargando]);
 

@@ -2,11 +2,12 @@ import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
 import { requerirSesion } from '../../lib/sesion';
 import { COOKIE_CLUB_ACTIVO } from '../../lib/cookies';
-import { calcularLuminancia, calcularVariablesTema } from '../../lib/tema';
+import { calcularLuminancia, calcularVariablesTema, type ModoTemaPrivado } from '../../lib/tema';
 import { obtenerMisClubes } from '../acciones/clubes';
 import { ShellPrivado } from '../componentes/shell-privado';
 
 export const dynamic = 'force-dynamic';
+const COOKIE_MODO_TEMA = 'kancha_modo_tema';
 
 // Toda página privada cuelga de este layout: sin sesión válida en el backend, no hay render.
 export default async function LayoutPrivado({ children }: { children: ReactNode }) {
@@ -15,6 +16,7 @@ export default async function LayoutPrivado({ children }: { children: ReactNode 
 
   const cookieStore = await cookies();
   const idGuardado = cookieStore.get(COOKIE_CLUB_ACTIVO)?.value;
+  const modoGuardado = cookieStore.get(COOKIE_MODO_TEMA)?.value as ModoTemaPrivado | undefined;
 
   const clubActivo = misClubes.find((c) => c.id === idGuardado) || misClubes[0] || null;
 
@@ -39,6 +41,17 @@ export default async function LayoutPrivado({ children }: { children: ReactNode 
       ) as unknown as Record<string, string>)
     : null;
 
+  let temaInicialModo: ModoTemaPrivado =
+    modoGuardado === 'claro' || modoGuardado === 'oscuro' || modoGuardado === 'personalizado'
+      ? modoGuardado
+      : clubActivo
+        ? 'personalizado'
+        : 'oscuro';
+
+  if (!clubActivo && temaInicialModo === 'personalizado') {
+    temaInicialModo = 'oscuro';
+  }
+
   const temaInicialOscuro = clubActivo?.colorFondo
     ? calcularLuminancia(clubActivo.colorFondo) <= 0.42
     : true;
@@ -55,7 +68,23 @@ export default async function LayoutPrivado({ children }: { children: ReactNode 
                 --color-club-secundario: ${estiloTema['--color-club-secundario']};
                 --color-club-acento: ${estiloTema['--color-club-acento']};
                 --color-texto-boton-primario: ${estiloTema['--color-texto-boton-primario']};
-                --ok: ${estiloTema['--ok']};
+                --color-acento-claro: ${estiloTema['--color-acento-claro']};
+                --color-acento-oscuro: ${estiloTema['--color-acento-oscuro']};
+                --pers-fondo: ${estiloTema['--fondo']};
+                --pers-superficie: ${estiloTema['--superficie']};
+                --pers-borde: ${estiloTema['--borde']};
+                --pers-texto: ${estiloTema['--texto']};
+                --pers-texto-suave: ${estiloTema['--texto-suave']};
+                --pers-header-bg: ${estiloTema['--header-bg']};
+                --pers-header-texto: ${estiloTema['--header-texto']};
+                --pers-header-borde: ${estiloTema['--header-borde']};
+                --pers-menu-bg: ${estiloTema['--menu-bg']};
+                --pers-menu-texto: ${estiloTema['--menu-texto']};
+                --pers-menu-hover-bg: ${estiloTema['--menu-hover-bg']};
+                --pers-menu-hover-texto: ${estiloTema['--menu-hover-texto']};
+                --pers-menu-activo: ${estiloTema['--menu-activo']};
+                --pers-menu-activo-bg: ${estiloTema['--menu-activo-bg']};
+                --pers-ok: ${estiloTema['--ok']};
               }
             `,
           }}
@@ -67,6 +96,7 @@ export default async function LayoutPrivado({ children }: { children: ReactNode 
         clubes={misClubes}
         clubActivo={clubActivo}
         temaInicialOscuro={temaInicialOscuro}
+        temaInicialModo={temaInicialModo}
       >
         {children}
       </ShellPrivado>

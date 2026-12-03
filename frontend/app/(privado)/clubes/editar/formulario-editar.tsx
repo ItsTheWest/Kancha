@@ -6,6 +6,7 @@ import {
   aplicarTemaAlDocumento,
   calcularContrasteTexto,
   calcularVariablesTema,
+  limpiarTemaDinamico,
   type OpcionPaleta,
 } from '../../../../lib/tema';
 import { actualizarClubAction } from '../../../acciones/clubes';
@@ -31,20 +32,28 @@ export function FormularioEditarClub({ club }: FormularioEditarClubProps) {
   const [removerFondo, setRemoverFondo] = useState(false);
   const [tieneFondo, setTieneFondo] = useState(false);
   const [colores, setColores] = useState<[string, string, string]>([
-    club.colorPrimario || '#3ecf8e',
-    club.colorSecundario || '#1f7a52',
-    club.colorAcento || '#6ef0b0',
+    club.colorPrimario || '#e10600',
+    club.colorSecundario || '#161618',
+    club.colorAcento || '#ff4a42',
   ]);
-  const [colorFondo, setColorFondo] = useState<string>(club.colorFondo || '#0b0f14');
+  const [colorFondo, setColorFondo] = useState<string>(club.colorFondo || '#0a0a0a');
   const [coloresDetectados, setColoresDetectados] = useState<string[]>([]);
   const [opcionesPaleta, setOpcionesPaleta] = useState<OpcionPaleta[]>([]);
   const [modalAbierto, setModalAbierto] = useState(false);
+  const haEditadoRef = useRef(false);
 
-  // APLICACIÓN EN TIEMPO REAL: Cada cambio de color en el formulario actualiza inmediatamente el fondo, navbar y botones
+  // Vista previa en vivo únicamente cuando el usuario cambia colores o fondo manualmente
   useEffect(() => {
+    if (!haEditadoRef.current) return;
     const vars = calcularVariablesTema(colores[0], colores[1], colores[2], colorFondo);
     aplicarTemaAlDocumento(vars);
   }, [colores, colorFondo]);
+
+  useEffect(() => {
+    return () => {
+      limpiarTemaDinamico();
+    };
+  }, []);
 
   const alSeleccionarArchivo = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -76,6 +85,7 @@ export function FormularioEditarClub({ club }: FormularioEditarClubProps) {
   };
 
   const alCambiarColor = (indice: 0 | 1 | 2, nuevoHex: string) => {
+    haEditadoRef.current = true;
     setColores((prev) => {
       const copia = [...prev] as [string, string, string];
       copia[indice] = nuevoHex;
@@ -88,13 +98,15 @@ export function FormularioEditarClub({ club }: FormularioEditarClubProps) {
     nuevoFondo: string,
     guardarInmediatamente?: boolean
   ) => {
+    haEditadoRef.current = true;
     setColores(nuevosColores);
     setColorFondo(nuevoFondo);
     setModalAbierto(false);
 
-    // Aplicar inmediatamente al DOM global
+    // Activar modo personalizado y aplicar variables en vivo
     const vars = calcularVariablesTema(nuevosColores[0], nuevosColores[1], nuevosColores[2], nuevoFondo);
     aplicarTemaAlDocumento(vars);
+    window.dispatchEvent(new CustomEvent('kancha:modo-tema', { detail: 'personalizado' }));
 
     // Si el usuario presionó "Guardar y Aplicar a Toda la Plataforma", persistir inmediatamente en base de datos
     if (guardarInmediatamente && formRef.current) {
@@ -287,7 +299,10 @@ export function FormularioEditarClub({ club }: FormularioEditarClubProps) {
         colores={colores}
         alCambiarColor={alCambiarColor}
         colorFondo={colorFondo}
-        alCambiarColorFondo={(nuevoFondo) => setColorFondo(nuevoFondo)}
+        alCambiarColorFondo={(nuevoFondo) => {
+          haEditadoRef.current = true;
+          setColorFondo(nuevoFondo);
+        }}
         tieneFondoDetectado={tieneFondo}
         removerFondoActivo={removerFondo}
         alAlternarRemoverFondo={alAlternarFondo}

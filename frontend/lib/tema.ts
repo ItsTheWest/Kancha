@@ -10,6 +10,8 @@ export interface OpcionPaleta {
   tipoFondo: 'oscuro' | 'claro';
 }
 
+export type ModoTemaPrivado = 'claro' | 'oscuro' | 'personalizado';
+
 export interface VariablesTema {
   [key: string]: string;
   '--color-club-primario': string;
@@ -17,6 +19,8 @@ export interface VariablesTema {
   '--color-club-acento': string;
   '--color-texto-boton-primario': string;
   '--color-texto-boton-secundario': string;
+  '--color-acento-claro': string;
+  '--color-acento-oscuro': string;
   '--fondo': string;
   '--superficie': string;
   '--borde': string;
@@ -30,6 +34,7 @@ export interface VariablesTema {
   '--menu-hover-bg': string;
   '--menu-hover-texto': string;
   '--menu-activo': string;
+  '--menu-activo-bg': string;
   '--ok': string;
 }
 
@@ -92,6 +97,22 @@ export function ajustarBrillo(hex: string, porcentaje: number): string {
   const { r, g, b } = hexARgb(hex);
   const delta = Math.round(255 * (porcentaje / 100));
   return rgbAHex(r + delta, g + delta, b + delta);
+}
+
+/**
+ * Garantiza un ratio mínimo de contraste entre un color de texto/icono y su fondo
+ * aclarando u oscureciendo progresivamente hacia blanco o negro.
+ */
+export function asegurarContrasteColor(hexFg: string, hexBg: string, ratioMinimo = 4.5): string {
+  if (calcularRatioContraste(hexFg, hexBg) >= ratioMinimo) return hexFg;
+  const destino = calcularLuminancia(hexBg) > 0.42 ? '#0a0a0a' : '#ffffff';
+  for (let paso = 1; paso <= 10; paso++) {
+    const candidato = mezclarColores(hexFg, destino, paso / 10);
+    if (calcularRatioContraste(candidato, hexBg) >= ratioMinimo) {
+      return candidato;
+    }
+  }
+  return destino;
 }
 
 /**
@@ -199,16 +220,22 @@ export function calcularVariablesTema(
     textoSuaveBase = '#93a1b3';
   }
 
-  // Header y Menú: el colorSecundario viste directamente el Header / Navbar
+  // Header y Menú: el colorSecundario viste directamente el Header y la barra lateral en modo personalizado
   const headerBg = colorSecundario;
   const headerTexto = calcularContrasteTexto(headerBg);
-  const headerBorde = esFondoClaro ? 'rgba(0, 0, 0, 0.12)' : 'rgba(255, 255, 255, 0.1)';
+  const headerBorde = esFondoClaro ? 'rgba(0, 0, 0, 0.14)' : 'rgba(255, 255, 255, 0.14)';
 
   const menuBg = colorSecundario;
   const lumMenu = calcularLuminancia(menuBg);
-  const menuTexto = lumMenu > 0.4 ? '#1e293b' : '#cbd5e1';
-  const menuHoverBg = lumMenu > 0.4 ? 'rgba(0, 0, 0, 0.08)' : 'rgba(255, 255, 255, 0.12)';
-  const menuHoverTexto = lumMenu > 0.4 ? '#0f172a' : '#ffffff';
+  const menuTexto = lumMenu > 0.42 ? '#1e293b' : '#e2e8f0';
+  const menuHoverBg = lumMenu > 0.42 ? 'rgba(0, 0, 0, 0.09)' : 'rgba(255, 255, 255, 0.14)';
+  const menuHoverTexto = lumMenu > 0.42 ? '#0a0a0a' : '#ffffff';
+  const menuActivo = asegurarContrasteColor(colorAcento, menuBg, 4.5);
+  const menuActivoBg = lumMenu > 0.42 ? 'rgba(0, 0, 0, 0.12)' : 'rgba(255, 255, 255, 0.18)';
+
+  const acentoClaro = asegurarContrasteColor(colorPrimario, '#ffffff', 4.5);
+  const acentoOscuro = asegurarContrasteColor(colorPrimario, '#0e0e11', 4.5);
+  const okPersonalizado = asegurarContrasteColor(colorPrimario, fondoBase, 4.5);
 
   // Los botones secundarios viven sobre el fondo/superficie de la página, su texto debe contrastar con ella:
   const textoBotonSecundario = esFondoClaro ? '#0f172a' : '#e8edf3';
@@ -219,6 +246,8 @@ export function calcularVariablesTema(
     '--color-club-acento': colorAcento,
     '--color-texto-boton-primario': textoBotonPrimario,
     '--color-texto-boton-secundario': textoBotonSecundario,
+    '--color-acento-claro': acentoClaro,
+    '--color-acento-oscuro': acentoOscuro,
     '--fondo': fondoBase,
     '--superficie': superficieBase,
     '--borde': bordeBase,
@@ -231,13 +260,14 @@ export function calcularVariablesTema(
     '--menu-texto': menuTexto,
     '--menu-hover-bg': menuHoverBg,
     '--menu-hover-texto': menuHoverTexto,
-    '--menu-activo': colorAcento,
-    '--ok': colorPrimario,
+    '--menu-activo': menuActivo,
+    '--menu-activo-bg': menuActivoBg,
+    '--ok': okPersonalizado,
   };
 }
 
 /**
- * Aplica de forma inmediata y en tiempo real las variables de tema al DOM global (head style, html, body y barra).
+ * Actualiza en vivo las variables del modo "personalizado" sin romper los modos Claro y Oscuro.
  */
 export function aplicarTemaAlDocumento(vars: VariablesTema | Record<string, string>) {
   if (typeof document === 'undefined') return;
@@ -247,21 +277,39 @@ export function aplicarTemaAlDocumento(vars: VariablesTema | Record<string, stri
     styleEl.id = 'kancha-tema-dinamico';
     document.head.appendChild(styleEl);
   }
-  const cssReglas = Object.entries(vars)
-    .map(([k, v]) => `${k}: ${v} !important;`)
+
+  const mapaPersonalizado: Record<string, string> = {
+    '--color-club-primario': vars['--color-club-primario'] ?? '#e10600',
+    '--color-club-secundario': vars['--color-club-secundario'] ?? '#161618',
+    '--color-club-acento': vars['--color-club-acento'] ?? '#ff4a42',
+    '--color-texto-boton-primario': vars['--color-texto-boton-primario'] ?? '#ffffff',
+    '--color-acento-claro': vars['--color-acento-claro'] ?? '#e10600',
+    '--color-acento-oscuro': vars['--color-acento-oscuro'] ?? '#ff4a42',
+    '--pers-fondo': vars['--fondo'] ?? '#0a0a0a',
+    '--pers-superficie': vars['--superficie'] ?? '#141416',
+    '--pers-borde': vars['--borde'] ?? '#27272a',
+    '--pers-texto': vars['--texto'] ?? '#fafafa',
+    '--pers-texto-suave': vars['--texto-suave'] ?? '#a1a1aa',
+    '--pers-header-bg': vars['--header-bg'] ?? '#161618',
+    '--pers-header-texto': vars['--header-texto'] ?? '#ffffff',
+    '--pers-header-borde': vars['--header-borde'] ?? 'rgba(255,255,255,0.14)',
+    '--pers-menu-bg': vars['--menu-bg'] ?? '#161618',
+    '--pers-menu-texto': vars['--menu-texto'] ?? '#e2e8f0',
+    '--pers-menu-hover-bg': vars['--menu-hover-bg'] ?? 'rgba(255,255,255,0.14)',
+    '--pers-menu-hover-texto': vars['--menu-hover-texto'] ?? '#ffffff',
+    '--pers-menu-activo': vars['--menu-activo'] ?? '#ffffff',
+    '--pers-menu-activo-bg': vars['--menu-activo-bg'] ?? 'rgba(255,255,255,0.18)',
+    '--pers-ok': vars['--ok'] ?? '#e10600',
+  };
+
+  const cssReglas = Object.entries(mapaPersonalizado)
+    .map(([k, v]) => `${k}: ${v};`)
     .join('\n');
-  styleEl.textContent = `
-    :root, html, body {
-      ${cssReglas}
-      background-color: var(--fondo) !important;
-      color: var(--texto) !important;
-    }
-    .barra {
-      background: var(--header-bg, var(--superficie)) !important;
-      border-bottom: 1px solid var(--header-borde, var(--borde)) !important;
-      color: var(--header-texto, var(--texto)) !important;
-    }
-  `;
-  if (vars['--fondo']) document.body.style.backgroundColor = vars['--fondo'];
-  if (vars['--texto']) document.body.style.color = vars['--texto'];
+
+  styleEl.textContent = `:root {\n${cssReglas}\n}`;
+}
+
+export function limpiarTemaDinamico() {
+  if (typeof document === 'undefined') return;
+  document.getElementById('kancha-tema-dinamico')?.remove();
 }

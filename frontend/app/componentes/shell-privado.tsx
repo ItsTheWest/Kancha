@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { ClubItem, Perfil } from '../../lib/api';
+import type { ModoTemaPrivado } from '../../lib/tema';
 import { cerrarSesion } from '../acciones/auth';
 import {
   IconoAjustes,
@@ -14,6 +15,7 @@ import {
   IconoInicio,
   IconoKanchaK,
   IconoLuna,
+  IconoPaleta,
   IconoPanelFijar,
   IconoPerfil,
   IconoPlantilla,
@@ -30,6 +32,7 @@ interface ShellPrivadoProps {
   clubes: ClubItem[];
   clubActivo: ClubItem | null;
   temaInicialOscuro: boolean;
+  temaInicialModo: ModoTemaPrivado;
   children: ReactNode;
 }
 
@@ -37,16 +40,16 @@ const CLAVE_SIDEBAR = 'kancha-sidebar-fija';
 const CLAVE_TEMA_MODO = 'kancha-tema-sistema';
 
 function tituloPorRuta(ruta: string): string {
-  if (ruta === '/') return 'Panel Principal';
-  if (ruta.startsWith('/clubes/categorias')) return 'Categorías';
-  if (ruta.startsWith('/clubes/plantilla')) return 'Plantilla';
-  if (ruta.startsWith('/clubes/alineaciones')) return 'Alineaciones';
-  if (ruta.startsWith('/clubes/editar')) return 'Identidad del Club';
-  if (ruta.startsWith('/clubes/nuevo')) return 'Crear Club';
-  if (ruta.startsWith('/clubes')) return 'Mis Clubes';
-  if (ruta.startsWith('/perfil/verificacion')) return 'Verificación de Identidad';
-  if (ruta.startsWith('/perfil')) return 'Perfil y Carnet';
-  return 'Panel Principal';
+  if (ruta === '/') return 'PANEL PRINCIPAL';
+  if (ruta.startsWith('/clubes/categorias')) return 'CATEGORÍAS';
+  if (ruta.startsWith('/clubes/plantilla')) return 'PLANTILLA';
+  if (ruta.startsWith('/clubes/alineaciones')) return 'ALINEACIONES';
+  if (ruta.startsWith('/clubes/editar')) return 'IDENTIDAD DEL CLUB';
+  if (ruta.startsWith('/clubes/nuevo')) return 'CREAR CLUB';
+  if (ruta.startsWith('/clubes')) return 'MIS CLUBES';
+  if (ruta.startsWith('/perfil/verificacion')) return 'VERIFICACIÓN DE IDENTIDAD';
+  if (ruta.startsWith('/perfil')) return 'PERFIL Y CARNET';
+  return 'PANEL PRINCIPAL';
 }
 
 export function ShellPrivado({
@@ -54,6 +57,7 @@ export function ShellPrivado({
   clubes,
   clubActivo,
   temaInicialOscuro,
+  temaInicialModo,
   children,
 }: ShellPrivadoProps) {
   const ruta = usePathname();
@@ -61,36 +65,38 @@ export function ShellPrivado({
   const [fija, setFija] = useState(true);
   const [hoverExpandida, setHoverExpandida] = useState(false);
   const [abiertaMovil, setAbiertaMovil] = useState(false);
-  const [temaOscuro, setTemaOscuro] = useState(temaInicialOscuro);
+  const [modoTema, setModoTema] = useState<ModoTemaPrivado>(temaInicialModo);
 
-  // Hidratar preferencias guardadas o tema del sistema operativo
+  // Hidratar preferencias guardadas y escuchar actualizaciones desde el personalizador
   useEffect(() => {
     const sidebarGuardada = localStorage.getItem(CLAVE_SIDEBAR);
     if (sidebarGuardada === 'false') setFija(false);
 
-    const temaGuardado = localStorage.getItem(CLAVE_TEMA_MODO);
-    if (temaGuardado === 'oscuro') {
-      setTemaOscuro(true);
-    } else if (temaGuardado === 'claro') {
-      setTemaOscuro(false);
-    } else {
-      const mq = window.matchMedia('(prefers-color-scheme: dark)');
-      setTemaOscuro(mq.matches);
-      const escucharSistema = (e: MediaQueryListEvent) => {
-        if (!localStorage.getItem(CLAVE_TEMA_MODO)) {
-          setTemaOscuro(e.matches);
-        }
-      };
-      mq.addEventListener('change', escucharSistema);
-      return () => mq.removeEventListener('change', escucharSistema);
+    const temaGuardado = localStorage.getItem(CLAVE_TEMA_MODO) as ModoTemaPrivado | null;
+    if (temaGuardado === 'oscuro' || temaGuardado === 'claro') {
+      setModoTema(temaGuardado);
+    } else if (temaGuardado === 'personalizado' && clubActivo) {
+      setModoTema('personalizado');
     }
-  }, []);
 
-  // Sincronizar tema del sistema (oscuro / claro) sobre el documento manteniendo los colores principales
+    const alCambiarExterno = (ev: Event) => {
+      const detalle = (ev as CustomEvent<ModoTemaPrivado>).detail;
+      if (detalle === 'claro' || detalle === 'oscuro' || (detalle === 'personalizado' && clubActivo)) {
+        setModoTema(detalle);
+        localStorage.setItem(CLAVE_TEMA_MODO, detalle);
+        document.cookie = `kancha_modo_tema=${detalle}; path=/; max-age=31536000; SameSite=Lax`;
+      }
+    };
+    window.addEventListener('kancha:modo-tema', alCambiarExterno);
+    return () => window.removeEventListener('kancha:modo-tema', alCambiarExterno);
+  }, [clubActivo]);
+
+  // Sincronizar modo (claro / oscuro / personalizado) sobre el documento completo
   useEffect(() => {
-    const modo = temaOscuro ? 'oscuro' : 'claro';
-    document.documentElement.setAttribute('data-tema-privado', modo);
-  }, [temaOscuro]);
+    const efectivo: ModoTemaPrivado =
+      !clubActivo && modoTema === 'personalizado' ? 'oscuro' : modoTema;
+    document.documentElement.setAttribute('data-tema-privado', efectivo);
+  }, [modoTema, clubActivo]);
 
   // Cerrar drawer móvil al navegar
   useEffect(() => {
@@ -104,22 +110,26 @@ export function ShellPrivado({
     if (!siguiente) setHoverExpandida(false);
   }
 
-  function alternarTema() {
-    const siguiente = !temaOscuro;
-    setTemaOscuro(siguiente);
-    localStorage.setItem(CLAVE_TEMA_MODO, siguiente ? 'oscuro' : 'claro');
+  function seleccionarModoTema(nuevoModo: ModoTemaPrivado) {
+    setModoTema(nuevoModo);
+    localStorage.setItem(CLAVE_TEMA_MODO, nuevoModo);
+    document.cookie = `kancha_modo_tema=${nuevoModo}; path=/; max-age=31536000; SameSite=Lax`;
   }
 
   const expandida = fija || hoverExpandida;
   const esOnboarding = ruta.startsWith('/completar-perfil') || ruta.startsWith('/verificar-correo');
   const tituloRuta = tituloPorRuta(ruta);
+  const modoEfectivo: ModoTemaPrivado =
+    !clubActivo && modoTema === 'personalizado' ? 'oscuro' : modoTema;
+  const esOscuroLogo =
+    modoEfectivo === 'oscuro' || (modoEfectivo === 'personalizado' && temaInicialOscuro);
 
   // Al iniciar sesión por primera vez con Google o verificar correo, no mostramos menú lateral ni barra de navegación
   if (esOnboarding) {
     return (
       <div
         className="kancha-onboarding"
-        data-tema-privado={temaOscuro ? 'oscuro' : 'claro'}
+        data-tema-privado={modoEfectivo === 'claro' ? 'claro' : 'oscuro'}
       >
         <FondoRegistro />
 
@@ -139,7 +149,7 @@ export function ShellPrivado({
             <div className="kancha-onboarding__logo">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={temaOscuro ? '/kancha-wordmark-claro.png' : '/kancha-wordmark-oscuro.png'}
+                src={modoEfectivo === 'claro' ? '/kancha-wordmark-oscuro.png' : '/kancha-wordmark-claro.png'}
                 alt="Kancha"
                 className="kancha-onboarding__wordmark"
               />
@@ -199,7 +209,7 @@ export function ShellPrivado({
   return (
     <div
       className={`kancha-shell${fija ? ' sidebar-fija' : ''}${expandida ? ' sidebar-expandida' : ' sidebar-compacta'}${abiertaMovil ? ' movil-abierta' : ''}`}
-      data-tema-privado={temaOscuro ? 'oscuro' : 'claro'}
+      data-tema-privado={modoEfectivo}
     >
       {/* Fondo oscuro en móvil cuando se abre el drawer */}
       {abiertaMovil && (
@@ -241,18 +251,18 @@ export function ShellPrivado({
               </div>
               {(expandida || abiertaMovil) && (
                 <div className="kancha-sidebar__club-info">
-                  <strong>{clubActivo.nombre}</strong>
-                  <span>{clubActivo.deporte.toUpperCase()}{clubActivo.ciudad ? ` · ${clubActivo.ciudad}` : ''}</span>
+                  <strong className="kancha-titulo-equipo">{clubActivo.nombre}</strong>
+                  <span>{clubActivo.deporte.toUpperCase()}{clubActivo.ciudad ? ` · ${clubActivo.ciudad.toUpperCase()}` : ''}</span>
                 </div>
               )}
             </Link>
           ) : (
-            <Link href="/" className="kancha-sidebar__logo-enlace" title="Kancha">
+            <Link href="/" className="kancha-sidebar__logo-enlace" title="KANCHA">
               {expandida || abiertaMovil ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={temaOscuro ? '/kancha-wordmark-claro.png' : '/kancha-wordmark-oscuro.png'}
-                  alt="Kancha"
+                  src={esOscuroLogo ? '/kancha-wordmark-claro.png' : '/kancha-wordmark-oscuro.png'}
+                  alt="KANCHA"
                   className="kancha-sidebar__wordmark"
                 />
               ) : (
@@ -358,20 +368,54 @@ export function ShellPrivado({
 
           <div className="kancha-header__der">
             <SelectorClub clubes={clubes} clubActivoId={clubActivo?.id} />
-            <button
-              type="button"
-              className="kancha-header__tema-btn"
-              onClick={alternarTema}
-              title={temaOscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-              aria-label={temaOscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-            >
-              {temaOscuro ? <IconoSol /> : <IconoLuna />}
-            </button>
+
+            {/* 3 Modos de apariencia: Claro, Oscuro y Personalizado (paleta de colores del club) */}
+            <div className="kancha-modos-tema" role="group" aria-label="Modo de color">
+              <button
+                type="button"
+                className={`kancha-modo-btn${modoEfectivo === 'claro' ? ' activo' : ''}`}
+                onClick={() => seleccionarModoTema('claro')}
+                title="Modo Claro"
+                aria-label="Modo Claro"
+                aria-pressed={modoEfectivo === 'claro'}
+              >
+                <IconoSol width={15} height={15} />
+              </button>
+              <button
+                type="button"
+                className={`kancha-modo-btn${modoEfectivo === 'oscuro' ? ' activo' : ''}`}
+                onClick={() => seleccionarModoTema('oscuro')}
+                title="Modo Oscuro"
+                aria-label="Modo Oscuro"
+                aria-pressed={modoEfectivo === 'oscuro'}
+              >
+                <IconoLuna width={15} height={15} />
+              </button>
+              {clubActivo && (
+                <button
+                  type="button"
+                  className={`kancha-modo-btn${modoEfectivo === 'personalizado' ? ' activo' : ''}`}
+                  onClick={() => seleccionarModoTema('personalizado')}
+                  title={`Modo Personalizado (${clubActivo.nombre})`}
+                  aria-label="Modo Personalizado del Club"
+                  aria-pressed={modoEfectivo === 'personalizado'}
+                >
+                  <IconoPaleta width={15} height={15} />
+                </button>
+              )}
+            </div>
+
             <MenuUsuario perfil={perfil} />
           </div>
         </header>
 
         <div className="kancha-shell__contenido">{children}</div>
+      </div>
+
+      {/* Marca de agua transparente de Kancha fija abajo a la derecha */}
+      <div className="kancha-marca-agua" aria-hidden="true">
+        <IconoKanchaK width={18} height={18} />
+        <span>KANCHA</span>
       </div>
 
       <NavegacionInferior tieneClub={Boolean(clubActivo)} />

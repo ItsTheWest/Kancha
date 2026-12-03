@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { requerirSesion } from '../../lib/sesion';
 import { COOKIE_CLUB_ACTIVO } from '../../lib/cookies';
+import { calcularContrasteTexto } from '../../lib/tema';
 import { obtenerMisClubes } from '../acciones/clubes';
 import {
   IconoAjustes,
@@ -47,7 +48,9 @@ export default async function Inicio() {
 
   return (
     <main style={{ width: 'min(48rem, 100%)' }}>
-      <h1>Kancha</h1>
+      <h1 className="kancha-titulo-equipo" style={{ fontSize: '2.2rem', margin: '0 0 0.25rem' }}>
+        {clubActivo ? clubActivo.nombre : 'Kancha'}
+      </h1>
       <p className="sub">Gestión deportiva institucional</p>
 
       {/* Tarjeta del Club Activo */}
@@ -81,7 +84,7 @@ export default async function Inicio() {
                   height: '48px',
                   borderRadius: '0.5rem',
                   background: clubActivo.colorPrimario ?? 'var(--ok)',
-                  color: '#04130c',
+                  color: calcularContrasteTexto(clubActivo.colorPrimario ?? '#e10600'),
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -93,10 +96,10 @@ export default async function Inicio() {
               </div>
             )}
             <div>
-              <h2 style={{ margin: 0, fontSize: '1.05rem', color: 'var(--texto)', textTransform: 'none' }}>
+              <h2 className="kancha-titulo-equipo" style={{ margin: 0, fontSize: '1.45rem', color: 'var(--texto)' }}>
                 {clubActivo.nombre}
               </h2>
-              <p className="suave" style={{ margin: '0.2rem 0 0', fontSize: '0.8rem' }}>
+              <p className="suave" style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', textTransform: 'uppercase' }}>
                 {clubActivo.deporte.toUpperCase()} {clubActivo.ciudad ? `· ${clubActivo.ciudad}` : ''}
               </p>
             </div>
