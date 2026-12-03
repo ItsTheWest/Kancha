@@ -1,15 +1,15 @@
 :root {
   color-scheme: light dark;
-  --fondo: #0b0f14;
-  --superficie: #141a22;
-  --borde: #243040;
-  --texto: #e8edf3;
-  --texto-suave: #93a1b3;
-  --color-club-primario: #3ecf8e;
-  --color-club-secundario: #1f7a52;
-  --color-club-acento: #6ef0b0;
-  --color-texto-boton-primario: #04130c;
-  --color-texto-boton-secundario: #e8edf3;
+  --fondo: #0a0a0a;
+  --superficie: #141416;
+  --borde: #27272a;
+  --texto: #ffffff;
+  --texto-suave: #a1a1aa;
+  --color-club-primario: #e10600;
+  --color-club-secundario: #161618;
+  --color-club-acento: #ff4a42;
+  --color-texto-boton-primario: #ffffff;
+  --color-texto-boton-secundario: #ffffff;
   --header-bg: var(--superficie);
   --header-texto: var(--texto);
   --header-borde: var(--borde);
@@ -18,8 +18,8 @@
   --menu-hover-bg: rgba(255, 255, 255, 0.08);
   --menu-hover-texto: var(--texto);
   --menu-activo: var(--color-club-primario);
-  --ok: var(--color-club-primario, #3ecf8e);
-  --error: #ff6b6b;
+  --ok: var(--color-club-primario, #e10600);
+  --error: #ff4a42;
 }
 
 * {
@@ -87,7 +87,7 @@ h1 {
 }
 
 .estado[data-estado='up'] {
-  color: var(--ok);
+  color: #10b981;
 }
 
 .estado[data-estado='down'] {
@@ -177,19 +177,38 @@ body:has(.kancha-shell) {
 input,
 select {
   width: 100%;
-  padding: 0.6rem 0.75rem;
+  padding: 0.72rem 0.85rem;
   border: 1px solid var(--borde);
-  border-radius: 0.5rem;
+  border-radius: 0.4rem;
   background: var(--superficie);
   color: var(--texto);
   font: inherit;
-  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    box-shadow 0.22s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+input:hover:not(:disabled):not(:focus):not([type='checkbox']):not([type='radio']):not([type='color']):not([type='file']),
+select:hover:not(:disabled):not(:focus) {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--color-club-primario, #e10600) 65%, transparent);
+  box-shadow:
+    inset 0 -2px 0 0 var(--color-club-primario, #e10600),
+    0 6px 16px -8px color-mix(in srgb, var(--color-club-primario, #e10600) 45%, transparent);
 }
 
 input:focus-visible,
 select:focus-visible {
-  outline: 2px solid var(--ok);
-  outline-offset: 1px;
+  outline: none;
+  transform: translateY(-1px);
+  border-color: var(--color-club-primario, #e10600);
+  box-shadow:
+    inset 0 -2px 0 0 var(--color-club-primario, #e10600),
+    0 0 0 3px color-mix(in srgb, var(--color-club-primario, #e10600) 26%, transparent),
+    0 8px 20px -8px color-mix(in srgb, var(--color-club-primario, #e10600) 48%, transparent);
 }
 
 input.con-error,
@@ -235,17 +254,17 @@ select.con-error:focus-visible {
 .boton {
   display: inline-block;
   width: 100%;
-  padding: 0.65rem 1rem;
-  border: 1px solid var(--color-club-primario, var(--ok));
-  border-radius: 0.5rem;
-  background: var(--color-club-primario, var(--ok));
-  color: var(--color-texto-boton-primario, #04130c);
+  padding: 0.72rem 1rem;
+  border: 1px solid var(--color-club-primario, #e10600);
+  border-radius: 0.45rem;
+  background: var(--color-club-primario, #e10600);
+  color: var(--color-texto-boton-primario, #ffffff);
   font: inherit;
-  font-weight: 600;
+  font-weight: 700;
   text-align: center;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 0.1s ease, filter 0.15s ease;
+  transition: transform 0.12s ease, filter 0.15s ease, background-color 0.15s ease;
 }
 
 .boton:disabled {
@@ -696,33 +715,33 @@ body:has(.barra-inferior) {
 .kancha-shell[data-tema-privado='oscuro'],
 :root[data-tema-privado='oscuro'] {
   color-scheme: dark;
-  --fondo: #090c11;
-  --superficie: #11161f;
-  --borde: #1f2937;
-  --texto: #f1f5f9;
-  --texto-suave: #94a3b8;
-  --sidebar-bg: #0c1017;
-  --sidebar-borde: #1e2633;
-  --header-bg: rgba(12, 16, 23, 0.88);
-  --header-texto: #f1f5f9;
-  --header-borde: #1e2633;
-  --color-texto-boton-secundario: #f1f5f9;
+  --fondo: #0a0a0a;
+  --superficie: #141416;
+  --borde: #27272a;
+  --texto: #fafafa;
+  --texto-suave: #a1a1aa;
+  --sidebar-bg: #0e0e11;
+  --sidebar-borde: #232329;
+  --header-bg: rgba(14, 14, 17, 0.9);
+  --header-texto: #fafafa;
+  --header-borde: #232329;
+  --color-texto-boton-secundario: #fafafa;
 }
 
 .kancha-shell[data-tema-privado='claro'],
 :root[data-tema-privado='claro'] {
   color-scheme: light;
-  --fondo: #f3f5f8;
+  --fondo: #f5f5f7;
   --superficie: #ffffff;
-  --borde: #dce3ec;
-  --texto: #0f172a;
-  --texto-suave: #526075;
+  --borde: #e4e4e7;
+  --texto: #111113;
+  --texto-suave: #52525b;
   --sidebar-bg: #ffffff;
-  --sidebar-borde: #e2e8f0;
-  --header-bg: rgba(255, 255, 255, 0.9);
-  --header-texto: #0f172a;
-  --header-borde: #e2e8f0;
-  --color-texto-boton-secundario: #0f172a;
+  --sidebar-borde: #e4e4e7;
+  --header-bg: rgba(255, 255, 255, 0.92);
+  --header-texto: #111113;
+  --header-borde: #e4e4e7;
+  --color-texto-boton-secundario: #111113;
 }
 
 .kancha-shell {
@@ -759,7 +778,7 @@ body:has(.barra-inferior) {
   border-right: 1px solid var(--sidebar-borde);
   transition: width 0.25s cubic-bezier(0.22, 1, 0.36, 1), transform 0.25s ease, background-color 0.25s ease;
   overflow: hidden;
-  box-shadow: 4px 0 28px rgba(0, 0, 0, 0.14);
+  box-shadow: none;
 }
 
 .kancha-shell.sidebar-compacta:not(.sidebar-fija):not(.sidebar-expandida) .kancha-sidebar {
@@ -768,7 +787,7 @@ body:has(.barra-inferior) {
 
 .kancha-shell.sidebar-expandida:not(.sidebar-fija) .kancha-sidebar {
   width: 256px;
-  box-shadow: 16px 0 44px rgba(0, 0, 0, 0.42);
+  box-shadow: none;
 }
 
 .kancha-sidebar__cinta {
@@ -946,7 +965,7 @@ body:has(.barra-inferior) {
 }
 
 .kancha-sidebar__item.activo {
-  background: rgba(62, 207, 142, 0.12);
+  background: color-mix(in srgb, var(--color-club-primario, #e10600) 14%, transparent);
   color: var(--color-club-primario, var(--ok));
   font-weight: 700;
 }
@@ -1128,5 +1147,329 @@ body:has(.barra-inferior) {
 
   .kancha-shell__contenido {
     padding: 5rem 0.9rem 5.5rem;
+  }
+}
+
+/* ---------- Marca personalizable de club en sidebar ---------- */
+.kancha-sidebar__club-marca {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  width: 100%;
+  text-decoration: none;
+  color: var(--texto);
+}
+
+.kancha-shell.sidebar-compacta:not(.sidebar-fija):not(.sidebar-expandida) .kancha-sidebar__club-marca {
+  justify-content: center;
+}
+
+.kancha-sidebar__club-nombre {
+  font-weight: 800;
+  font-size: 0.94rem;
+  letter-spacing: 0.02em;
+  color: var(--texto);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kancha-sidebar__atribucion {
+  padding: 0.2rem 0.72rem 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--texto-suave);
+  opacity: 0.75;
+}
+
+/* ---------- Onboarding sin menú lateral (completar perfil / verificar correo) ---------- */
+.kancha-onboarding {
+  min-height: 100dvh;
+  width: 100%;
+  background: var(--fondo);
+  color: var(--texto);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow-x: hidden;
+}
+
+.kancha-onboarding .registro-fondo {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+  background: radial-gradient(circle at 50% 0%, #1a0606 0%, #09090b 52%, #050506 100%);
+  color: #ffffff;
+}
+
+.kancha-onboarding[data-tema-privado='claro'] .registro-fondo {
+  background: radial-gradient(circle at 50% 0%, #fee2e2 0%, #f3f4f6 48%, #e5e7eb 100%);
+  color: #0a0a0a;
+}
+
+.kancha-onboarding .registro-fondo__grilla {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: radial-gradient(circle at 50% 45%, rgba(0, 0, 0, 0.95) 20%, transparent 82%);
+}
+
+.kancha-onboarding[data-tema-privado='claro'] .registro-fondo__grilla {
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.055) 1px, transparent 1px);
+}
+
+.kancha-onboarding .registro-fondo__resplandor {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: min(46rem, 90vw);
+  height: min(46rem, 90vw);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(225, 6, 0, 0.22) 0%, rgba(225, 6, 0, 0.06) 42%, transparent 72%);
+  filter: blur(28px);
+}
+
+.kancha-onboarding[data-tema-privado='claro'] .registro-fondo__resplandor {
+  background: radial-gradient(circle, rgba(225, 6, 0, 0.14) 0%, rgba(225, 6, 0, 0.04) 45%, transparent 72%);
+}
+
+.kancha-onboarding .registro-fondo__cancha {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.kancha-onboarding .registro-fondo__marca-sup,
+.kancha-onboarding .registro-fondo__marca-inf {
+  display: none;
+}
+
+.kancha-onboarding__barra {
+  position: relative;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.15rem 1.75rem;
+}
+
+.kancha-onboarding__acciones {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.kancha-onboarding__salir {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  height: 36px;
+  padding: 0 0.75rem;
+  border-radius: 0.45rem;
+  border: 1px solid var(--header-borde);
+  background: var(--superficie);
+  color: var(--texto-suave);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.kancha-onboarding__salir:hover {
+  border-color: var(--color-club-primario, #e10600);
+  color: var(--texto);
+}
+
+.kancha-onboarding__centro {
+  position: relative;
+  z-index: 10;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1.25rem 2.5rem;
+}
+
+.kancha-onboarding__marco {
+  width: min(35rem, 100%);
+  padding: 1.75rem 1.75rem;
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--superficie) 92%, transparent);
+  border: 1px solid var(--borde);
+  backdrop-filter: blur(12px);
+}
+
+/* ---------- Selector personalizado + Fecha 3 inputs (uso global en privados y onboarding) ---------- */
+.campo-grupo {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.campo-etiqueta {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--texto-suave);
+}
+
+.grupo-fecha-3 {
+  display: grid;
+  grid-template-columns: 0.85fr 1.25fr 0.95fr;
+  gap: 0.55rem;
+}
+
+.selector-kancha {
+  position: relative;
+  width: 100%;
+}
+
+.selector-kancha__boton {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.78rem 0.9rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.4rem;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.96rem;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    box-shadow 0.22s ease,
+    background-color 0.2s ease;
+}
+
+.selector-kancha.compacto .selector-kancha__boton {
+  padding: 0.78rem 0.65rem;
+  font-size: 0.92rem;
+}
+
+.selector-kancha__boton:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--color-club-primario, #e10600) 65%, transparent);
+  box-shadow:
+    inset 0 -2px 0 0 var(--color-club-primario, #e10600),
+    0 6px 16px -8px color-mix(in srgb, var(--color-club-primario, #e10600) 45%, transparent);
+}
+
+.selector-kancha.abierto .selector-kancha__boton,
+.selector-kancha__boton:focus-visible {
+  outline: none;
+  border-color: var(--color-club-primario, #e10600);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-club-primario, #e10600) 26%, transparent);
+}
+
+.selector-kancha.con-error .selector-kancha__boton {
+  border-color: var(--error);
+}
+
+.selector-kancha__texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.selector-kancha__texto.placeholder {
+  color: var(--texto-suave);
+}
+
+.selector-kancha__flecha {
+  flex-shrink: 0;
+  color: var(--texto-suave);
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.selector-kancha.abierto .selector-kancha__flecha {
+  transform: rotate(180deg);
+  color: var(--color-club-primario, #e10600);
+}
+
+.selector-kancha__lista {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  right: 0;
+  min-width: 100%;
+  max-height: 13.5rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 0.45rem;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+  z-index: 60;
+  scrollbar-width: thin;
+  scrollbar-color: var(--borde) transparent;
+}
+
+.selector-kancha__opcion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 0.3rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--texto);
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.selector-kancha__opcion.enfocada {
+  background: color-mix(in srgb, var(--color-club-primario, #e10600) 14%, transparent);
+}
+
+.selector-kancha__opcion.seleccionada {
+  background: var(--color-club-primario, #e10600);
+  color: var(--color-texto-boton-primario, #ffffff);
+  font-weight: 700;
+}
+
+.selector-kancha__detalle {
+  font-size: 0.75rem;
+  opacity: 0.72;
+}
+
+@media (max-width: 520px) {
+  .kancha-onboarding__barra {
+    padding: 0.9rem 1rem;
+  }
+
+  .kancha-onboarding__marco {
+    padding: 1.25rem 1rem;
+  }
+
+  .par {
+    grid-template-columns: 1fr;
+  }
+
+  .grupo-fecha-3 {
+    grid-template-columns: 0.8fr 1.25fr 0.95fr;
+    gap: 0.4rem;
   }
 }

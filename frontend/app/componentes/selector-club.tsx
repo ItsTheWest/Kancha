@@ -74,8 +74,8 @@ export function SelectorClub({ clubes, clubActivoId }: SelectorClubProps) {
         activo={clubCambiando !== null}
         nombreClub={clubCambiando?.nombre || ''}
         logoUrl={clubCambiando?.logoUrl || undefined}
-        colorPrimario={clubCambiando?.colorPrimario || '#3ecf8e'}
-        colorAcento={clubCambiando?.colorAcento || '#6ef0b0'}
+        colorPrimario={clubCambiando?.colorPrimario || '#e10600'}
+        colorAcento={clubCambiando?.colorAcento || '#ff4a42'}
         alTerminar={finalizarCambioClub}
       />
 

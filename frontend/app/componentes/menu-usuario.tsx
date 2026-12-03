@@ -10,7 +10,6 @@ import {
   IconoClub,
   IconoPerfil,
   IconoSalir,
-  IconoVerificacion,
 } from './iconos-deporte';
 
 interface Props {
@@ -39,83 +38,36 @@ export function MenuUsuario({ perfil }: Props) {
         type="button"
         onClick={() => setAbierto((prev) => !prev)}
         style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.5rem',
-          background: 'var(--superficie)',
-          border: '1px solid var(--header-borde, var(--borde))',
-          borderRadius: '0.55rem',
-          padding: '0.32rem 0.65rem',
-          color: 'var(--header-texto, var(--texto))',
+          width: '38px',
+          height: '38px',
+          borderRadius: '50%',
+          padding: 0,
+          border: '2px solid var(--header-borde, var(--borde))',
+          backgroundColor: 'var(--color-club-primario, #e10600)',
+          color: 'var(--color-texto-boton-primario, #ffffff)',
+          display: 'grid',
+          placeItems: 'center',
+          fontWeight: 800,
+          fontSize: '0.88rem',
+          overflow: 'hidden',
           cursor: 'pointer',
-          transition: 'all 0.2s ease',
+          transition: 'border-color 0.2s ease, transform 0.2s ease',
         }}
+        title={`${perfil.nombres} ${perfil.apellidos}`}
+        aria-label={`Menú de ${perfil.nombres} ${perfil.apellidos}`}
         aria-expanded={abierto}
         aria-haspopup="true"
       >
-        <div
-          style={{
-            width: '28px',
-            height: '28px',
-            borderRadius: '0.45rem',
-            backgroundColor: 'var(--color-club-primario, #3ecf8e)',
-            color: 'var(--color-texto-boton-primario, #000)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontWeight: 700,
-            fontSize: '0.75rem',
-            overflow: 'hidden',
-          }}
-        >
-          {perfil.avatarUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={perfil.avatarUrl}
-              alt={perfil.nombres}
-              style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-            />
-          ) : (
-            perfil.nombres?.[0]?.toUpperCase() || 'U'
-          )}
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', textAlign: 'left' }}>
-          <span style={{ fontSize: '0.8rem', fontWeight: 600, lineHeight: 1.2 }}>
-            {perfil.nombres} {perfil.apellidos}
-          </span>
-          <span
-            style={{
-              fontSize: '0.66rem',
-              fontWeight: 600,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.25rem',
-              color: verificado ? '#10b981' : '#f59e0b',
-            }}
-          >
-            {verificado ? <IconoCheck width={12} height={12} /> : <IconoAlerta width={12} height={12} />}
-            <span>{verificado ? 'Verificado' : 'Sin verificar'}</span>
-          </span>
-        </div>
-
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          style={{
-            transform: abierto ? 'rotate(180deg)' : 'none',
-            transition: 'transform 0.2s ease',
-          }}
-        >
-          <polyline points="6 9 12 15 18 9" />
-        </svg>
+        {perfil.avatarUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={perfil.avatarUrl}
+            alt={perfil.nombres}
+            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+          />
+        ) : (
+          perfil.nombres?.[0]?.toUpperCase() || 'U'
+        )}
       </button>
 
       {abierto && (
@@ -124,7 +76,7 @@ export function MenuUsuario({ perfil }: Props) {
             position: 'absolute',
             top: 'calc(100% + 0.5rem)',
             right: 0,
-            width: '240px',
+            width: '250px',
             backgroundColor: 'var(--superficie)',
             border: '1px solid var(--borde)',
             borderRadius: '0.65rem',
@@ -140,14 +92,31 @@ export function MenuUsuario({ perfil }: Props) {
               padding: '0.85rem',
               borderBottom: '1px solid var(--borde)',
               backgroundColor: 'var(--fondo)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.2rem',
             }}
           >
-            <div style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--texto)' }}>
+            <div style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--texto)' }}>
               {perfil.nombres} {perfil.apellidos}
             </div>
             <div className="suave" style={{ fontSize: '0.75rem', wordBreak: 'break-all' }}>
               {perfil.correo}
             </div>
+            <span
+              style={{
+                marginTop: '0.25rem',
+                fontSize: '0.7rem',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.3rem',
+                color: verificado ? '#10b981' : '#f59e0b',
+              }}
+            >
+              {verificado ? <IconoCheck width={12} height={12} /> : <IconoAlerta width={12} height={12} />}
+              <span>{verificado ? 'Cuenta verificada' : 'Sin verificar'}</span>
+            </span>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', padding: '0.35rem 0' }}>
@@ -166,31 +135,6 @@ export function MenuUsuario({ perfil }: Props) {
             >
               <IconoPerfil width={16} height={16} />
               <span>Mi Perfil y Carnet QR</span>
-            </Link>
-
-            <Link
-              href="/perfil/verificacion"
-              onClick={() => setAbierto(false)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.65rem',
-                padding: '0.6rem 1rem',
-                color: verificado ? 'var(--texto)' : '#f59e0b',
-                textDecoration: 'none',
-                fontSize: '0.85rem',
-                fontWeight: verificado ? 400 : 600,
-              }}
-            >
-              <IconoVerificacion width={16} height={16} />
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <span>Verificar Identidad</span>
-                {!verificado && (
-                  <span style={{ fontSize: '0.7rem', color: '#f59e0b' }}>
-                    Requerido para competir
-                  </span>
-                )}
-              </div>
             </Link>
 
             <Link

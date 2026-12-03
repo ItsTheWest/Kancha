@@ -19,8 +19,8 @@ export function FormularioCrearClub() {
   const [logoPreview, setLogoPreview] = useState<string>('');
   const [removerFondo, setRemoverFondo] = useState(false);
   const [tieneFondo, setTieneFondo] = useState(false);
-  const [colores, setColores] = useState<[string, string, string]>(['#3ecf8e', '#1f7a52', '#6ef0b0']);
-  const [colorFondo, setColorFondo] = useState<string>('#0b0f14');
+  const [colores, setColores] = useState<[string, string, string]>(['#e10600', '#161618', '#ff4a42']);
+  const [colorFondo, setColorFondo] = useState<string>('#0a0a0a');
   const [coloresDetectados, setColoresDetectados] = useState<string[]>([]);
   const [opcionesPaleta, setOpcionesPaleta] = useState<OpcionPaleta[]>([]);
   const [modalAbierto, setModalAbierto] = useState(false);

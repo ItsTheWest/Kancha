@@ -4,7 +4,6 @@ import { requerirSesion } from '../../lib/sesion';
 import { COOKIE_CLUB_ACTIVO } from '../../lib/cookies';
 import { calcularLuminancia, calcularVariablesTema } from '../../lib/tema';
 import { obtenerMisClubes } from '../acciones/clubes';
-import { NavegacionInferior } from '../componentes/navegacion-inferior';
 import { ShellPrivado } from '../componentes/shell-privado';
 
 export const dynamic = 'force-dynamic';
@@ -19,12 +18,24 @@ export default async function LayoutPrivado({ children }: { children: ReactNode 
 
   const clubActivo = misClubes.find((c) => c.id === idGuardado) || misClubes[0] || null;
 
+  // Si el club conservaba el verde genérico anterior sin personalizar, mantenemos el rojo Kancha como base
+  const primarioClub =
+    clubActivo?.colorPrimario && clubActivo.colorPrimario.toLowerCase() !== '#3ecf8e'
+      ? clubActivo.colorPrimario
+      : '#e10600';
+  const secundarioClub = clubActivo?.colorSecundario ?? '#161618';
+  const acentoClub =
+    clubActivo?.colorAcento && clubActivo.colorAcento.toLowerCase() !== '#6ef0b0'
+      ? clubActivo.colorAcento
+      : '#ff4a42';
+  const fondoClub = clubActivo?.colorFondo ?? '#0a0a0a';
+
   const estiloTema = clubActivo
     ? (calcularVariablesTema(
-        clubActivo.colorPrimario ?? '#3ecf8e',
-        clubActivo.colorSecundario ?? '#1f7a52',
-        clubActivo.colorAcento ?? '#6ef0b0',
-        clubActivo.colorFondo ?? '#0b0f14',
+        primarioClub,
+        secundarioClub,
+        acentoClub,
+        fondoClub,
       ) as unknown as Record<string, string>)
     : null;
 
@@ -59,8 +70,6 @@ export default async function LayoutPrivado({ children }: { children: ReactNode 
       >
         {children}
       </ShellPrivado>
-
-      <NavegacionInferior />
     </>
   );
 }

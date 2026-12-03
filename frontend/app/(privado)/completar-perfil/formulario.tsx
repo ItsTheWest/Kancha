@@ -1,40 +1,104 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
 import { completarPerfilAction } from '../../acciones/auth';
-import { PREFIJOS_TELEFONO } from '../../../lib/datos-personales';
+import {
+  diasEnMes,
+  generarOpcionesAnios,
+  generarOpcionesDias,
+  OPCIONES_DOCUMENTO,
+  OPCIONES_MESES,
+  OPCIONES_ROL,
+  OPCIONES_TELEFONO,
+} from '../../../lib/datos-personales';
+import { BotonDeportivo } from '../../componentes/boton-deportivo';
+import {
+  SelectorPersonalizado,
+  type OpcionSelector,
+} from '../../componentes/selector-personalizado';
+import { resumirErroresFormulario, useToast } from '../../componentes/toast-deportivo';
 
 export function FormularioCompletarPerfil() {
   const [estado, accion, pendiente] = useActionState(completarPerfilAction, undefined);
+  const { mostrarToast } = useToast();
+  const ultimoEstadoRef = useRef(estado);
+
+  useEffect(() => {
+    if (!estado || estado === ultimoEstadoRef.current) return;
+    ultimoEstadoRef.current = estado;
+
+    if (estado.error) {
+      mostrarToast({
+        titulo: 'ERROR AL GUARDAR PERFIL',
+        mensaje: estado.error,
+        tipo: 'error',
+      });
+    } else if (estado.errores) {
+      const resumen = resumirErroresFormulario(estado.errores);
+      if (resumen) {
+        mostrarToast({ ...resumen, tipo: 'error' });
+      }
+    }
+  }, [estado, mostrarToast]);
+
+  const [rol, setRol] = useState(estado?.campos?.rol ?? 'jugador');
+  const [tipoDocumento, setTipoDocumento] = useState(estado?.campos?.tipoDocumento ?? 'V');
+  const [codigoTelefono, setCodigoTelefono] = useState(estado?.campos?.codigoTelefono ?? '0412');
+
+  const [dia, setDia] = useState(estado?.campos?.diaNacimiento ?? '');
+  const [mes, setMes] = useState(estado?.campos?.mesNacimiento ?? '');
+  const [anio, setAnio] = useState(estado?.campos?.anioNacimiento ?? '');
+
+  const opcionesAnios = useMemo<OpcionSelector[]>(() => generarOpcionesAnios(), []);
+  const maxDias = diasEnMes(mes, anio);
+  const opcionesDias = useMemo<OpcionSelector[]>(() => generarOpcionesDias(maxDias), [maxDias]);
+
+  function alCambiarMes(nuevoMes: string) {
+    setMes(nuevoMes);
+    const limite = diasEnMes(nuevoMes, anio);
+    if (dia && Number(dia) > limite) {
+      setDia(String(limite).padStart(2, '0'));
+    }
+  }
+
+  function alCambiarAnio(nuevoAnio: string) {
+    setAnio(nuevoAnio);
+    const limite = diasEnMes(mes, nuevoAnio);
+    if (dia && Number(dia) > limite) {
+      setDia(String(limite).padStart(2, '0'));
+    }
+  }
+
+  const fechaIso = anio && mes && dia ? `${anio}-${mes}-${dia}` : '';
 
   return (
     <form action={accion} className="formulario" noValidate>
-      <label>
-        Rol en la plataforma
-        <select
+      <div className="campo-grupo">
+        <span className="campo-etiqueta">Rol en la plataforma</span>
+        <SelectorPersonalizado
           name="rol"
-          defaultValue={estado?.campos?.rol ?? 'jugador'}
-          required
-          className={estado?.errores?.rol ? 'con-error' : undefined}
-        >
-          <option value="jugador">Jugador</option>
-          <option value="propietario">Propietario</option>
-        </select>
+          ariaLabel="Rol en la plataforma"
+          opciones={OPCIONES_ROL}
+          valor={rol}
+          alCambiar={setRol}
+          conError={Boolean(estado?.errores?.rol)}
+        />
         {estado?.errores?.rol && (
           <span className="error-campo" role="alert">{estado.errores.rol}</span>
         )}
-      </label>
+      </div>
 
-      <label>
-        Documento de Identidad (Cédula / RIF) (opcional)
+      <div className="campo-grupo">
+        <span className="campo-etiqueta">Documento de Identidad (opcional)</span>
         <div className="grupo-documento">
-          <select name="tipoDocumento" defaultValue={estado?.campos?.tipoDocumento ?? 'V'}>
-            <option value="V">V</option>
-            <option value="E">E</option>
-            <option value="J">J</option>
-            <option value="G">G</option>
-            <option value="C">C</option>
-          </select>
+          <SelectorPersonalizado
+            name="tipoDocumento"
+            ariaLabel="Tipo de documento"
+            opciones={OPCIONES_DOCUMENTO}
+            valor={tipoDocumento}
+            alCambiar={setTipoDocumento}
+            compacto
+          />
           <input
             type="text"
             name="numeroDocumento"
@@ -50,35 +114,60 @@ export function FormularioCompletarPerfil() {
         {estado?.errores?.cedula && (
           <span className="error-campo" role="alert">{estado.errores.cedula}</span>
         )}
-      </label>
+      </div>
 
-      <label>
-        Fecha de nacimiento
-        <input
-          type="date"
-          name="fechaNacimiento"
-          max={new Date().toISOString().slice(0, 10)}
-          min="1900-01-01"
-          defaultValue={estado?.campos?.fechaNacimiento}
-          required
-          className={estado?.errores?.fechaNacimiento ? 'con-error' : undefined}
-        />
+      <div className="campo-grupo">
+        <span className="campo-etiqueta">Fecha de nacimiento</span>
+        <input type="hidden" name="fechaNacimiento" value={fechaIso} />
+        <div className="grupo-fecha-3">
+          <SelectorPersonalizado
+            name="diaNacimiento"
+            ariaLabel="Día de nacimiento"
+            placeholder="Día"
+            opciones={opcionesDias}
+            valor={dia}
+            alCambiar={setDia}
+            conError={Boolean(estado?.errores?.fechaNacimiento)}
+            compacto
+          />
+          <SelectorPersonalizado
+            name="mesNacimiento"
+            ariaLabel="Mes de nacimiento"
+            placeholder="Mes"
+            opciones={OPCIONES_MESES}
+            valor={mes}
+            alCambiar={alCambiarMes}
+            conError={Boolean(estado?.errores?.fechaNacimiento)}
+            compacto
+          />
+          <SelectorPersonalizado
+            name="anioNacimiento"
+            ariaLabel="Año de nacimiento"
+            placeholder="Año"
+            opciones={opcionesAnios}
+            valor={anio}
+            alCambiar={alCambiarAnio}
+            conError={Boolean(estado?.errores?.fechaNacimiento)}
+            compacto
+          />
+        </div>
         <small>Se usa para tu carnet y para saber si necesitas un representante legal.</small>
         {estado?.errores?.fechaNacimiento && (
           <span className="error-campo" role="alert">{estado.errores.fechaNacimiento}</span>
         )}
-      </label>
+      </div>
 
-      <label>
-        Teléfono móvil (opcional)
+      <div className="campo-grupo">
+        <span className="campo-etiqueta">Teléfono móvil (opcional)</span>
         <div className="grupo-telefono">
-          <select name="codigoTelefono" defaultValue={estado?.campos?.codigoTelefono ?? '0412'}>
-            {PREFIJOS_TELEFONO.map((p) => (
-              <option key={p} value={p}>
-                {p}
-              </option>
-            ))}
-          </select>
+          <SelectorPersonalizado
+            name="codigoTelefono"
+            ariaLabel="Prefijo telefónico"
+            opciones={OPCIONES_TELEFONO}
+            valor={codigoTelefono}
+            alCambiar={setCodigoTelefono}
+            compacto
+          />
           <input
             type="text"
             name="numeroTelefono"
@@ -94,17 +183,15 @@ export function FormularioCompletarPerfil() {
         {estado?.errores?.telefono && (
           <span className="error-campo" role="alert">{estado.errores.telefono}</span>
         )}
-      </label>
+      </div>
 
-      {estado?.error && (
-        <p className="aviso" role="alert">
-          {estado.error}
-        </p>
-      )}
-
-      <button className="boton" type="submit" disabled={pendiente}>
-        {pendiente ? 'Guardando…' : 'Completar perfil y continuar'}
-      </button>
+      <BotonDeportivo
+        type="submit"
+        className="boton"
+        texto="Completar perfil y continuar"
+        textoCargando="Guardando"
+        cargando={pendiente}
+      />
     </form>
   );
 }

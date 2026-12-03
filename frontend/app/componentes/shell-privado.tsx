@@ -20,9 +20,10 @@ import {
   IconoPlantilla,
   IconoSalir,
   IconoSol,
-  IconoVerificacion,
 } from './iconos-deporte';
+import { FondoRegistro } from './fondo-registro';
 import { MenuUsuario } from './menu-usuario';
+import { NavegacionInferior } from './navegacion-inferior';
 import { SelectorClub } from './selector-club';
 
 interface ShellPrivadoProps {
@@ -43,9 +44,10 @@ function tituloPorRuta(ruta: string): string {
   if (ruta.startsWith('/clubes/alineaciones')) return 'Alineaciones';
   if (ruta.startsWith('/clubes/editar')) return 'Identidad del Club';
   if (ruta.startsWith('/clubes/nuevo')) return 'Crear Club';
-  if (ruta.startsWith('/perfil/verificacion')) return 'Verificación';
+  if (ruta.startsWith('/clubes')) return 'Mis Clubes';
+  if (ruta.startsWith('/perfil/verificacion')) return 'Verificación de Identidad';
   if (ruta.startsWith('/perfil')) return 'Perfil y Carnet';
-  return 'Kancha';
+  return 'Panel Principal';
 }
 
 export function ShellPrivado({
@@ -110,20 +112,56 @@ export function ShellPrivado({
   }
 
   const expandida = fija || hoverExpandida;
-  const verificado = perfil.estadoVerificacion === 'verificado';
+  const esOnboarding = ruta.startsWith('/completar-perfil') || ruta.startsWith('/verificar-correo');
   const tituloRuta = tituloPorRuta(ruta);
+
+  // Al iniciar sesión por primera vez con Google o verificar correo, no mostramos menú lateral ni barra de navegación
+  if (esOnboarding) {
+    return (
+      <div
+        className="kancha-onboarding"
+        data-tema-privado={temaOscuro ? 'oscuro' : 'claro'}
+      >
+        <FondoRegistro />
+
+        <header className="kancha-onboarding__barra">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={temaOscuro ? '/kancha-wordmark-claro.png' : '/kancha-wordmark-oscuro.png'}
+            alt="Kancha"
+            className="kancha-sidebar__wordmark"
+          />
+
+          <div className="kancha-onboarding__acciones">
+            <button
+              type="button"
+              className="kancha-header__tema-btn"
+              onClick={alternarTema}
+              title={temaOscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              aria-label={temaOscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+            >
+              {temaOscuro ? <IconoSol /> : <IconoLuna />}
+            </button>
+
+            <form action={cerrarSesion}>
+              <button type="submit" className="kancha-onboarding__salir">
+                <IconoSalir width={16} height={16} />
+                <span>Salir</span>
+              </button>
+            </form>
+          </div>
+        </header>
+
+        <div className="kancha-onboarding__centro">
+          <div className="kancha-onboarding__marco">{children}</div>
+        </div>
+      </div>
+    );
+  }
 
   const itemsPrincipales = [
     { href: '/', etiqueta: 'Inicio', icono: IconoInicio, activo: ruta === '/' },
     { href: '/perfil', etiqueta: 'Mi Perfil y Carnet', icono: IconoPerfil, activo: ruta === '/perfil' },
-    {
-      href: '/perfil/verificacion',
-      etiqueta: 'Verificación',
-      icono: IconoVerificacion,
-      activo: ruta.startsWith('/perfil/verificacion'),
-      badge: verificado ? 'Oficial' : 'Pendiente',
-      badgeOk: verificado,
-    },
   ];
 
   const itemsClub = clubActivo
@@ -193,51 +231,44 @@ export function ShellPrivado({
       >
         <div className="kancha-sidebar__cinta" aria-hidden="true" />
 
-        {/* Marca superior: letra K colapsada, logo completo desplegada */}
+        {/* Marca superior personalizable: si hay club activo usa su escudo y nombre; si no, marca Kancha */}
         <div className="kancha-sidebar__marca">
-          <Link href="/" className="kancha-sidebar__logo-enlace" title="Kancha">
-            {expandida || abiertaMovil ? (
-              <img
-                src={temaOscuro ? '/kancha-wordmark-claro.png' : '/kancha-wordmark-oscuro.png'}
-                alt="Kancha"
-                className="kancha-sidebar__wordmark"
-              />
-            ) : (
-              <IconoKanchaK className="kancha-sidebar__monograma" />
-            )}
-          </Link>
-
-          {(expandida || abiertaMovil) && (
-            <button
-              type="button"
-              onClick={alternarFija}
-              className="kancha-sidebar__pin"
-              title={fija ? 'Desfijar barra lateral' : 'Fijar barra lateral'}
-              aria-label={fija ? 'Desfijar barra lateral' : 'Fijar barra lateral'}
+          {clubActivo ? (
+            <Link
+              href="/"
+              className="kancha-sidebar__club-marca"
+              title={clubActivo.nombre}
             >
-              <IconoPanelFijar fijo={fija} />
-            </button>
+              <div className="kancha-sidebar__club-escudo">
+                {clubActivo.logoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={clubActivo.logoUrl} alt={clubActivo.nombre} />
+                ) : (
+                  <span>{clubActivo.nombre.slice(0, 1).toUpperCase()}</span>
+                )}
+              </div>
+              {(expandida || abiertaMovil) && (
+                <div className="kancha-sidebar__club-info">
+                  <strong>{clubActivo.nombre}</strong>
+                  <span>{clubActivo.deporte.toUpperCase()}{clubActivo.ciudad ? ` · ${clubActivo.ciudad}` : ''}</span>
+                </div>
+              )}
+            </Link>
+          ) : (
+            <Link href="/" className="kancha-sidebar__logo-enlace" title="Kancha">
+              {expandida || abiertaMovil ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={temaOscuro ? '/kancha-wordmark-claro.png' : '/kancha-wordmark-oscuro.png'}
+                  alt="Kancha"
+                  className="kancha-sidebar__wordmark"
+                />
+              ) : (
+                <IconoKanchaK className="kancha-sidebar__monograma" />
+              )}
+            </Link>
           )}
         </div>
-
-        {/* Tarjeta compacta del club activo */}
-        {clubActivo && (
-          <div className="kancha-sidebar__club">
-            <div className="kancha-sidebar__club-escudo">
-              {clubActivo.logoUrl ? (
-                <img src={clubActivo.logoUrl} alt={clubActivo.nombre} />
-              ) : (
-                <span>{clubActivo.nombre.slice(0, 1).toUpperCase()}</span>
-              )}
-            </div>
-            {(expandida || abiertaMovil) && (
-              <div className="kancha-sidebar__club-info">
-                <strong>{clubActivo.nombre}</strong>
-                <span>{clubActivo.deporte.toUpperCase()}{clubActivo.ciudad ? ` · ${clubActivo.ciudad}` : ''}</span>
-              </div>
-            )}
-          </div>
-        )}
 
         {/* Menú de navegación por secciones */}
         <nav className="kancha-sidebar__nav">
@@ -258,14 +289,7 @@ export function ShellPrivado({
                     <Icono />
                   </span>
                   {(expandida || abiertaMovil) && (
-                    <>
-                      <span className="kancha-sidebar__texto">{item.etiqueta}</span>
-                      {'badge' in item && item.badge && (
-                        <span className={`kancha-sidebar__badge${item.badgeOk ? ' ok' : ' alerta'}`}>
-                          {item.badge}
-                        </span>
-                      )}
-                    </>
+                    <span className="kancha-sidebar__texto">{item.etiqueta}</span>
                   )}
                 </Link>
               );
@@ -297,23 +321,11 @@ export function ShellPrivado({
           </div>
         </nav>
 
-        {/* Pie del sidebar: Tema y Cerrar Sesión */}
+        {/* Pie del sidebar: atribución sutil Kancha cuando hay club personalizado y Cerrar Sesión */}
         <div className="kancha-sidebar__pie">
-          <button
-            type="button"
-            onClick={alternarTema}
-            className="kancha-sidebar__item kancha-sidebar__boton"
-            title={temaOscuro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-          >
-            <span className="kancha-sidebar__icono">
-              {temaOscuro ? <IconoSol /> : <IconoLuna />}
-            </span>
-            {(expandida || abiertaMovil) && (
-              <span className="kancha-sidebar__texto">
-                {temaOscuro ? 'Modo claro' : 'Modo oscuro'}
-              </span>
-            )}
-          </button>
+          {clubActivo && (expandida || abiertaMovil) && (
+            <span className="kancha-sidebar__atribucion">Impulsado por Kancha</span>
+          )}
 
           <form action={cerrarSesion} style={{ width: '100%' }}>
             <button
@@ -378,6 +390,8 @@ export function ShellPrivado({
 
         <div className="kancha-shell__contenido">{children}</div>
       </div>
+
+      <NavegacionInferior />
     </div>
   );
 }

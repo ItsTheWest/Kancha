@@ -12,13 +12,12 @@ export default async function VerificarCorreoPage() {
   }
 
   return (
-    <main>
-      <h1>Kancha</h1>
-      <p className="sub">Verificación de seguridad</p>
-      <section className="tarjeta">
-        <h2>Verifica tu correo electrónico</h2>
-        <FormularioVerificarCorreo correo={perfil.correo} />
-      </section>
+    <main style={{ width: '100%' }}>
+      <h1 style={{ fontSize: '1.85rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '-0.01em' }}>
+        Verifica tu correo
+      </h1>
+      <p className="sub">Verificación de seguridad para activar tu cuenta</p>
+      <FormularioVerificarCorreo correo={perfil.correo} />
     </main>
   );
 }

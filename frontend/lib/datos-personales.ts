@@ -42,3 +42,63 @@ export function formatearFecha(fecha: string | null | undefined): string {
   const [anio, mes, dia] = fecha.slice(0, 10).split('-');
   return `${dia}/${mes}/${anio}`;
 }
+
+export const OPCIONES_ROL = [
+  { valor: 'jugador', etiqueta: 'Jugador', detalle: 'Atleta' },
+  { valor: 'propietario', etiqueta: 'Propietario', detalle: 'Club' },
+];
+
+export const OPCIONES_DOCUMENTO = [
+  { valor: 'V', etiqueta: 'V' },
+  { valor: 'E', etiqueta: 'E' },
+  { valor: 'J', etiqueta: 'J' },
+  { valor: 'G', etiqueta: 'G' },
+  { valor: 'C', etiqueta: 'C' },
+];
+
+export const OPCIONES_TELEFONO = PREFIJOS_TELEFONO.map((p) => ({
+  valor: p,
+  etiqueta: p,
+}));
+
+export const OPCIONES_MESES = [
+  { valor: '01', etiqueta: 'Enero' },
+  { valor: '02', etiqueta: 'Febrero' },
+  { valor: '03', etiqueta: 'Marzo' },
+  { valor: '04', etiqueta: 'Abril' },
+  { valor: '05', etiqueta: 'Mayo' },
+  { valor: '06', etiqueta: 'Junio' },
+  { valor: '07', etiqueta: 'Julio' },
+  { valor: '08', etiqueta: 'Agosto' },
+  { valor: '09', etiqueta: 'Septiembre' },
+  { valor: '10', etiqueta: 'Octubre' },
+  { valor: '11', etiqueta: 'Noviembre' },
+  { valor: '12', etiqueta: 'Diciembre' },
+];
+
+export function diasEnMes(mes: string, anio: string): number {
+  const m = Number(mes);
+  const y = Number(anio);
+  if (!m) return 31;
+  if (!y) return new Date(2024, m, 0).getDate();
+  return new Date(y, m, 0).getDate();
+}
+
+export function generarOpcionesAnios() {
+  const actual = new Date().getFullYear();
+  const lista: { valor: string; etiqueta: string }[] = [];
+  for (let y = actual - 3; y >= 1920; y--) {
+    const s = String(y);
+    lista.push({ valor: s, etiqueta: s });
+  }
+  return lista;
+}
+
+export function generarOpcionesDias(maxDias: number) {
+  const lista: { valor: string; etiqueta: string }[] = [];
+  for (let d = 1; d <= maxDias; d++) {
+    const s = String(d).padStart(2, '0');
+    lista.push({ valor: s, etiqueta: s });
+  }
+  return lista;
+}

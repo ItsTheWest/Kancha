@@ -45,7 +45,7 @@ export function hexARgb(hex: string): { r: number; g: number; b: number } {
     limpio = limpio.split('').map((c) => c + c).join('');
   }
   const num = parseInt(limpio, 16);
-  if (isNaN(num)) return { r: 62, g: 207, b: 142 };
+  if (isNaN(num)) return { r: 225, g: 6, b: 0 };
   return {
     r: (num >> 16) & 255,
     g: (num >> 8) & 255,
@@ -112,18 +112,18 @@ export function mezclarColores(hex1: string, hex2: string, peso: number): string
  * Se elimina el blanco puro (#ffffff) para evitar deslumbramiento o problemas de legibilidad.
  */
 export function generarOpcionesPaleta(coloresDetectados: string[]): OpcionPaleta[] {
-  const c1 = coloresDetectados[0] || '#3ecf8e';
-  const c2 = coloresDetectados[1] || ajustarBrillo(c1, -25);
-  const c3 = coloresDetectados[2] || ajustarBrillo(c1, 35);
+  const c1 = coloresDetectados[0] || '#e10600';
+  const c2 = coloresDetectados[1] || '#161618';
+  const c3 = coloresDetectados[2] || '#ff4a42';
 
   return [
     {
       id: 'perla',
       nombre: 'Gris Perla Suave',
-      descripcion: 'Interfaz clara y descansada con fondo gris perla (#f8fafc) y header corporativo.',
+      descripcion: 'Interfaz clara y descansada con fondo gris perla (#f5f5f7) y acentos de club.',
       icono: '',
       colores: [c1, c2, c3],
-      colorFondo: '#f8fafc',
+      colorFondo: '#f5f5f7',
       tipoFondo: 'claro',
     },
     {
@@ -132,7 +132,7 @@ export function generarOpcionesPaleta(coloresDetectados: string[]): OpcionPaleta
       descripcion: 'Máxima energía de club deportivo, con acentos vivos sobre fondo nocturno.',
       icono: '',
       colores: [c1, c2, c3],
-      colorFondo: '#0b0f14',
+      colorFondo: '#0a0a0a',
       tipoFondo: 'oscuro',
     },
     {
@@ -169,10 +169,10 @@ export function generarOpcionesPaleta(coloresDetectados: string[]): OpcionPaleta
  * adaptando fondo (gris perla claro u oscuro), header/navbar, tarjetas y contrastes.
  */
 export function calcularVariablesTema(
-  colorPrimario: string = '#3ecf8e',
-  colorSecundario: string = '#1f7a52',
-  colorAcento: string = '#6ef0b0',
-  colorFondo: string = '#0b0f14'
+  colorPrimario: string = '#e10600',
+  colorSecundario: string = '#161618',
+  colorAcento: string = '#ff4a42',
+  colorFondo: string = '#0a0a0a'
 ): VariablesTema {
   const textoBotonPrimario = calcularContrasteTexto(colorPrimario);
 

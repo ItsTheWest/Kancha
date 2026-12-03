@@ -2,7 +2,15 @@
 
 import { useActionState, useEffect, useMemo, useRef, useState } from 'react';
 import { registrarse } from '../../../acciones/auth';
-import { PREFIJOS_TELEFONO } from '../../../../lib/datos-personales';
+import {
+  diasEnMes,
+  generarOpcionesAnios,
+  generarOpcionesDias,
+  OPCIONES_DOCUMENTO,
+  OPCIONES_MESES,
+  OPCIONES_ROL,
+  OPCIONES_TELEFONO,
+} from '../../../../lib/datos-personales';
 import { BotonDeportivo } from '../../../componentes/boton-deportivo';
 import { CampoPassword } from '../../../componentes/campo-password';
 import {
@@ -10,47 +18,6 @@ import {
   type OpcionSelector,
 } from '../../../componentes/selector-personalizado';
 import { resumirErroresFormulario, useToast } from '../../../componentes/toast-deportivo';
-
-const OPCIONES_ROL: OpcionSelector[] = [
-  { valor: 'jugador', etiqueta: 'Jugador', detalle: 'Atleta' },
-  { valor: 'propietario', etiqueta: 'Propietario', detalle: 'Club' },
-];
-
-const OPCIONES_DOCUMENTO: OpcionSelector[] = [
-  { valor: 'V', etiqueta: 'V' },
-  { valor: 'E', etiqueta: 'E' },
-  { valor: 'J', etiqueta: 'J' },
-  { valor: 'G', etiqueta: 'G' },
-  { valor: 'C', etiqueta: 'C' },
-];
-
-const OPCIONES_TELEFONO: OpcionSelector[] = PREFIJOS_TELEFONO.map((p) => ({
-  valor: p,
-  etiqueta: p,
-}));
-
-const OPCIONES_MESES: OpcionSelector[] = [
-  { valor: '01', etiqueta: 'Enero' },
-  { valor: '02', etiqueta: 'Febrero' },
-  { valor: '03', etiqueta: 'Marzo' },
-  { valor: '04', etiqueta: 'Abril' },
-  { valor: '05', etiqueta: 'Mayo' },
-  { valor: '06', etiqueta: 'Junio' },
-  { valor: '07', etiqueta: 'Julio' },
-  { valor: '08', etiqueta: 'Agosto' },
-  { valor: '09', etiqueta: 'Septiembre' },
-  { valor: '10', etiqueta: 'Octubre' },
-  { valor: '11', etiqueta: 'Noviembre' },
-  { valor: '12', etiqueta: 'Diciembre' },
-];
-
-function diasEnMes(mes: string, anio: string): number {
-  const m = Number(mes);
-  const y = Number(anio);
-  if (!m) return 31;
-  if (!y) return new Date(2024, m, 0).getDate();
-  return new Date(y, m, 0).getDate();
-}
 
 export function FormularioRegistro() {
   const [estado, accion, pendiente] = useActionState(registrarse, undefined);
@@ -83,25 +50,10 @@ export function FormularioRegistro() {
   const [mes, setMes] = useState(estado?.campos?.mesNacimiento ?? '');
   const [anio, setAnio] = useState(estado?.campos?.anioNacimiento ?? '');
 
-  const opcionesAnios = useMemo<OpcionSelector[]>(() => {
-    const actual = new Date().getFullYear();
-    const lista: OpcionSelector[] = [];
-    for (let y = actual - 3; y >= 1920; y--) {
-      const s = String(y);
-      lista.push({ valor: s, etiqueta: s });
-    }
-    return lista;
-  }, []);
+  const opcionesAnios = useMemo<OpcionSelector[]>(() => generarOpcionesAnios(), []);
 
   const maxDias = diasEnMes(mes, anio);
-  const opcionesDias = useMemo<OpcionSelector[]>(() => {
-    const lista: OpcionSelector[] = [];
-    for (let d = 1; d <= maxDias; d++) {
-      const s = String(d).padStart(2, '0');
-      lista.push({ valor: s, etiqueta: s });
-    }
-    return lista;
-  }, [maxDias]);
+  const opcionesDias = useMemo<OpcionSelector[]>(() => generarOpcionesDias(maxDias), [maxDias]);
 
   function alCambiarMes(nuevoMes: string) {
     setMes(nuevoMes);

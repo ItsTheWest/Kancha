@@ -260,7 +260,15 @@ export async function completarPerfilAction(
   const numDoc = texto(datos, 'numeroDocumento').replace(/[^0-9]/g, '');
   const codigoTel = texto(datos, 'codigoTelefono') || '0412';
   const numTel = texto(datos, 'numeroTelefono').replace(/[^0-9]/g, '');
-  const fechaNacimiento = texto(datos, 'fechaNacimiento');
+  const diaNacimiento = texto(datos, 'diaNacimiento');
+  const mesNacimiento = texto(datos, 'mesNacimiento');
+  const anioNacimiento = texto(datos, 'anioNacimiento');
+  const fechaCruda = texto(datos, 'fechaNacimiento');
+  const fechaNacimiento =
+    fechaCruda ||
+    (anioNacimiento && mesNacimiento && diaNacimiento
+      ? `${anioNacimiento}-${mesNacimiento.padStart(2, '0')}-${diaNacimiento.padStart(2, '0')}`
+      : '');
 
   const campos = {
     rol,
@@ -268,6 +276,9 @@ export async function completarPerfilAction(
     numeroDocumento: numDoc,
     codigoTelefono: codigoTel,
     numeroTelefono: numTel,
+    diaNacimiento,
+    mesNacimiento,
+    anioNacimiento,
     fechaNacimiento,
   };
 
