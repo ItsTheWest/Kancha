@@ -270,6 +270,7 @@ export class AuthService {
         .update(usuarios)
         .set({
           rol: dto.rol,
+          deporte: dto.rol === 'propietario' ? null : (dto.deporte ?? null),
           ...(cedula !== undefined ? { cedula } : {}),
           telefono,
           fechaNacimiento: dto.fechaNacimiento,
@@ -405,6 +406,7 @@ export class AuthService {
       nombres: usuario.nombres,
       apellidos: usuario.apellidos,
       rol: usuario.rol,
+      deporte: usuario.deporte ?? null,
       cedula: usuario.cedula,
       telefono: usuario.telefono,
       correoVerificadoEn: usuario.correoVerificadoEn,

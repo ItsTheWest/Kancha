@@ -20,6 +20,7 @@ export interface Perfil {
   nombres: string;
   apellidos: string;
   rol: 'jugador' | 'propietario' | null;
+  deporte?: string | null;
   cedula: string | null;
   telefono: string | null;
   avatarUrl: string | null;

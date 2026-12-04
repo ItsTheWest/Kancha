@@ -256,6 +256,7 @@ export async function completarPerfilAction(
   datos: FormData,
 ): Promise<EstadoFormulario> {
   const rol = texto(datos, 'rol');
+  const deporte = rol === 'jugador' ? texto(datos, 'deporte') : '';
   const tipoDoc = texto(datos, 'tipoDocumento') || 'V';
   const numDoc = texto(datos, 'numeroDocumento').replace(/[^0-9]/g, '');
   const codigoTel = texto(datos, 'codigoTelefono') || '0412';
@@ -272,6 +273,7 @@ export async function completarPerfilAction(
 
   const campos = {
     rol,
+    deporte,
     tipoDocumento: tipoDoc,
     numeroDocumento: numDoc,
     codigoTelefono: codigoTel,
@@ -289,6 +291,11 @@ export async function completarPerfilAction(
 
   if (!rol || (rol !== 'jugador' && rol !== 'propietario')) {
     errores.rol = 'Selecciona un rol válido (Jugador o Propietario).';
+  }
+
+  const deportesValidos = ['futbol', 'baloncesto', 'beisbol', 'voleibol', 'tenis', 'padel', 'otro'];
+  if (rol === 'jugador' && (!deporte || !deportesValidos.includes(deporte))) {
+    errores.deporte = 'Selecciona tu deporte principal.';
   }
 
   let cedula: string | undefined = undefined;
@@ -321,6 +328,7 @@ export async function completarPerfilAction(
     token,
     cuerpo: {
       rol,
+      ...(rol === 'jugador' ? { deporte } : {}),
       cedula,
       telefono,
       fechaNacimiento,

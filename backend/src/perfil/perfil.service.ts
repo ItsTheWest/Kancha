@@ -61,6 +61,7 @@ export class PerfilService {
         telefono: usuario.telefono,
         cedula: usuario.cedula,
         rol: usuario.rol,
+        deporte: usuario.deporte ?? null,
         nombres: usuario.nombres,
         apellidos: usuario.apellidos,
         avatarUrl: usuario.avatarUrl,
@@ -106,6 +107,7 @@ export class PerfilService {
       campos.esMenor = esMenorDeEdad(dto.fechaNacimiento);
     }
     if (dto.genero !== undefined) campos.genero = dto.genero;
+    if (dto.deporte !== undefined) campos.deporte = dto.deporte;
 
     await this.db.update(usuarios).set(campos).where(eq(usuarios.id, usuarioId));
 

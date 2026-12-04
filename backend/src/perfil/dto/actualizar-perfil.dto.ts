@@ -1,4 +1,5 @@
-import { IsOptional, IsString, Matches } from 'class-validator';
+import { IsIn, IsOptional, IsString, Matches } from 'class-validator';
+import { DEPORTES_USUARIO, type DeporteUsuario } from '../../auth/dto/completar-perfil.dto';
 
 export class ActualizarPerfilDto {
   @IsOptional()
@@ -30,4 +31,8 @@ export class ActualizarPerfilDto {
   @IsOptional()
   @IsString()
   genero?: string;
+
+  @IsOptional()
+  @IsIn(DEPORTES_USUARIO, { message: 'Selecciona un deporte válido.' })
+  deporte?: DeporteUsuario;
 }

@@ -2,6 +2,7 @@ import { requerirSesion } from '../../../lib/sesion';
 import { formatearTelefono, telefonoInternacional } from '../../../lib/datos-personales';
 import { obtenerPerfilCompleto } from '../../acciones/perfil';
 import { CarnetDigital } from '../../componentes/carnet-digital';
+import { etiquetaDeporte, PelotaDeporteSVG } from '../../componentes/pelota-deporte';
 import {
   IconoAlerta,
   IconoBalon,
@@ -134,6 +135,16 @@ export default async function PaginaMiPerfil() {
                 <span className="suave" style={{ fontSize: '0.85rem' }}>Fecha de Nacimiento:</span>
                 <span style={{ fontWeight: 500 }}>{usuario.fechaNacimiento || 'Sin especificar'}</span>
               </div>
+
+              {usuario.rol !== 'propietario' && (
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span className="suave" style={{ fontSize: '0.85rem' }}>Deporte principal:</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 600 }}>
+                    {usuario.deporte && <PelotaDeporteSVG deporte={usuario.deporte} size={18} />}
+                    <span>{etiquetaDeporte(usuario.deporte)}</span>
+                  </span>
+                </div>
+              )}
 
               <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <span className="suave" style={{ fontSize: '0.85rem' }}>Condición:</span>

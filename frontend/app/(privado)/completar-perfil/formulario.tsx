@@ -15,6 +15,7 @@ import {
   SelectorPersonalizado,
   type OpcionSelector,
 } from '../../componentes/selector-personalizado';
+import { SelectorDeporte } from '../../componentes/selector-deporte';
 import { SelectorRol } from '../../componentes/selector-rol';
 import { resumirErroresFormulario, useToast } from '../../componentes/toast-deportivo';
 
@@ -42,6 +43,7 @@ export function FormularioCompletarPerfil() {
   }, [estado, mostrarToast]);
 
   const [rol, setRol] = useState(estado?.campos?.rol ?? 'jugador');
+  const [deporte, setDeporte] = useState(estado?.campos?.deporte ?? '');
   const [tipoDocumento, setTipoDocumento] = useState(estado?.campos?.tipoDocumento ?? 'V');
   const [codigoTelefono, setCodigoTelefono] = useState(estado?.campos?.codigoTelefono ?? '0412');
 
@@ -86,6 +88,22 @@ export function FormularioCompletarPerfil() {
           <span className="error-campo" role="alert">{estado.errores.rol}</span>
         )}
       </div>
+
+      {rol === 'jugador' && (
+        <div className="campo-grupo">
+          <span className="campo-etiqueta">Deporte principal</span>
+          <SelectorDeporte
+            name="deporte"
+            ariaLabel="Selecciona tu deporte principal"
+            valor={deporte}
+            alCambiar={setDeporte}
+            conError={Boolean(estado?.errores?.deporte)}
+          />
+          {estado?.errores?.deporte && (
+            <span className="error-campo" role="alert">{estado.errores.deporte}</span>
+          )}
+        </div>
+      )}
 
       <div className="campo-grupo">
         <span className="campo-etiqueta">Documento de Identidad (opcional)</span>

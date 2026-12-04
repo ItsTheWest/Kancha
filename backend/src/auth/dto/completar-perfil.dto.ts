@@ -10,11 +10,30 @@ const recortarOpcional = ({ value }: { value: unknown }) => {
   return limpio === '' ? undefined : limpio;
 };
 
+export const DEPORTES_USUARIO = [
+  'futbol',
+  'baloncesto',
+  'beisbol',
+  'voleibol',
+  'tenis',
+  'padel',
+  'otro',
+] as const;
+
+export type DeporteUsuario = (typeof DEPORTES_USUARIO)[number];
+
 export class CompletarPerfilDto {
   @IsIn(['jugador', 'propietario'], {
     message: 'El rol debe ser jugador o propietario.',
   })
   rol: 'jugador' | 'propietario';
+
+  @Transform(recortarOpcional)
+  @IsOptional()
+  @IsIn(DEPORTES_USUARIO, {
+    message: 'Selecciona un deporte válido.',
+  })
+  deporte?: DeporteUsuario;
 
   @Transform(recortarOpcional)
   @IsOptional()

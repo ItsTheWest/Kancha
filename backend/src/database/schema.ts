@@ -29,6 +29,7 @@ export const usuarios = pgTable('usuarios', {
   telefono: text('telefono'),
   cedula: text('cedula').unique(),
   rol: text('rol', { enum: ['jugador', 'propietario'] }),
+  deporte: text('deporte'),
   nombres: text('nombres').notNull(),
   apellidos: text('apellidos').notNull(),
   avatarUrl: text('avatar_url'),
