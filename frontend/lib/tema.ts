@@ -312,3 +312,28 @@ export function limpiarTemaDinamico() {
   if (typeof document === 'undefined') return;
   document.getElementById('kancha-tema-dinamico')?.remove();
 }
+
+export function clubTieneTemaPersonalizado(
+  club:
+    | {
+        colorPrimario?: string | null;
+        colorSecundario?: string | null;
+        colorAcento?: string | null;
+        colorFondo?: string | null;
+      }
+    | null
+    | undefined,
+): boolean {
+  if (!club) return false;
+  const p = (club.colorPrimario ?? '').toLowerCase();
+  const s = (club.colorSecundario ?? '').toLowerCase();
+  const a = (club.colorAcento ?? '').toLowerCase();
+  const f = (club.colorFondo ?? '').toLowerCase();
+
+  const esDefectoKancha =
+    p === '#e10600' && s === '#161618' && a === '#ff4a42' && f === '#0a0a0a';
+  const esDefectoLegacy =
+    p === '#3ecf8e' && s === '#1f7a52' && a === '#6ef0b0' && f === '#0b0f14';
+
+  return !esDefectoKancha && !esDefectoLegacy;
+}

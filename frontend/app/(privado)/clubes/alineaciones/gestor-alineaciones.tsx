@@ -13,7 +13,16 @@ import {
   eliminarAlineacionAction,
   marcarAlineacionPrincipalAction,
 } from '../../../acciones/clubes';
-import { esquemasParaDeporte, type SlotFormacion } from './esquemas-tacticos';
+import {
+  emparejarTitularesConFormacion,
+  esquemasParaDeporte,
+  type SlotFormacion,
+} from './esquemas-tacticos';
+import {
+  CanchaDeporteSVG,
+  claseCanchaDeporte,
+  IconoJugadorCancha,
+} from '../../../componentes/cancha-deporte';
 
 interface Props {
   clubId: string;
@@ -63,18 +72,18 @@ function hidratarEstadoAlineacion(alineacion: AlineacionClub, deporte: string) {
           miembroId: j.miembroId,
           esCapitan: j.esCapitan,
         }))
-      : slotsBase.map((slot, idx) => {
-          const asignado = titulares[idx];
-          if (!asignado) return slot;
-          return {
-            indice: idx,
-            etiqueta: asignado.posicionTactica || slot.etiqueta,
-            x: asignado.posX ?? slot.x,
-            y: asignado.posY ?? slot.y,
-            miembroId: asignado.miembroId,
-            esCapitan: asignado.esCapitan,
-          };
-        });
+      : emparejarTitularesConFormacion(slotsBase, titulares).map(({ slot, indice, titular }) =>
+          titular
+            ? {
+                indice,
+                etiqueta: titular.posicionTactica || slot.etiqueta,
+                x: titular.posX ?? slot.x,
+                y: titular.posY ?? slot.y,
+                miembroId: titular.miembroId,
+                esCapitan: titular.esCapitan,
+              }
+            : slotsBase[indice],
+        );
 
   const suplentes = alineacion.jugadores
     .filter((j) => j.rolConvocatoria === 'suplente')
@@ -531,135 +540,52 @@ export function GestorAlineaciones({
             </span>
           </div>
 
-          <div
-            style={{
-              position: 'relative',
-              width: '100%',
-              aspectRatio: '3 / 4',
-              borderRadius: '0.85rem',
-              overflow: 'hidden',
-              background:
-                'repeating-linear-gradient(0deg, #114b2f 0px, #114b2f 38px, #145636 38px, #145636 76px)',
-              border: '2px solid rgba(255,255,255,0.28)',
-              boxShadow: 'inset 0 0 35px rgba(0,0,0,0.35)',
-              userSelect: 'none',
-            }}
-          >
-            {/* Líneas SVG de la cancha */}
-            <svg
-              viewBox="0 0 300 400"
-              preserveAspectRatio="none"
-              style={{
-                position: 'absolute',
-                inset: 0,
-                width: '100%',
-                height: '100%',
-                pointerEvents: 'none',
-                opacity: 0.45,
-              }}
-            >
-              <rect x="10" y="10" width="280" height="380" fill="none" stroke="#ffffff" strokeWidth="2" />
-              <line x1="10" y1="200" x2="290" y2="200" stroke="#ffffff" strokeWidth="2" />
-              <circle cx="150" cy="200" r="38" fill="none" stroke="#ffffff" strokeWidth="2" />
-              <circle cx="150" cy="200" r="3" fill="#ffffff" />
-              <rect x="75" y="10" width="150" height="58" fill="none" stroke="#ffffff" strokeWidth="2" />
-              <rect x="110" y="10" width="80" height="22" fill="none" stroke="#ffffff" strokeWidth="2" />
-              <rect x="75" y="332" width="150" height="58" fill="none" stroke="#ffffff" strokeWidth="2" />
-              <rect x="110" y="368" width="80" height="22" fill="none" stroke="#ffffff" strokeWidth="2" />
-            </svg>
+          <div className={`pizarra-cancha ${claseCanchaDeporte(deporte)}`}>
+            {/* Líneas de la cancha según el deporte del club */}
+            <CanchaDeporteSVG deporte={deporte} />
 
             {/* Slots de jugadores */}
             {slots.map((slot) => {
               const jugador = slot.miembroId ? mapaMiembros.get(slot.miembroId) : null;
               const seleccionado = slotSeleccionado === slot.indice;
+              const nombreSolo = jugador ? jugador.nombres.trim().split(/\s+/)[0] : '';
 
               return (
                 <button
                   key={`${slot.indice}-${slot.etiqueta}`}
                   type="button"
                   onClick={() => puedeGestionar && setSlotSeleccionado(slot.indice)}
+                  className={`pizarra-slot${seleccionado ? ' seleccionado' : ''}${jugador ? ' asignado' : ''}`}
                   style={{
-                    position: 'absolute',
                     left: `${slot.x}%`,
                     top: `${slot.y}%`,
-                    transform: 'translate(-50%, -50%)',
-                    background: 'transparent',
-                    border: 'none',
-                    padding: 0,
                     cursor: puedeGestionar ? 'pointer' : 'default',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '0.2rem',
-                    zIndex: seleccionado ? 10 : 2,
                   }}
                 >
-                  <div
-                    style={{
-                      position: 'relative',
-                      width: '42px',
-                      height: '42px',
-                      borderRadius: '50%',
-                      backgroundColor: jugador ? colorPrimario : 'rgba(15, 23, 42, 0.8)',
-                      color: jugador ? '#04130c' : '#e2e8f0',
-                      border: seleccionado
-                        ? '3px solid #facc15'
-                        : jugador
-                          ? '2px solid #ffffff'
-                          : '2px dashed rgba(255,255,255,0.65)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontWeight: 800,
-                      fontSize: jugador ? '0.9rem' : '0.68rem',
-                      boxShadow: '0 4px 10px rgba(0,0,0,0.45)',
-                    }}
-                  >
-                    {jugador
-                      ? jugador.numeroCamiseta !== null
-                        ? jugador.numeroCamiseta
-                        : jugador.nombres[0]?.toUpperCase()
-                      : slot.etiqueta}
-
+                  <span className="pizarra-slot__icono">
+                    <IconoJugadorCancha
+                      asignado={Boolean(jugador)}
+                      dorsal={
+                        jugador
+                          ? jugador.numeroCamiseta !== null
+                            ? String(jugador.numeroCamiseta)
+                            : jugador.nombres[0]?.toUpperCase()
+                          : null
+                      }
+                      size={38}
+                    />
                     {slot.esCapitan && (
-                      <span
-                        title="Capitán"
-                        style={{
-                          position: 'absolute',
-                          top: '-4px',
-                          right: '-4px',
-                          width: '16px',
-                          height: '16px',
-                          borderRadius: '50%',
-                          backgroundColor: '#facc15',
-                          color: '#000',
-                          fontSize: '0.62rem',
-                          fontWeight: 900,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                        }}
-                      >
+                      <span title="Capitán" className="fifa-nodo-jugador__cap">
                         C
                       </span>
                     )}
-                  </div>
+                  </span>
 
+                  {nombreSolo && <span className="fifa-nodo-jugador__nombre">{nombreSolo}</span>}
                   <span
-                    style={{
-                      fontSize: '0.68rem',
-                      fontWeight: 700,
-                      color: '#ffffff',
-                      backgroundColor: 'rgba(11, 15, 20, 0.82)',
-                      padding: '0.1rem 0.4rem',
-                      borderRadius: '0.3rem',
-                      maxWidth: '86px',
-                      whiteSpace: 'nowrap',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                    }}
+                    className={`fifa-nodo-jugador__pos${jugador ? '' : ' fifa-nodo-jugador__pos--vacante'}`}
                   >
-                    {jugador ? `${jugador.nombres.split(' ')[0]} ${jugador.apellidos[0] ?? ''}.` : slot.etiqueta}
+                    {slot.etiqueta}
                   </span>
                 </button>
               );

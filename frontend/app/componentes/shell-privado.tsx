@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { ClubItem, Perfil } from '../../lib/api';
-import type { ModoTemaPrivado } from '../../lib/tema';
+import { clubTieneTemaPersonalizado, type ModoTemaPrivado } from '../../lib/tema';
 import { cerrarSesion } from '../acciones/auth';
 import {
   IconoBalon,
@@ -67,29 +67,37 @@ export function ShellPrivado({
   const ruta = usePathname();
   const [modoTema, setModoTema] = useState<ModoTemaPrivado>(temaInicialModo);
 
+  const tienePersonalizado = clubTieneTemaPersonalizado(clubActivo);
+
   // Hidratar modo guardado y escuchar cambios en vivo desde el personalizador
   useEffect(() => {
     const temaGuardado = localStorage.getItem(CLAVE_TEMA_MODO) as ModoTemaPrivado | null;
     if (temaGuardado === 'oscuro' || temaGuardado === 'claro') {
       setModoTema(temaGuardado);
-    } else if (temaGuardado === 'personalizado' && clubActivo) {
+    } else if (temaGuardado === 'personalizado' && tienePersonalizado) {
       setModoTema('personalizado');
     }
 
     const alCambiarExterno = (ev: Event) => {
       const detalle = (ev as CustomEvent<ModoTemaPrivado>).detail;
-      if (detalle === 'claro' || detalle === 'oscuro' || (detalle === 'personalizado' && clubActivo)) {
+      if (detalle === 'claro' || detalle === 'oscuro') {
         setModoTema(detalle);
         localStorage.setItem(CLAVE_TEMA_MODO, detalle);
         document.cookie = `kancha_modo_tema=${detalle}; path=/; max-age=31536000; SameSite=Lax`;
+      } else if (detalle === 'personalizado' && clubActivo) {
+        setModoTema('personalizado');
+        if (tienePersonalizado) {
+          localStorage.setItem(CLAVE_TEMA_MODO, detalle);
+          document.cookie = `kancha_modo_tema=${detalle}; path=/; max-age=31536000; SameSite=Lax`;
+        }
       }
     };
     window.addEventListener('kancha:modo-tema', alCambiarExterno);
     return () => window.removeEventListener('kancha:modo-tema', alCambiarExterno);
-  }, [clubActivo]);
+  }, [tienePersonalizado]);
 
   const modoEfectivo: ModoTemaPrivado =
-    !clubActivo && modoTema === 'personalizado' ? 'oscuro' : modoTema;
+    !tienePersonalizado && modoTema === 'personalizado' ? 'oscuro' : modoTema;
 
   // Sincronizar modo sobre :root
   useEffect(() => {
@@ -261,7 +269,7 @@ export function ShellPrivado({
             >
               <IconoLuna width={15} height={15} />
             </button>
-            {clubActivo && (
+            {tienePersonalizado && clubActivo && (
               <button
                 type="button"
                 className={`kancha-modo-btn${modoEfectivo === 'personalizado' ? ' activo' : ''}`}

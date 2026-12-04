@@ -2,7 +2,12 @@ import type { ReactNode } from 'react';
 import { cookies } from 'next/headers';
 import { requerirSesion } from '../../lib/sesion';
 import { COOKIE_CLUB_ACTIVO } from '../../lib/cookies';
-import { calcularLuminancia, calcularVariablesTema, type ModoTemaPrivado } from '../../lib/tema';
+import {
+  calcularLuminancia,
+  calcularVariablesTema,
+  clubTieneTemaPersonalizado,
+  type ModoTemaPrivado,
+} from '../../lib/tema';
 import { obtenerMisClubes } from '../acciones/clubes';
 import { ShellPrivado } from '../componentes/shell-privado';
 
@@ -32,7 +37,9 @@ export default async function LayoutPrivado({ children }: { children: ReactNode 
       : '#ff4a42';
   const fondoClub = clubActivo?.colorFondo ?? '#0a0a0a';
 
-  const estiloTema = clubActivo
+  const tienePersonalizado = clubTieneTemaPersonalizado(clubActivo);
+
+  const estiloTema = tienePersonalizado && clubActivo
     ? (calcularVariablesTema(
         primarioClub,
         secundarioClub,
@@ -44,11 +51,11 @@ export default async function LayoutPrivado({ children }: { children: ReactNode 
   let temaInicialModo: ModoTemaPrivado =
     modoGuardado === 'claro' || modoGuardado === 'oscuro' || modoGuardado === 'personalizado'
       ? modoGuardado
-      : clubActivo
+      : tienePersonalizado
         ? 'personalizado'
         : 'oscuro';
 
-  if (!clubActivo && temaInicialModo === 'personalizado') {
+  if (!tienePersonalizado && temaInicialModo === 'personalizado') {
     temaInicialModo = 'oscuro';
   }
 

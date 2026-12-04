@@ -10,8 +10,16 @@ import {
   obtenerPlantillaClub,
 } from '../acciones/clubes';
 import { IconoClub } from '../componentes/iconos-deporte';
+import {
+  CanchaDeporteSVG,
+  claseCanchaDeporte,
+  IconoJugadorCancha,
+} from '../componentes/cancha-deporte';
 import { UnirseClubCodigo } from '../componentes/unirse-club-codigo';
-import { esquemasParaDeporte } from './clubes/alineaciones/esquemas-tacticos';
+import {
+  emparejarTitularesConFormacion,
+  esquemasParaDeporte,
+} from './clubes/alineaciones/esquemas-tacticos';
 
 // Se evalúa en cada petición para mostrar el estado real del club activo.
 export const dynamic = 'force-dynamic';
@@ -119,31 +127,34 @@ export default async function Inicio() {
   const esquemaBase =
     esquemasDeporte.find((e) => e.nombre === alineacionActiva?.esquema) ?? esquemasDeporte[0];
 
-  const nodosCancha =
-    titularesReales.length > 0
-      ? titularesReales.map((j, idx) => ({
-          clave: j.id || `${j.miembroId}-${idx}`,
-          etiqueta: j.posicionTactica || 'JUG',
-          dorsal:
-            j.numeroCamiseta != null
-              ? String(j.numeroCamiseta)
-              : (j.nombres?.[0]?.toUpperCase() || '•'),
-          esCapitan: Boolean(j.esCapitan),
-          nombreCompleto: j.nombres ? `${j.nombres} ${j.apellidos ?? ''}`.trim() : '',
-          x: Math.min(90, Math.max(10, Number(j.posX) || 50)),
-          y: Math.min(90, Math.max(12, Number(j.posY) || 50)),
-        }))
-      : (esquemaBase?.slots ?? FORMACION_DEFECTO.map((n) => ({ etiqueta: n.pos, x: n.x, y: n.y }))).map(
-          (n, idx) => ({
-            clave: `def-${idx}`,
-            etiqueta: n.etiqueta,
-            dorsal: String(idx + 1),
-            esCapitan: false,
-            nombreCompleto: '',
-            x: n.x,
-            y: n.y,
-          }),
-        );
+  const slotsBase =
+    esquemaBase?.slots ?? FORMACION_DEFECTO.map((n) => ({ etiqueta: n.pos, x: n.x, y: n.y }));
+
+  const emparejados = emparejarTitularesConFormacion(slotsBase, titularesReales);
+
+  const nodosCancha = emparejados.map(({ slot, indice, titular }) => {
+    const primerNombre = titular?.nombres?.trim().split(/\s+/)[0] ?? '';
+    const nombreCompleto = titular?.nombres
+      ? `${titular.nombres} ${titular.apellidos ?? ''}`.trim()
+      : '';
+    const dorsal =
+      titular?.numeroCamiseta != null
+        ? String(titular.numeroCamiseta)
+        : primerNombre
+          ? primerNombre[0].toUpperCase()
+          : '';
+    return {
+      clave: titular?.id ?? `slot-${indice}-${slot.etiqueta}`,
+      etiqueta: titular?.posicionTactica || slot.etiqueta,
+      nombre: primerNombre,
+      dorsal,
+      nombreCompleto,
+      asignado: Boolean(titular),
+      esCapitan: Boolean(titular?.esCapitan),
+      x: Math.min(90, Math.max(10, Number(titular?.posX ?? slot.x) || slot.x)),
+      y: Math.min(90, Math.max(10, Number(titular?.posY ?? slot.y) || slot.y)),
+    };
+  });
 
   const verificado = perfil.estadoVerificacion === 'verificado';
   const esquemaActual = alineacionActiva?.esquema || esquemaBase?.nombre || '4-3-3';
@@ -172,25 +183,29 @@ export default async function Inicio() {
               </span>
             </div>
 
-            <div className="fifa-cancha-escena" aria-hidden="true">
-              <div className="fifa-cancha-3d">
-                <div className="fifa-cancha-3d__lineas" />
-                <div className="fifa-cancha-3d__circulo" />
-                <div className="fifa-cancha-3d__area-sup" />
-                <div className="fifa-cancha-3d__area-inf" />
+            <div className="fifa-cancha-escena">
+              <div className={`fifa-cancha-3d ${claseCanchaDeporte(clubActivo.deporte)}`}>
+                <div className="fifa-cancha-3d__superficie">
+                  <CanchaDeporteSVG deporte={clubActivo.deporte} />
+                </div>
 
                 {nodosCancha.map((n) => (
                   <div
                     key={n.clave}
-                    className="fifa-nodo-jugador"
+                    className={`fifa-nodo-jugador${n.asignado ? ' asignado' : ' vacante'}`}
                     style={{ left: `${n.x}%`, top: `${n.y}%` }}
-                    title={n.nombreCompleto || n.etiqueta}
+                    title={n.nombreCompleto ? `${n.nombreCompleto} · ${n.etiqueta}` : n.etiqueta}
                   >
-                    <span className="fifa-nodo-jugador__ficha">
-                      {n.dorsal || '•'}
+                    <span className="fifa-nodo-jugador__icono-wrap">
+                      <IconoJugadorCancha asignado={n.asignado} dorsal={n.dorsal} size={34} />
                       {n.esCapitan && <span className="fifa-nodo-jugador__cap">C</span>}
                     </span>
-                    <span className="fifa-nodo-jugador__pos">{n.etiqueta}</span>
+                    {n.nombre && <span className="fifa-nodo-jugador__nombre">{n.nombre}</span>}
+                    <span
+                      className={`fifa-nodo-jugador__pos${n.asignado ? '' : ' fifa-nodo-jugador__pos--vacante'}`}
+                    >
+                      {n.etiqueta}
+                    </span>
                   </div>
                 ))}
               </div>
