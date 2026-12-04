@@ -1655,12 +1655,24 @@ a {
 
 .fifa-cancha-3d {
   position: relative;
-  width: min(27rem, 96%);
-  height: clamp(19rem, 52vh, 28rem);
+  width: min(31rem, 96%);
+  height: clamp(20.5rem, 55vh, 29.5rem);
   border-radius: 0;
-  transform: rotateX(30deg);
+  transform: rotateX(24deg);
   transform-style: preserve-3d;
   border: 2px solid rgba(255, 255, 255, 0.58);
+  box-shadow: 0 22px 35px rgba(0, 0, 0, 0.45);
+}
+
+.fifa-cancha-3d__superficie {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transform: translateZ(0);
+}
+
+.cancha-deporte--futbol {
   background: repeating-linear-gradient(
     to bottom,
     #1b7a38 0px,
@@ -1668,95 +1680,233 @@ a {
     #16682f 28px,
     #16682f 56px
   );
-  box-shadow: 0 22px 35px rgba(0, 0, 0, 0.45);
 }
 
-.fifa-cancha-3d__lineas {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: rgba(255, 255, 255, 0.48);
+.cancha-deporte--baloncesto {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(0, 0, 0, 0.14) 100%),
+    repeating-linear-gradient(
+      90deg,
+      #c98643 0px,
+      #c98643 20px,
+      #bd7937 20px,
+      #bd7937 40px
+    );
 }
 
-.fifa-cancha-3d__circulo {
+.cancha-deporte--beisbol {
+  background: repeating-linear-gradient(
+    135deg,
+    #1b7336 0px,
+    #1b7336 26px,
+    #16612d 26px,
+    #16612d 52px
+  );
+}
+
+.cancha-deporte--voleibol {
+  background: linear-gradient(180deg, #1b468f 0%, #153978 100%);
+}
+
+.cancha-deporte--tenis {
+  background: linear-gradient(180deg, #12345c 0%, #0d2747 100%);
+}
+
+.cancha-deporte--padel {
+  background: repeating-linear-gradient(
+    to bottom,
+    #1455a1 0px,
+    #1455a1 28px,
+    #114b8f 28px,
+    #114b8f 56px
+  );
+}
+
+.cancha-deporte__svg {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 64px;
-  height: 64px;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.78;
+}
+
+.pizarra-cancha {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: 0.85rem;
+  overflow: hidden;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 0 35px rgba(0, 0, 0, 0.35);
+  user-select: none;
+}
+
+.pizarra-slot {
+  position: absolute;
   transform: translate(-50%, -50%);
-  border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.48);
+  background: transparent;
+  border: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.14rem;
+  z-index: 2;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease;
 }
 
-.fifa-cancha-3d__area-sup,
-.fifa-cancha-3d__area-inf {
-  position: absolute;
-  left: 26%;
-  right: 26%;
-  height: 16%;
-  border: 2px solid rgba(255, 255, 255, 0.48);
+.pizarra-slot:hover,
+.pizarra-slot.seleccionado {
+  transform: translate(-50%, -58%) scale(1.16);
+  z-index: 12;
 }
 
-.fifa-cancha-3d__area-sup {
-  top: 0;
-  border-top: none;
+.pizarra-slot__icono {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.fifa-cancha-3d__area-inf {
-  bottom: 0;
-  border-bottom: none;
+.pizarra-slot.seleccionado .kancha-icono-jugador {
+  filter: drop-shadow(0 0 8px #facc15);
 }
 
 .fifa-nodo-jugador {
   position: absolute;
-  transform: translate(-50%, -50%);
+  transform-origin: 50% 100%;
+  transform: translate3d(-50%, -62%, 14px) rotateX(-16deg);
+  transform-style: preserve-3d;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
+  pointer-events: auto;
+  cursor: pointer;
+  z-index: 4;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease;
 }
 
-.fifa-nodo-jugador__ficha {
-  position: relative;
-  width: 24px;
-  height: 24px;
+.fifa-nodo-jugador::before {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  width: 34px;
+  height: 12px;
   border-radius: 50%;
-  background: var(--color-club-primario, #e10600);
-  color: var(--color-texto-boton-primario, #ffffff);
-  border: 2px solid #ffffff;
-  font-size: 0.66rem;
-  font-weight: 800;
-  display: grid;
-  place-items: center;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+  border: 2px solid var(--color-club-primario, #e10600);
+  background: color-mix(in srgb, var(--color-club-primario, #e10600) 28%, transparent);
+  transform: translate(-50%, 0) scale(0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fifa-nodo-jugador:hover {
+  transform: translate3d(-50%, -76%, 26px) rotateX(-20deg) scale(1.2);
+  z-index: 40;
+}
+
+.fifa-nodo-jugador:hover::before {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1.12);
+  animation: kanchaPulsoJugador 1.15s ease-out infinite;
+}
+
+.fifa-nodo-jugador__icono-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kancha-icono-jugador {
+  display: block;
+  filter: drop-shadow(0 4px 7px rgba(0, 0, 0, 0.6));
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease;
+}
+
+.fifa-nodo-jugador:hover .kancha-icono-jugador {
+  transform: translateY(-2px);
+  filter: drop-shadow(0 8px 14px color-mix(in srgb, var(--color-club-primario, #e10600) 80%, #ffffff));
 }
 
 .fifa-nodo-jugador__cap {
   position: absolute;
-  top: -5px;
-  right: -5px;
-  width: 12px;
-  height: 12px;
+  top: -3px;
+  right: -4px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: #facc15;
   color: #000000;
-  font-size: 0.5rem;
+  font-size: 0.56rem;
   font-weight: 900;
   display: grid;
   place-items: center;
+  border: 1.5px solid #000000;
+}
+
+.fifa-nodo-jugador__nombre {
+  padding: 1px 6px;
+  border-radius: 2px;
+  background: rgba(10, 14, 20, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #ffffff;
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.15;
+  max-width: 82px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .fifa-nodo-jugador__pos {
-  padding: 1px 5px;
+  padding: 1px 6px;
   border-radius: 2px;
-  background: rgba(10, 10, 14, 0.85);
+  background: var(--color-club-primario, #e10600);
+  color: var(--color-texto-boton-primario, #ffffff);
+  font-size: 0.54rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.25;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.fifa-nodo-jugador__pos--vacante {
+  background: rgba(10, 14, 20, 0.88);
   color: #ffffff;
-  font-size: 0.56rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+.fifa-nodo-jugador:hover .fifa-nodo-jugador__nombre {
+  border-color: var(--color-club-acento, #ff4a42);
+  background: #070a0f;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.65);
+}
+
+.fifa-nodo-jugador:hover .fifa-nodo-jugador__pos--vacante {
+  background: var(--color-club-primario, #e10600);
+  color: var(--color-texto-boton-primario, #ffffff);
+  border-color: #ffffff;
+}
+
+@keyframes kanchaPulsoJugador {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-club-primario, #e10600) 65%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 9px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
 }
 
 .fifa-hero-cancha__pie {
@@ -2499,6 +2649,160 @@ a {
   color: var(--color-club-primario, #e10600);
 }
 
+/* ---------- Selector creativo de deporte con pelotas y badges por disciplina ---------- */
+.selector-deporte {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.selector-deporte__boton {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.72rem 0.45rem 0.65rem;
+  border: 1px solid var(--borde);
+  border-radius: 0.5rem;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    box-shadow 0.24s ease;
+}
+
+.selector-deporte__boton::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--deporte-acento, #e10600);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.selector-deporte__boton:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--deporte-acento, #e10600) 75%, transparent);
+  box-shadow: 0 10px 20px -12px color-mix(in srgb, var(--deporte-acento, #e10600) 60%, transparent);
+}
+
+.selector-deporte__boton:hover::after,
+.selector-deporte__boton.activo::after {
+  transform: scaleX(1);
+}
+
+.selector-deporte__boton.activo {
+  border-color: var(--deporte-acento, #e10600);
+  background: color-mix(in srgb, var(--deporte-acento, #e10600) 14%, var(--superficie));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--deporte-acento, #e10600) 36%, transparent),
+    0 12px 22px -12px color-mix(in srgb, var(--deporte-acento, #e10600) 58%, transparent);
+}
+
+.selector-deporte.con-error .selector-deporte__boton {
+  border-color: var(--error);
+}
+
+.selector-deporte__escenario {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--deporte-acento, #e10600) 12%, transparent);
+  flex-shrink: 0;
+  transition:
+    background-color 0.22s ease,
+    box-shadow 0.22s ease,
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.selector-deporte__boton:hover .selector-deporte__escenario {
+  background: color-mix(in srgb, var(--deporte-acento, #e10600) 24%, transparent);
+}
+
+.selector-deporte__boton.activo .selector-deporte__escenario {
+  background: color-mix(in srgb, var(--deporte-acento, #e10600) 28%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--deporte-acento, #e10600) 55%, transparent);
+}
+
+.selector-deporte__pelota {
+  display: block;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.35));
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.22s ease;
+}
+
+.selector-deporte__boton:hover .selector-deporte__pelota {
+  transform: translateY(-2px) rotate(-18deg) scale(1.14);
+}
+
+.selector-deporte__boton.activo .selector-deporte__pelota {
+  transform: scale(1.08);
+  filter: drop-shadow(0 4px 8px color-mix(in srgb, var(--deporte-acento, #e10600) 45%, rgba(0, 0, 0, 0.45)));
+}
+
+.selector-deporte__info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+  gap: 0.12rem;
+}
+
+.selector-deporte__info strong {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--texto);
+}
+
+.selector-deporte__info small {
+  font-size: 0.66rem;
+  color: var(--texto-suave);
+  font-weight: 500;
+}
+
+.selector-deporte__marca {
+  position: absolute;
+  top: 0.36rem;
+  right: 0.38rem;
+  width: 14px;
+  height: 14px;
+  display: grid;
+  place-items: center;
+  color: var(--deporte-acento, #e10600);
+}
+
+.selector-deporte__boton--ancho {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  justify-content: flex-start;
+  padding: 0.56rem 0.85rem;
+  gap: 0.65rem;
+  text-align: left;
+}
+
+.selector-deporte__boton--ancho .selector-deporte__escenario {
+  width: 34px;
+  height: 34px;
+}
+
+.selector-deporte__boton--ancho .selector-deporte__info {
+  align-items: flex-start;
+}
+
 /* ---------- Selector personalizado + Fecha 3 inputs (uso global en privados y onboarding) ---------- */
 .campo-grupo {
   display: grid;
@@ -2682,5 +2986,431 @@ a {
   .grupo-fecha-3 {
     grid-template-columns: 0.8fr 1.25fr 0.95fr;
     gap: 0.4rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .selector-deporte {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Menús desplegables del header (abren hacia la izquierda, diseño deportivo Kancha) ---------- */
+.kancha-menu-ancla {
+  position: relative;
+}
+
+.kancha-selector-club__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.48rem;
+  height: 36px;
+  padding: 0 0.65rem;
+  border: 1px solid var(--header-borde, var(--borde));
+  border-radius: 0.35rem;
+  background: color-mix(in srgb, var(--superficie) 88%, transparent);
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
+}
+
+.kancha-selector-club__btn:hover,
+.kancha-selector-club__btn.abierto {
+  border-color: var(--color-club-primario, #e10600);
+  background: var(--superficie);
+}
+
+.kancha-selector-club__logo {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.kancha-selector-club__inicial {
+  width: 20px;
+  height: 20px;
+  border-radius: 0.2rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.kancha-selector-club__nombre {
+  font-size: 0.98rem;
+  max-width: 9.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kancha-selector-club__flecha {
+  font-size: 0.72rem;
+  color: var(--texto-suave);
+  transition: transform 0.2s ease;
+}
+
+.kancha-selector-club__btn.abierto .kancha-selector-club__flecha {
+  transform: rotate(180deg);
+  color: var(--color-club-primario, #e10600);
+}
+
+.kancha-menu-usuario__avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  padding: 0;
+  border: 2px solid var(--header-borde, var(--borde));
+  background: var(--color-club-primario, #e10600);
+  color: var(--color-texto-boton-primario, #ffffff);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 0.88rem;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.kancha-menu-usuario__avatar:hover,
+.kancha-menu-usuario__avatar.abierto {
+  border-color: var(--color-club-acento, #ff4a42);
+  transform: scale(1.05);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-club-primario, #e10600) 24%, transparent);
+}
+
+.kancha-popover {
+  position: absolute;
+  top: calc(100% + 0.55rem);
+  right: 0;
+  left: auto;
+  width: 17.5rem;
+  max-width: calc(100vw - 1.5rem);
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-radius: 0.25rem;
+  box-shadow:
+    0 20px 44px -12px rgba(0, 0, 0, 0.52),
+    0 0 0 1px color-mix(in srgb, var(--color-club-primario, #e10600) 14%, transparent);
+  z-index: 140;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transform-origin: top right;
+  animation: kanchaPopoverEntrar 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.kancha-popover--usuario {
+  width: 17.25rem;
+}
+
+.kancha-popover__cinta {
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    var(--color-club-primario, #e10600) 0%,
+    var(--color-club-acento, #ff4a42) 70%,
+    transparent 100%
+  );
+}
+
+.kancha-popover__cabecera-club {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.55rem 0.78rem 0.4rem;
+}
+
+.kancha-popover__etiqueta {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--texto-suave);
+}
+
+.kancha-popover__contador {
+  padding: 0.08rem 0.42rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: color-mix(in srgb, var(--color-club-primario, #e10600) 15%, transparent);
+  color: var(--sidebar-activo-texto, var(--ok));
+}
+
+.kancha-popover__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0 0.45rem 0.45rem;
+  max-height: 15rem;
+  overflow-y: auto;
+}
+
+.kancha-popover__club-item {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  padding: 0.5rem 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 0.2rem;
+  background: transparent;
+  color: var(--texto);
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.kancha-popover__club-item:hover {
+  background: color-mix(in srgb, var(--color-club-primario, #e10600) 9%, transparent);
+  border-color: color-mix(in srgb, var(--color-club-primario, #e10600) 28%, transparent);
+  transform: translateX(-2px);
+}
+
+.kancha-popover__club-item.activo {
+  background: color-mix(in srgb, var(--color-club-primario, #e10600) 14%, transparent);
+  border-color: color-mix(in srgb, var(--color-club-primario, #e10600) 45%, transparent);
+}
+
+.kancha-popover__club-izq {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.kancha-popover__club-logo,
+.kancha-popover__club-emblema {
+  width: 28px;
+  height: 28px;
+  border-radius: 0.2rem;
+  flex-shrink: 0;
+}
+
+.kancha-popover__club-logo {
+  object-fit: contain;
+}
+
+.kancha-popover__club-emblema {
+  display: grid;
+  place-items: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.kancha-popover__club-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+  gap: 0.12rem;
+}
+
+.kancha-popover__club-meta strong {
+  font-size: 0.98rem;
+  color: var(--texto);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kancha-popover__club-meta span {
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--texto-suave);
+}
+
+.kancha-popover__check {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--color-club-primario, #e10600);
+  color: var(--color-texto-boton-primario, #ffffff);
+  flex-shrink: 0;
+}
+
+.kancha-popover__ficha-usuario {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 0.8rem;
+  background: color-mix(in srgb, var(--fondo) 65%, var(--superficie));
+  border-bottom: 1px solid var(--borde);
+}
+
+.kancha-popover__avatar-mini {
+  width: 38px;
+  height: 38px;
+  border-radius: 0.25rem;
+  background: var(--color-club-primario, #e10600);
+  color: var(--color-texto-boton-primario, #ffffff);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 0.95rem;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.kancha-popover__avatar-mini img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.kancha-popover__datos-usuario {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.18rem;
+}
+
+.kancha-popover__nombre-usuario {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--texto);
+  line-height: 1.2;
+}
+
+.kancha-popover__correo-usuario {
+  font-size: 0.73rem;
+  color: var(--texto-suave);
+  word-break: break-all;
+}
+
+.kancha-popover__badges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.2rem;
+}
+
+.kancha-popover__codigo {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 0.1rem 0.38rem;
+  border-radius: 0.18rem;
+  background: color-mix(in srgb, var(--borde) 60%, transparent);
+  color: var(--texto);
+}
+
+.kancha-popover__estado {
+  font-size: 0.68rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 0.18rem;
+}
+
+.kancha-popover__estado.ok {
+  background: rgba(16, 185, 129, 0.14);
+  color: #10b981;
+}
+
+.kancha-popover__estado.alerta {
+  background: rgba(245, 158, 11, 0.14);
+  color: #f59e0b;
+}
+
+.kancha-popover__divisor {
+  height: 1px;
+  background: var(--borde);
+}
+
+.kancha-popover__acciones,
+.kancha-popover__pie {
+  display: flex;
+  flex-direction: column;
+  padding: 0.38rem;
+  gap: 0.18rem;
+}
+
+.kancha-popover__enlace {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.58rem;
+  padding: 0.48rem 0.55rem;
+  border: none;
+  border-radius: 0.2rem;
+  background: transparent;
+  color: var(--texto);
+  text-decoration: none;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.16s ease, transform 0.16s ease, color 0.16s ease;
+}
+
+.kancha-popover__icono-caja {
+  width: 24px;
+  height: 24px;
+  border-radius: 0.2rem;
+  background: color-mix(in srgb, var(--borde) 55%, transparent);
+  color: var(--texto-suave);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  flex-shrink: 0;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.kancha-popover__enlace:hover {
+  background: color-mix(in srgb, var(--color-club-primario, #e10600) 10%, transparent);
+  transform: translateX(-2px);
+}
+
+.kancha-popover__enlace:hover .kancha-popover__icono-caja {
+  background: var(--color-club-primario, #e10600);
+  color: var(--color-texto-boton-primario, #ffffff);
+}
+
+.kancha-popover__enlace--acento {
+  color: var(--sidebar-activo-texto, var(--ok));
+  font-weight: 600;
+}
+
+.kancha-popover__enlace--peligro {
+  color: var(--error);
+}
+
+.kancha-popover__enlace--peligro .kancha-popover__icono-caja {
+  background: rgba(255, 74, 66, 0.14);
+  color: var(--error);
+}
+
+.kancha-popover__enlace--peligro:hover {
+  background: rgba(255, 74, 66, 0.12);
+}
+
+.kancha-popover__enlace--peligro:hover .kancha-popover__icono-caja {
+  background: var(--error);
+  color: #ffffff;
+}
+
+@keyframes kanchaPopoverEntrar {
+  from {
+    opacity: 0;
+    transform: translate(6px, -6px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
   }
 }

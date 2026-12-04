@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ClubItem } from '../../lib/api';
 import { calcularContrasteTexto } from '../../lib/tema';
 import { cambiarClubActivo } from '../acciones/clubes';
@@ -19,9 +19,47 @@ export function SelectorClub({ clubes, clubActivoId }: SelectorClubProps) {
   const [desplegado, setDesplegado] = useState(false);
   const [modalProAbierto, setModalProAbierto] = useState(false);
   const [clubCambiando, setClubCambiando] = useState<ClubItem | null>(null);
+  const contenedorRef = useRef<HTMLDivElement>(null);
 
   const clubActual = clubes.find((c) => c.id === clubActivoId) || clubes[0] || null;
   const tieneClubPropio = clubes.some((c) => c.esPropietario);
+
+  useEffect(() => {
+    function manejarPointerExterior(e: PointerEvent) {
+      if (contenedorRef.current && !contenedorRef.current.contains(e.target as Node)) {
+        setDesplegado(false);
+      }
+    }
+    function manejarTecla(e: KeyboardEvent) {
+      if (e.key === 'Escape') {
+        setDesplegado(false);
+        setModalProAbierto(false);
+      }
+    }
+    function manejarOtroMenu(e: Event) {
+      const origen = (e as CustomEvent<string>).detail;
+      if (origen !== 'club') setDesplegado(false);
+    }
+
+    document.addEventListener('pointerdown', manejarPointerExterior);
+    document.addEventListener('keydown', manejarTecla);
+    window.addEventListener('kancha:menu-abierto', manejarOtroMenu);
+    return () => {
+      document.removeEventListener('pointerdown', manejarPointerExterior);
+      document.removeEventListener('keydown', manejarTecla);
+      window.removeEventListener('kancha:menu-abierto', manejarOtroMenu);
+    };
+  }, []);
+
+  const alternarDesplegable = () => {
+    setDesplegado((prev) => {
+      const proximo = !prev;
+      if (proximo) {
+        window.dispatchEvent(new CustomEvent('kancha:menu-abierto', { detail: 'club' }));
+      }
+      return proximo;
+    });
+  };
 
   const alSeleccionarClub = (id: string) => {
     setDesplegado(false);
@@ -69,7 +107,7 @@ export function SelectorClub({ clubes, clubActivoId }: SelectorClubProps) {
   }
 
   return (
-    <div style={{ position: 'relative' }}>
+    <div ref={contenedorRef} className="kancha-menu-ancla">
       {/* Animación de carga cinemática al alternar club activo */}
       <AnimacionTema
         activo={clubCambiando !== null}
@@ -80,169 +118,133 @@ export function SelectorClub({ clubes, clubActivoId }: SelectorClubProps) {
         alTerminar={finalizarCambioClub}
       />
 
-      {/* Botón Selector */}
+      {/* Botón Trigger */}
       <button
         type="button"
-        onClick={() => setDesplegado((prev) => !prev)}
-        style={{
-          background: 'var(--superficie)',
-          border: '1px solid var(--borde)',
-          borderRadius: '0.5rem',
-          padding: '0.35rem 0.65rem',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.5rem',
-          color: 'var(--texto)',
-          cursor: 'pointer',
-          font: 'inherit',
-          fontSize: '0.85rem',
-        }}
+        onClick={alternarDesplegable}
+        className={`kancha-selector-club__btn${desplegado ? ' abierto' : ''}`}
         title="Cambiar de club"
         aria-expanded={desplegado}
+        aria-haspopup="menu"
       >
         {clubActual?.logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={clubActual.logoUrl}
             alt=""
-            style={{ width: '20px', height: '20px', objectFit: 'contain' }}
+            className="kancha-selector-club__logo"
           />
         ) : (
           <span
+            className="kancha-selector-club__inicial"
             style={{
-              width: '20px',
-              height: '20px',
-              borderRadius: '0.25rem',
               backgroundColor: clubActual?.colorPrimario ?? 'var(--ok)',
               color: calcularContrasteTexto(clubActual?.colorPrimario ?? '#e10600'),
-              fontSize: '0.65rem',
-              fontWeight: 700,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
             }}
           >
             {clubActual?.nombre.slice(0, 1).toUpperCase()}
           </span>
         )}
-        <span className="kancha-titulo-equipo" style={{ fontSize: '1rem', maxWidth: '9.5rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <span className="kancha-titulo-equipo kancha-selector-club__nombre">
           {clubActual?.nombre}
         </span>
-        <span style={{ fontSize: '0.65rem', color: 'var(--texto-suave)' }}>▼</span>
+        <span className="kancha-selector-club__flecha" aria-hidden="true">▾</span>
       </button>
 
-      {/* Menú Desplegable */}
+      {/* Panel Desplegable orientado hacia la izquierda */}
       {desplegado && (
         <div
-          style={{
-            position: 'absolute',
-            top: 'calc(100% + 0.35rem)',
-            left: 0,
-            minWidth: '14rem',
-            background: 'var(--superficie)',
-            border: '1px solid var(--borde)',
-            borderRadius: '0.6rem',
-            boxShadow: '0 8px 24px rgba(0, 0, 0, 0.5)',
-            zIndex: 110,
-            padding: '0.35rem',
-          }}
+          className="kancha-popover kancha-popover--club"
+          role="menu"
+          aria-label="Selector de clubes"
         >
-          <div style={{ padding: '0.35rem 0.5rem', fontSize: '0.72rem', color: 'var(--texto-suave)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-            Mis Clubes
+          <div className="kancha-popover__cinta" aria-hidden="true" />
+
+          <div className="kancha-popover__cabecera-club">
+            <span className="kancha-popover__etiqueta">MIS CLUBES</span>
+            <span className="kancha-popover__contador">{clubes.length}</span>
           </div>
 
-          {clubes.map((c) => {
-            const esActivo = c.id === clubActual?.id;
-            return (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => alSeleccionarClub(c.id)}
-                style={{
-                  width: '100%',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '0.5rem 0.6rem',
-                  borderRadius: '0.35rem',
-                  background: esActivo ? 'rgba(255, 255, 255, 0.06)' : 'transparent',
-                  border: 'none',
-                  color: esActivo ? 'var(--ok)' : 'var(--texto)',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  fontSize: '0.85rem',
-                }}
+          <div className="kancha-popover__lista">
+            {clubes.map((c) => {
+              const esActivo = c.id === clubActual?.id;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={esActivo}
+                  onClick={() => alSeleccionarClub(c.id)}
+                  className={`kancha-popover__club-item${esActivo ? ' activo' : ''}`}
+                >
+                  <div className="kancha-popover__club-izq">
+                    {c.logoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={c.logoUrl} alt="" className="kancha-popover__club-logo" />
+                    ) : (
+                      <span
+                        className="kancha-popover__club-emblema"
+                        style={{
+                          backgroundColor: c.colorPrimario,
+                          color: calcularContrasteTexto(c.colorPrimario),
+                        }}
+                      >
+                        {c.nombre.slice(0, 1).toUpperCase()}
+                      </span>
+                    )}
+                    <div className="kancha-popover__club-meta">
+                      <strong className="kancha-titulo-equipo">{c.nombre}</strong>
+                      <span>
+                        {c.deporte.toUpperCase()} · {c.esPropietario ? 'Propietario' : 'Miembro'}
+                      </span>
+                    </div>
+                  </div>
+                  {esActivo && (
+                    <span className="kancha-popover__check" aria-hidden="true">
+                      <IconoCheck width={13} height={13} />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="kancha-popover__divisor" />
+
+          <div className="kancha-popover__acciones">
+            {clubActual?.esPropietario && (
+              <Link
+                href="/clubes/editar"
+                role="menuitem"
+                onClick={() => setDesplegado(false)}
+                className="kancha-popover__enlace"
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <span
-                    style={{
-                      width: '10px',
-                      height: '10px',
-                      borderRadius: '50%',
-                      backgroundColor: c.colorPrimario,
-                    }}
-                  />
-                  <span className="kancha-titulo-equipo" style={{ fontSize: '0.95rem', fontWeight: esActivo ? 800 : 700 }}>{c.nombre}</span>
-                </div>
-                {esActivo && (
-                  <span style={{ color: 'var(--ok)', display: 'inline-flex' }}>
-                    <IconoCheck width={14} height={14} />
-                  </span>
-                )}
-              </button>
-            );
-          })}
+                <span className="kancha-popover__icono-caja">
+                  <IconoAjustes width={14} height={14} />
+                </span>
+                <span>Modificar club activo</span>
+              </Link>
+            )}
 
-          <div style={{ height: '1px', background: 'var(--borde)', margin: '0.35rem 0' }} />
-
-          {clubActual?.esPropietario && (
-            <Link
-              href="/clubes/editar"
-              onClick={() => setDesplegado(false)}
-              style={{
-                width: '100%',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.5rem',
-                padding: '0.5rem 0.6rem',
-                borderRadius: '0.35rem',
-                background: 'transparent',
-                color: 'var(--texto)',
-                textDecoration: 'none',
-                fontWeight: 500,
-                cursor: 'pointer',
-                fontSize: '0.82rem',
-              }}
+            <button
+              type="button"
+              role="menuitem"
+              onClick={alIntentarCrear}
+              className="kancha-popover__enlace kancha-popover__enlace--acento"
             >
-              <IconoAjustes width={14} height={14} /> Modificar club activo
-            </Link>
-          )}
-
-          <button
-            type="button"
-            onClick={alIntentarCrear}
-            style={{
-              width: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '0.5rem',
-              padding: '0.5rem 0.6rem',
-              borderRadius: '0.35rem',
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--ok)',
-              fontWeight: 500,
-              cursor: 'pointer',
-              fontSize: '0.82rem',
-            }}
-          >
-            <span>+</span> Crear nuevo club
-          </button>
+              <span className="kancha-popover__icono-caja">+</span>
+              <span>Crear nuevo club</span>
+            </button>
+          </div>
         </div>
       )}
 
       {/* Modal Informativo de Plan Gratuito / PRO */}
       {modalProAbierto && (
         <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setModalProAbierto(false);
+          }}
           style={{
             position: 'fixed',
             inset: 0,

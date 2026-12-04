@@ -23,40 +23,49 @@ export function MenuUsuario({ perfil }: Props) {
   const verificado = perfil.estadoVerificacion === 'verificado';
 
   useEffect(() => {
-    function manejarClickExterior(e: MouseEvent) {
+    function manejarPointerExterior(e: PointerEvent) {
       if (contenedorRef.current && !contenedorRef.current.contains(e.target as Node)) {
         setAbierto(false);
       }
     }
-    document.addEventListener('mousedown', manejarClickExterior);
-    return () => document.removeEventListener('mousedown', manejarClickExterior);
+    function manejarTecla(e: KeyboardEvent) {
+      if (e.key === 'Escape') setAbierto(false);
+    }
+    function manejarOtroMenu(e: Event) {
+      const origen = (e as CustomEvent<string>).detail;
+      if (origen !== 'usuario') setAbierto(false);
+    }
+
+    document.addEventListener('pointerdown', manejarPointerExterior);
+    document.addEventListener('keydown', manejarTecla);
+    window.addEventListener('kancha:menu-abierto', manejarOtroMenu);
+    return () => {
+      document.removeEventListener('pointerdown', manejarPointerExterior);
+      document.removeEventListener('keydown', manejarTecla);
+      window.removeEventListener('kancha:menu-abierto', manejarOtroMenu);
+    };
   }, []);
 
+  const alternarMenu = () => {
+    setAbierto((prev) => {
+      const proximo = !prev;
+      if (proximo) {
+        window.dispatchEvent(new CustomEvent('kancha:menu-abierto', { detail: 'usuario' }));
+      }
+      return proximo;
+    });
+  };
+
   return (
-    <div ref={contenedorRef} style={{ position: 'relative' }}>
+    <div ref={contenedorRef} className="kancha-menu-ancla">
       <button
         type="button"
-        onClick={() => setAbierto((prev) => !prev)}
-        style={{
-          width: '38px',
-          height: '38px',
-          borderRadius: '50%',
-          padding: 0,
-          border: '2px solid var(--header-borde, var(--borde))',
-          backgroundColor: 'var(--color-club-primario, #e10600)',
-          color: 'var(--color-texto-boton-primario, #ffffff)',
-          display: 'grid',
-          placeItems: 'center',
-          fontWeight: 800,
-          fontSize: '0.88rem',
-          overflow: 'hidden',
-          cursor: 'pointer',
-          transition: 'border-color 0.2s ease, transform 0.2s ease',
-        }}
+        onClick={alternarMenu}
+        className={`kancha-menu-usuario__avatar${abierto ? ' abierto' : ''}`}
         title={`${perfil.nombres} ${perfil.apellidos}`}
         aria-label={`Menú de ${perfil.nombres} ${perfil.apellidos}`}
         aria-expanded={abierto}
-        aria-haspopup="true"
+        aria-haspopup="menu"
       >
         {perfil.avatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -72,114 +81,74 @@ export function MenuUsuario({ perfil }: Props) {
 
       {abierto && (
         <div
-          style={{
-            position: 'absolute',
-            top: 'calc(100% + 0.5rem)',
-            right: 0,
-            width: '250px',
-            backgroundColor: 'var(--superficie)',
-            border: '1px solid var(--borde)',
-            borderRadius: '0.65rem',
-            boxShadow: '0 14px 32px rgba(0, 0, 0, 0.35)',
-            zIndex: 100,
-            overflow: 'hidden',
-            display: 'flex',
-            flexDirection: 'column',
-          }}
+          className="kancha-popover kancha-popover--usuario"
+          role="menu"
+          aria-label="Menú de usuario"
         >
-          <div
-            style={{
-              padding: '0.85rem',
-              borderBottom: '1px solid var(--borde)',
-              backgroundColor: 'var(--fondo)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.2rem',
-            }}
-          >
-            <div style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--texto)' }}>
-              {perfil.nombres} {perfil.apellidos}
+          <div className="kancha-popover__cinta" aria-hidden="true" />
+
+          <div className="kancha-popover__ficha-usuario">
+            <div className="kancha-popover__avatar-mini" aria-hidden="true">
+              {perfil.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={perfil.avatarUrl} alt="" />
+              ) : (
+                perfil.nombres?.[0]?.toUpperCase() || 'U'
+              )}
             </div>
-            <div className="suave" style={{ fontSize: '0.75rem', wordBreak: 'break-all' }}>
-              {perfil.correo}
+            <div className="kancha-popover__datos-usuario">
+              <strong className="kancha-popover__nombre-usuario">
+                {perfil.nombres} {perfil.apellidos}
+              </strong>
+              <span className="kancha-popover__correo-usuario">{perfil.correo}</span>
+              <div className="kancha-popover__badges">
+                <span className="kancha-popover__codigo">#{perfil.codigoPublico}</span>
+                <span className={`kancha-popover__estado${verificado ? ' ok' : ' alerta'}`}>
+                  {verificado ? <IconoCheck width={11} height={11} /> : <IconoAlerta width={11} height={11} />}
+                  <span>{verificado ? 'Verificada' : 'Sin verificar'}</span>
+                </span>
+              </div>
             </div>
-            <span
-              style={{
-                marginTop: '0.25rem',
-                fontSize: '0.7rem',
-                fontWeight: 700,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.3rem',
-                color: verificado ? '#10b981' : '#f59e0b',
-              }}
-            >
-              {verificado ? <IconoCheck width={12} height={12} /> : <IconoAlerta width={12} height={12} />}
-              <span>{verificado ? 'Cuenta verificada' : 'Sin verificar'}</span>
-            </span>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', padding: '0.35rem 0' }}>
+          <div className="kancha-popover__acciones">
             <Link
               href="/perfil"
+              role="menuitem"
               onClick={() => setAbierto(false)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.65rem',
-                padding: '0.6rem 1rem',
-                color: 'var(--texto)',
-                textDecoration: 'none',
-                fontSize: '0.85rem',
-              }}
+              className="kancha-popover__enlace"
             >
-              <IconoPerfil width={16} height={16} />
+              <span className="kancha-popover__icono-caja">
+                <IconoPerfil width={15} height={15} />
+              </span>
               <span>Mi Perfil y Carnet QR</span>
             </Link>
 
             <Link
               href="/clubes"
+              role="menuitem"
               onClick={() => setAbierto(false)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '0.65rem',
-                padding: '0.6rem 1rem',
-                color: 'var(--texto)',
-                textDecoration: 'none',
-                fontSize: '0.85rem',
-              }}
+              className="kancha-popover__enlace"
             >
-              <IconoClub width={16} height={16} />
+              <span className="kancha-popover__icono-caja">
+                <IconoClub width={15} height={15} />
+              </span>
               <span>Mis Clubes</span>
             </Link>
           </div>
 
-          <div
-            style={{
-              borderTop: '1px solid var(--borde)',
-              padding: '0.35rem 0.5rem',
-            }}
-          >
+          <div className="kancha-popover__divisor" />
+
+          <div className="kancha-popover__pie">
             <form action={cerrarSesion}>
               <button
                 type="submit"
-                style={{
-                  width: '100%',
-                  padding: '0.5rem 0.75rem',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.55rem',
-                  border: 'none',
-                  background: 'none',
-                  color: 'var(--error)',
-                  fontSize: '0.85rem',
-                  cursor: 'pointer',
-                  borderRadius: '0.375rem',
-                  textAlign: 'left',
-                }}
+                role="menuitem"
+                className="kancha-popover__enlace kancha-popover__enlace--peligro"
               >
-                <IconoSalir width={16} height={16} />
+                <span className="kancha-popover__icono-caja">
+                  <IconoSalir width={15} height={15} />
+                </span>
                 <span>Cerrar sesión</span>
               </button>
             </form>
