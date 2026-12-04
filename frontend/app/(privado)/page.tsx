@@ -30,6 +30,69 @@ const FORMACION_DEFECTO = [
   { pos: 'ED', x: 78, y: 24 },
 ];
 
+interface FotoCard {
+  src: string;
+  pos: string;
+}
+
+const FOTOS_POR_DEPORTE: Record<string, [FotoCard, FotoCard, FotoCard, FotoCard, FotoCard]> = {
+  futbol: [
+    { src: '/cards/futbol/torneo.webp', pos: '50% 24%' },
+    { src: '/cards/futbol/plantilla.webp', pos: '48% 28%' },
+    { src: '/cards/futbol/categorias.webp', pos: '38% 36%' },
+    { src: '/cards/futbol/alineaciones.webp', pos: '50% 22%' },
+    { src: '/cards/futbol/perfil.webp', pos: '56% 22%' },
+  ],
+  baloncesto: [
+    { src: '/cards/baloncesto/torneo.webp', pos: '52% 28%' },
+    { src: '/cards/baloncesto/plantilla.webp', pos: '50% 34%' },
+    { src: '/cards/baloncesto/categorias.webp', pos: '50% 26%' },
+    { src: '/cards/baloncesto/alineaciones.webp', pos: '48% 26%' },
+    { src: '/cards/baloncesto/perfil.webp', pos: '46% 18%' },
+  ],
+  beisbol: [
+    { src: '/cards/beisbol/torneo.webp', pos: '48% 24%' },
+    { src: '/cards/beisbol/plantilla.webp', pos: '46% 32%' },
+    { src: '/cards/beisbol/categorias.webp', pos: '50% 24%' },
+    { src: '/cards/beisbol/alineaciones.webp', pos: '50% 28%' },
+    { src: '/cards/beisbol/perfil.webp', pos: '56% 20%' },
+  ],
+  voleibol: [
+    { src: '/cards/voleibol/torneo.webp', pos: '50% 28%' },
+    { src: '/cards/voleibol/plantilla.webp', pos: '48% 30%' },
+    { src: '/cards/voleibol/categorias.webp', pos: '50% 30%' },
+    { src: '/cards/voleibol/alineaciones.webp', pos: '26% 36%' },
+    { src: '/cards/voleibol/perfil.webp', pos: '52% 35%' },
+  ],
+  tenis: [
+    { src: '/cards/tenis/torneo.webp', pos: '50% 24%' },
+    { src: '/cards/tenis/plantilla.webp', pos: '50% 35%' },
+    { src: '/cards/tenis/categorias.webp', pos: '50% 24%' },
+    { src: '/cards/tenis/alineaciones.webp', pos: '48% 28%' },
+    { src: '/cards/tenis/perfil.webp', pos: '42% 28%' },
+  ],
+  padel: [
+    { src: '/cards/padel/torneo.webp', pos: '50% 38%' },
+    { src: '/cards/padel/plantilla.webp', pos: '50% 28%' },
+    { src: '/cards/padel/categorias.webp', pos: '50% 28%' },
+    { src: '/cards/padel/alineaciones.webp', pos: '50% 28%' },
+    { src: '/cards/padel/perfil.webp', pos: '50% 26%' },
+  ],
+};
+
+const FOTOS_MULTIDEPORTE: [FotoCard, FotoCard, FotoCard, FotoCard, FotoCard] = [
+  { src: '/cards/futbol/torneo.webp', pos: '50% 24%' },
+  { src: '/cards/baloncesto/plantilla.webp', pos: '50% 34%' },
+  { src: '/cards/beisbol/categorias.webp', pos: '50% 24%' },
+  { src: '/cards/voleibol/alineaciones.webp', pos: '26% 36%' },
+  { src: '/cards/tenis/perfil.webp', pos: '42% 28%' },
+];
+
+function obtenerFotosPorDeporte(deporte?: string | null) {
+  const clave = deporte?.toLowerCase().trim() ?? '';
+  return FOTOS_POR_DEPORTE[clave] ?? FOTOS_MULTIDEPORTE;
+}
+
 export default async function Inicio() {
   const perfil = await requerirSesion();
   const misClubes = await obtenerMisClubes();
@@ -85,6 +148,8 @@ export default async function Inicio() {
   const verificado = perfil.estadoVerificacion === 'verificado';
   const esquemaActual = alineacionActiva?.esquema || esquemaBase?.nombre || '4-3-3';
   const nombresCategorias = categorias.slice(0, 2).map((c) => c.nombre).join(' · ');
+  const [fotoTorneo, fotoPlantilla, fotoCategorias, fotoAlineaciones, fotoPerfil] =
+    obtenerFotosPorDeporte(clubActivo?.deporte);
 
   return (
     <main className="kancha-fifa-hub">
@@ -176,10 +241,15 @@ export default async function Inicio() {
               </div>
             </Link>
 
-            {/* 2. TORNEO (Fútbol) */}
+            {/* 2. TORNEO */}
             <Link href="/torneos" className="fifa-tile fifa-tile--imagen">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/cards/futbol-accion.png" alt="" className="fifa-tile__foto" />
+              <img
+                src={fotoTorneo.src}
+                alt=""
+                className="fifa-tile__foto"
+                style={{ objectPosition: fotoTorneo.pos }}
+              />
               <div className="fifa-tile__cuerpo">
                 <span className="fifa-tile__sub">TORNEO</span>
                 <strong className="kancha-titulo-equipo fifa-tile__titulo">
@@ -191,10 +261,15 @@ export default async function Inicio() {
               </div>
             </Link>
 
-            {/* 3. PLANTILLA (Baloncesto) */}
+            {/* 3. PLANTILLA */}
             <Link href="/clubes/plantilla" className="fifa-tile fifa-tile--imagen">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/cards/baloncesto-accion.png" alt="" className="fifa-tile__foto" />
+              <img
+                src={fotoPlantilla.src}
+                alt=""
+                className="fifa-tile__foto"
+                style={{ objectPosition: fotoPlantilla.pos }}
+              />
               <div className="fifa-tile__cuerpo">
                 <span className="fifa-tile__sub">PLANTILLA</span>
                 <strong className="kancha-titulo-equipo fifa-tile__titulo">
@@ -206,10 +281,15 @@ export default async function Inicio() {
               </div>
             </Link>
 
-            {/* 4. CATEGORÍAS (Béisbol) */}
+            {/* 4. CATEGORÍAS */}
             <Link href="/clubes/categorias" className="fifa-tile fifa-tile--imagen">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/cards/beisbol-accion.png" alt="" className="fifa-tile__foto" />
+              <img
+                src={fotoCategorias.src}
+                alt=""
+                className="fifa-tile__foto"
+                style={{ objectPosition: fotoCategorias.pos }}
+              />
               <div className="fifa-tile__cuerpo">
                 <span className="fifa-tile__sub">CATEGORÍAS</span>
                 <strong className="kancha-titulo-equipo fifa-tile__titulo">
@@ -223,10 +303,15 @@ export default async function Inicio() {
               </div>
             </Link>
 
-            {/* 5. ALINEACIONES (Voleibol) */}
+            {/* 5. ALINEACIONES */}
             <Link href="/clubes/alineaciones" className="fifa-tile fifa-tile--imagen">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/cards/voleibol-accion.png" alt="" className="fifa-tile__foto" />
+              <img
+                src={fotoAlineaciones.src}
+                alt=""
+                className="fifa-tile__foto"
+                style={{ objectPosition: fotoAlineaciones.pos }}
+              />
               <div className="fifa-tile__cuerpo">
                 <span className="fifa-tile__sub">ALINEACIONES</span>
                 <strong className="kancha-titulo-equipo fifa-tile__titulo">
@@ -239,10 +324,15 @@ export default async function Inicio() {
               </div>
             </Link>
 
-            {/* 6. MI PERFIL (Tenis) */}
+            {/* 6. MI PERFIL */}
             <Link href="/perfil" className="fifa-tile fifa-tile--imagen">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/cards/tenis-accion.png" alt="" className="fifa-tile__foto" />
+              <img
+                src={fotoPerfil.src}
+                alt=""
+                className="fifa-tile__foto"
+                style={{ objectPosition: fotoPerfil.pos }}
+              />
               <div className="fifa-tile__cuerpo">
                 <span className="fifa-tile__sub">MI PERFIL</span>
                 <strong className="kancha-titulo-equipo fifa-tile__titulo">
@@ -298,7 +388,12 @@ export default async function Inicio() {
 
             <Link href="/torneos" className="fifa-tile fifa-tile--imagen">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/cards/futbol-accion.png" alt="" className="fifa-tile__foto" />
+              <img
+                src={fotoTorneo.src}
+                alt=""
+                className="fifa-tile__foto"
+                style={{ objectPosition: fotoTorneo.pos }}
+              />
               <div className="fifa-tile__cuerpo">
                 <span className="fifa-tile__sub">TORNEO</span>
                 <strong className="kancha-titulo-equipo fifa-tile__titulo">COMPETENCIAS</strong>
@@ -308,7 +403,12 @@ export default async function Inicio() {
 
             <Link href="/perfil" className="fifa-tile fifa-tile--imagen">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/cards/tenis-accion.png" alt="" className="fifa-tile__foto" />
+              <img
+                src={fotoPerfil.src}
+                alt=""
+                className="fifa-tile__foto"
+                style={{ objectPosition: fotoPerfil.pos }}
+              />
               <div className="fifa-tile__cuerpo">
                 <span className="fifa-tile__sub">MI PERFIL</span>
                 <strong className="kancha-titulo-equipo fifa-tile__titulo">{perfil.nombres}</strong>

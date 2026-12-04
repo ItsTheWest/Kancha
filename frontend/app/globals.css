@@ -790,7 +790,11 @@ a {
   .boton-deportivo--cargando::after,
   .kancha-sidebar,
   .kancha-shell__cuerpo,
-  .kancha-header {
+  .kancha-header,
+  .fifa-tile,
+  .fifa-tile::before,
+  .fifa-tile::after,
+  .fifa-tile__foto {
     animation: none;
     transition: none;
   }
@@ -814,7 +818,7 @@ a {
   --sidebar-hover-texto: #ffffff;
   --sidebar-activo-bg: color-mix(in srgb, var(--color-acento-oscuro, #e10600) 16%, transparent);
   --sidebar-activo-texto: var(--color-acento-oscuro, #ff4a42);
-  --header-bg: rgba(14, 14, 17, 0.92);
+  --header-bg: linear-gradient(135deg, #1b1c22 0%, #101115 100%);
   --header-texto: #fafafa;
   --header-borde: #232329;
   --color-texto-boton-secundario: #fafafa;
@@ -824,21 +828,21 @@ a {
 .kancha-shell[data-tema-privado='claro'],
 :root[data-tema-privado='claro'] {
   color-scheme: light;
-  --fondo: #ffffff;
+  --fondo: #f5f5f7;
   --superficie: #ffffff;
-  --borde: #e4e4e7;
+  --borde: #e2e4ea;
   --texto: #111113;
   --texto-suave: #52525b;
   --sidebar-bg: #ffffff;
-  --sidebar-borde: #e4e4e7;
+  --sidebar-borde: #e2e4ea;
   --sidebar-texto: #52525b;
   --sidebar-hover-bg: rgba(15, 23, 42, 0.06);
   --sidebar-hover-texto: #111113;
   --sidebar-activo-bg: color-mix(in srgb, var(--color-acento-claro, #e10600) 12%, transparent);
   --sidebar-activo-texto: var(--color-acento-claro, #e10600);
-  --header-bg: #ffffff;
+  --header-bg: linear-gradient(135deg, #ffffff 0%, #eaecef 100%);
   --header-texto: #111113;
-  --header-borde: #e4e4e7;
+  --header-borde: #dfe2e8;
   --color-texto-boton-secundario: #111113;
   --ok: var(--color-acento-claro, #e10600);
 }
@@ -858,7 +862,11 @@ a {
   --sidebar-hover-texto: var(--pers-texto, #ffffff);
   --sidebar-activo-bg: color-mix(in srgb, var(--pers-ok, #e10600) 16%, transparent);
   --sidebar-activo-texto: var(--pers-ok, #ff4a42);
-  --header-bg: var(--pers-header-bg, #161618);
+  --header-bg: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--pers-header-bg, #161618) 94%, #ffffff) 0%,
+    color-mix(in srgb, var(--pers-header-bg, #161618) 82%, #000000) 100%
+  );
   --header-texto: var(--pers-header-texto, #ffffff);
   --header-borde: var(--pers-header-borde, rgba(255, 255, 255, 0.14));
   --color-texto-boton-secundario: var(--pers-texto, #fafafa);
@@ -1302,7 +1310,7 @@ a {
   border-top: none;
   border-bottom: none;
   backdrop-filter: blur(14px);
-  transition: background-color 0.25s ease;
+  transition: background 0.25s ease, color 0.25s ease;
 }
 
 .kancha-header__marca {
@@ -1794,7 +1802,72 @@ a {
   color: var(--texto);
   text-decoration: none;
   overflow: hidden;
-  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.26s ease,
+    box-shadow 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fifa-tile::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 4px;
+  background: linear-gradient(
+    180deg,
+    var(--color-club-primario, #e10600) 0%,
+    var(--color-club-acento, #ff4a42) 100%
+  );
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 4;
+  pointer-events: none;
+}
+
+.fifa-tile::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  left: -55%;
+  width: 45%;
+  height: 140%;
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.08) 38%,
+    rgba(255, 255, 255, 0.28) 50%,
+    rgba(255, 255, 255, 0.08) 62%,
+    transparent 100%
+  );
+  transform: translateX(0) skewX(-18deg);
+  opacity: 0;
+  z-index: 3;
+  pointer-events: none;
+  transition: none;
+}
+
+.kancha-shell[data-tema-privado='claro'] .fifa-tile::after {
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    color-mix(in srgb, var(--color-club-primario, #e10600) 8%, transparent) 36%,
+    color-mix(in srgb, var(--color-club-primario, #e10600) 14%, rgba(255, 255, 255, 0.45)) 50%,
+    color-mix(in srgb, var(--color-club-primario, #e10600) 8%, transparent) 64%,
+    transparent 100%
+  );
+}
+
+.fifa-tile:hover::before {
+  transform: scaleY(1);
+}
+
+.fifa-tile:hover::after {
+  transform: translateX(380%) skewX(-18deg);
+  opacity: 1;
+  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.14s ease;
 }
 
 .fifa-tile--imagen {
@@ -1805,29 +1878,39 @@ a {
 
 .fifa-tile__foto {
   position: absolute;
-  right: 0.35rem;
+  top: 0;
+  right: 0;
   bottom: 0;
-  height: 94%;
-  width: auto;
-  max-width: 48%;
-  object-fit: contain;
-  object-position: bottom right;
+  width: 40%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  clip-path: polygon(18% 0, 100% 0, 100% 100%, 0 100%);
   z-index: 1;
   pointer-events: none;
-  transform-origin: bottom right;
-  transition: transform 0.3s ease;
+  transition:
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    clip-path 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.45s ease;
 }
 
 .fifa-tile--imagen:hover .fifa-tile__foto {
-  transform: scale(1.04);
+  transform: scale(1.09) translateX(-4px);
+  clip-path: polygon(8% 0, 100% 0, 100% 100%, 0 100%);
+  filter: saturate(1.12) contrast(1.04);
 }
 
 .fifa-tile--imagen .fifa-tile__cuerpo {
   position: relative;
   z-index: 2;
-  max-width: 56%;
+  max-width: 58%;
   justify-content: center;
   gap: 0.35rem;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fifa-tile--imagen:hover .fifa-tile__cuerpo {
+  transform: translateX(4px);
 }
 
 .fifa-tile--imagen .fifa-tile__titulo-fifa {
@@ -1839,6 +1922,11 @@ a {
   letter-spacing: 0.02em;
   text-transform: uppercase;
   color: var(--sidebar-activo-texto, var(--ok));
+  transition: letter-spacing 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fifa-tile--imagen:hover .fifa-tile__titulo-fifa {
+  letter-spacing: 0.04em;
 }
 
 .fifa-tile--imagen .fifa-tile__desc-fifa {
@@ -1850,9 +1938,12 @@ a {
 }
 
 .fifa-tile:hover {
-  transform: translateY(-2px);
+  transform: translateY(-4px) scale(1.012);
   border-color: var(--sidebar-activo-texto, var(--ok));
-  box-shadow: 0 14px 28px -18px rgba(0, 0, 0, 0.35);
+  box-shadow:
+    0 18px 34px -16px rgba(0, 0, 0, 0.34),
+    0 0 0 1px color-mix(in srgb, var(--sidebar-activo-texto, var(--ok)) 32%, transparent),
+    0 10px 22px -12px color-mix(in srgb, var(--sidebar-activo-texto, var(--ok)) 36%, transparent);
 }
 
 .fifa-tile--acento,
@@ -1942,6 +2033,11 @@ a {
   border: none;
   padding: 0;
   display: block;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fifa-tile:hover .fifa-tile__escudo-img {
+  transform: scale(1.08) rotate(-2deg);
 }
 
 .fifa-tile__escudo-inicial {

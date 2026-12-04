@@ -206,7 +206,7 @@ export function calcularVariablesTema(
   let textoSuaveBase: string;
 
   if (esFondoClaro) {
-    fondoBase = colorFondo;
+    fondoBase = colorFondo.toLowerCase() === '#ffffff' ? '#f5f5f7' : colorFondo;
     superficieBase = '#ffffff';
     bordeBase = '#cbd5e1'; // Borde contrastado para delimitar tarjetas e inputs sobre gris perla
     textoBase = '#0f172a'; // Texto oscuro nítido

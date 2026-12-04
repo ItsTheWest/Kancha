@@ -31,9 +31,9 @@
 /* Tema claro: solo cambia el panel del formulario; el carrusel sigue oscuro */
 .acceso.tema-claro {
   color-scheme: light;
-  --negro: #ffffff;
-  --panel: #ffffff;
-  --campo: #f4f4f5;
+  --negro: #f5f5f7;
+  --panel: #f5f5f7;
+  --campo: #ffffff;
   --texto: #0a0a0a;
   --texto-suave: #5f5f66;
   --borde: #d4d4d8;
