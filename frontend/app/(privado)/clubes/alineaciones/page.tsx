@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { COOKIE_CLUB_ACTIVO } from '../../../../lib/cookies';
@@ -43,37 +42,39 @@ export default async function PaginaAlineacionesClub() {
     clubActivo.roles.includes('Entrenador');
 
   return (
-    <main style={{ width: 'min(56rem, 100%)', margin: '0 auto', paddingBottom: '3rem' }}>
-      <div style={{ marginBottom: '1.25rem' }}>
-        <Link
-          href="/"
-          className="suave"
-          style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem' }}
-        >
-          ← Volver al inicio
-        </Link>
-        <h1 style={{ marginTop: '0.75rem', fontSize: '1.75rem' }}>Alineaciones de {clubActivo.nombre}</h1>
-        <p className="sub" style={{ marginBottom: '0.75rem' }}>
-          Define el esquema táctico, ubica tus titulares en la cancha y organiza el banquillo por categoría.
-        </p>
-
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <Link href="/clubes/categorias" className="boton boton-secundario boton-chico" style={{ textDecoration: 'none' }}>
-            Categorías
-          </Link>
-          <Link href="/clubes/plantilla" className="boton boton-secundario boton-chico" style={{ textDecoration: 'none' }}>
-            Plantilla
-          </Link>
-          <Link href="/clubes/alineaciones" className="boton boton-chico" style={{ textDecoration: 'none' }}>
-            Alineaciones
-          </Link>
-          {clubActivo.esPropietario && (
-            <Link href="/clubes/editar" className="boton boton-secundario boton-chico" style={{ textDecoration: 'none' }}>
-              Datos y colores
-            </Link>
+    <main className="kancha-fifa-hub">
+      <header className="fifa-mod-cabecera">
+        <div className="fifa-mod-cabecera__izq">
+          {clubActivo.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={clubActivo.logoUrl} alt="" className="fifa-mod-cabecera__logo" />
+          ) : (
+            <span
+              className="fifa-mod-cabecera__inicial"
+              style={{ background: clubActivo.colorPrimario || 'var(--ok)' }}
+            >
+              {clubActivo.nombre.slice(0, 1).toUpperCase()}
+            </span>
           )}
+          <div>
+            <h1 className="kancha-titulo-equipo fifa-mod-cabecera__titulo">Pizarra Táctica y Alineaciones</h1>
+            <p className="fifa-mod-cabecera__sub">
+              {clubActivo.nombre.toUpperCase()} · {clubActivo.deporte.toUpperCase()} · Esquemas, titulares y banquillo
+            </p>
+          </div>
         </div>
-      </div>
+
+        <div className="fifa-mod-kpis">
+          <div className="fifa-mod-kpi">
+            <span>FORMACIONES</span>
+            <strong>{alineaciones.length}</strong>
+          </div>
+          <div className="fifa-mod-kpi">
+            <span>DISPONIBLES</span>
+            <strong>{plantilla.miembros.length}</strong>
+          </div>
+        </div>
+      </header>
 
       <GestorAlineaciones
         clubId={clubActivo.id}

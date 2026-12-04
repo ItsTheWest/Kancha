@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { COOKIE_CLUB_ACTIVO } from '../../../../lib/cookies';
@@ -8,7 +7,7 @@ import { obtenerMisClubes } from '../../../acciones/clubes';
 import { FormularioEditarClub } from './formulario-editar';
 
 export const metadata: Metadata = {
-  title: 'Modificar club | Kancha',
+  title: 'Mi Club y Colores | Kancha',
   description: 'Edita los datos de tu club deportivo, actualiza su escudo y ajusta la paleta de colores institucional.',
 };
 
@@ -21,7 +20,6 @@ export default async function PaginaEditarClub() {
   const cookieStore = await cookies();
   const idGuardado = cookieStore.get(COOKIE_CLUB_ACTIVO)?.value;
 
-  // Tomar el club activo o el primer club donde sea propietario
   const clubActivo =
     misClubes.find((c) => c.id === idGuardado) ||
     misClubes.find((c) => c.esPropietario) ||
@@ -33,38 +31,41 @@ export default async function PaginaEditarClub() {
   }
 
   return (
-    <main style={{ width: 'min(36rem, 100%)', margin: '0 auto', paddingBottom: '3rem' }}>
-      <div style={{ marginBottom: '1.5rem' }}>
-        <Link
-          href="/"
-          className="suave"
-          style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem' }}
-        >
-          ← Volver al inicio
-        </Link>
-        <h1 style={{ marginTop: '0.75rem', fontSize: '1.75rem' }}>Modificar mi club</h1>
-        <p className="sub" style={{ marginBottom: '0.75rem' }}>
-          Actualiza los datos, deporte, sede o identidad de color de <strong>{clubActivo.nombre}</strong>.
-        </p>
-        <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-          <Link href="/clubes/categorias" className="boton boton-secundario boton-chico" style={{ textDecoration: 'none' }}>
-            Categorías
-          </Link>
-          <Link href="/clubes/plantilla" className="boton boton-secundario boton-chico" style={{ textDecoration: 'none' }}>
-            Plantilla
-          </Link>
-          <Link href="/clubes/alineaciones" className="boton boton-secundario boton-chico" style={{ textDecoration: 'none' }}>
-            Alineaciones
-          </Link>
-          <Link href="/clubes/editar" className="boton boton-chico" style={{ textDecoration: 'none' }}>
-            Datos y colores
-          </Link>
+    <main className="kancha-fifa-hub">
+      <header className="fifa-mod-cabecera">
+        <div className="fifa-mod-cabecera__izq">
+          {clubActivo.logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={clubActivo.logoUrl} alt="" className="fifa-mod-cabecera__logo" />
+          ) : (
+            <span
+              className="fifa-mod-cabecera__inicial"
+              style={{ background: clubActivo.colorPrimario || 'var(--ok)' }}
+            >
+              {clubActivo.nombre.slice(0, 1).toUpperCase()}
+            </span>
+          )}
+          <div>
+            <h1 className="kancha-titulo-equipo fifa-mod-cabecera__titulo">Mi Club e Identidad</h1>
+            <p className="fifa-mod-cabecera__sub">
+              {clubActivo.nombre.toUpperCase()} · {clubActivo.deporte.toUpperCase()} · Escudo, disciplina y colores del club
+            </p>
+          </div>
         </div>
-      </div>
 
-      <section className="tarjeta" style={{ padding: '1.5rem' }}>
-        <FormularioEditarClub club={clubActivo} />
-      </section>
+        <div className="fifa-mod-kpis">
+          <div className="fifa-mod-kpi">
+            <span>ROL</span>
+            <strong>{clubActivo.esPropietario ? 'PROPIETARIO' : 'MIEMBRO'}</strong>
+          </div>
+          <div className="fifa-mod-kpi">
+            <span>DEPORTE</span>
+            <strong>{clubActivo.deporte.toUpperCase()}</strong>
+          </div>
+        </div>
+      </header>
+
+      <FormularioEditarClub club={clubActivo} />
     </main>
   );
 }

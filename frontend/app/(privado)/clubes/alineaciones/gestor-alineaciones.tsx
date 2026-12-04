@@ -95,7 +95,6 @@ function hidratarEstadoAlineacion(alineacion: AlineacionClub, deporte: string) {
 export function GestorAlineaciones({
   clubId,
   deporte,
-  colorPrimario,
   categorias,
   miembros,
   alineacionesIniciales,
@@ -182,7 +181,6 @@ export function GestorAlineaciones({
   function cambiarEsquema(nuevoEsquema: string) {
     setEsquema(nuevoEsquema);
     const nuevos = construirSlotsDesdeEsquema(nuevoEsquema, deporte);
-    // Conservar los jugadores ya asignados en orden hasta donde quepan
     const asignadosPrevios = slots.filter((s) => s.miembroId);
     const combinados = nuevos.map((slot, idx) => {
       const previo = asignadosPrevios[idx];
@@ -200,14 +198,12 @@ export function GestorAlineaciones({
         if (s.indice === indiceSlot) {
           return { ...s, miembroId };
         }
-        // Si ya estaba en otro slot, quitarlo de ahí para evitar duplicado
         if (s.miembroId === miembroId) {
           return { ...s, miembroId: null, esCapitan: false };
         }
         return s;
       }),
     );
-    // Si estaba en suplentes, sacarlo del banco
     setSuplentes((prev) => prev.filter((id) => id !== miembroId));
     setSlotSeleccionado(null);
   }
@@ -367,7 +363,7 @@ export function GestorAlineaciones({
   const slotActivo = slotSeleccionado !== null ? slots[slotSeleccionado] ?? null : null;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+    <div className="fifa-mod-stack">
       {error && (
         <div className="aviso" role="alert" style={{ margin: 0 }}>
           {error}
@@ -375,176 +371,152 @@ export function GestorAlineaciones({
       )}
 
       {mensaje && (
-        <div
-          role="status"
-          style={{
-            padding: '0.65rem 0.85rem',
-            borderRadius: '0.5rem',
-            border: '1px solid var(--ok)',
-            color: 'var(--ok)',
-            fontSize: '0.85rem',
-          }}
-        >
+        <div className="fifa-aviso-ok" role="status">
           {mensaje}
         </div>
       )}
 
-      {/* Selector de Alineaciones Guardadas */}
-      <section className="tarjeta" style={{ padding: '1rem 1.25rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.65rem' }}>
-          <h2 style={{ margin: 0 }}>Alineaciones guardadas ({alineaciones.length})</h2>
-          {puedeGestionar && (
-            <button type="button" onClick={iniciarNueva} className="boton boton-chico">
-              + Nueva alineación
-            </button>
-          )}
-        </div>
-
-        {alineaciones.length === 0 ? (
-          <p className="suave" style={{ fontSize: '0.82rem', margin: 0 }}>
-            Aún no has guardado alineaciones. Arma tu formación abajo y presiona Guardar.
-          </p>
-        ) : (
-          <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap', alignItems: 'center' }}>
-            {alineaciones.map((a) => (
-              <button
-                key={a.id}
-                type="button"
-                onClick={() => cargarAlineacion(a)}
-                className={`boton boton-chico ${alineacionActivaId === a.id ? '' : 'boton-secundario'}`}
-              >
-                {a.esPrincipal ? '★ ' : ''}
-                {a.nombre} · {a.esquema} ({a.categoriaNombre})
-              </button>
-            ))}
+      {/* Barra HUD Superior: Plantillas Tácticas Guardadas + Parámetros */}
+      <section className="fifa-panel">
+        <div className="fifa-panel__cabecera fifa-panel__cabecera--fila">
+          <div>
+            <span className="fifa-panel__etiqueta">PLANTILLAS TÁCTICAS</span>
+            <h2 className="kancha-titulo-equipo fifa-panel__titulo">
+              Alineaciones Guardadas ({alineaciones.length})
+            </h2>
           </div>
-        )}
 
-        {alineacionActivaId && puedeGestionar && (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid var(--borde)' }}>
-            {esPrincipal ? (
-              <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--ok)' }}>
-                ★ Esta alineación se muestra en la pantalla de Inicio
-              </span>
-            ) : (
-              <>
-                <span className="suave" style={{ fontSize: '0.8rem' }}>
-                  ¿Quieres que esta formación aparezca en la pantalla de Inicio?
-                </span>
-                <button
-                  type="button"
-                  onClick={manejarFijarPrincipal}
-                  className="boton boton-secundario boton-chico"
-                  disabled={fijandoPrincipal || guardando || eliminando}
-                >
-                  {fijandoPrincipal ? 'Aplicando…' : '★ Fijar como principal en Inicio'}
-                </button>
-              </>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
+            {alineacionActivaId && puedeGestionar && !esPrincipal && (
+              <button
+                type="button"
+                onClick={manejarFijarPrincipal}
+                className="fifa-btn-inline"
+                disabled={fijandoPrincipal || guardando || eliminando}
+              >
+                {fijandoPrincipal ? 'Aplicando…' : '★ Fijar en Inicio'}
+              </button>
+            )}
+            {puedeGestionar && (
+              <button type="button" onClick={iniciarNueva} className="boton boton-chico">
+                + Nueva alineación
+              </button>
             )}
           </div>
+        </div>
+
+        <div className="fifa-tactica-selector">
+          {alineaciones.length === 0 ? (
+            <span className="suave" style={{ fontSize: '0.82rem' }}>
+              Aún no hay alineaciones guardadas. Diseña tu formación y presiona Guardar.
+            </span>
+          ) : (
+            alineaciones.map((a) => {
+              const activa = alineacionActivaId === a.id;
+              return (
+                <button
+                  key={a.id}
+                  type="button"
+                  onClick={() => cargarAlineacion(a)}
+                  className={`fifa-tactica-chip${activa ? ' activo' : ''}`}
+                >
+                  <span className="fifa-tactica-chip__nombre">
+                    {a.esPrincipal && <span className="fifa-tactica-chip__estrella">★</span>}
+                    {a.nombre}
+                  </span>
+                  <span className="fifa-tactica-chip__meta">
+                    {a.esquema} · {a.categoriaNombre}
+                  </span>
+                </button>
+              );
+            })
+          )}
+        </div>
+
+        <div className="fifa-tactica-campos">
+          <label>
+            Nombre
+            <input
+              type="text"
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
+              disabled={!puedeGestionar}
+              placeholder="Ej: 11 Inicial Jornada 1"
+              maxLength={80}
+            />
+          </label>
+
+          <label>
+            Categoría / Equipo
+            <select
+              value={categoriaId}
+              onChange={(e) => setCategoriaId(e.target.value)}
+              disabled={!puedeGestionar}
+            >
+              {categorias.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nombre}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            Formación / Esquema
+            <select
+              value={esquema}
+              onChange={(e) => cambiarEsquema(e.target.value)}
+              disabled={!puedeGestionar}
+            >
+              {esquemas.map((e) => (
+                <option key={e.nombre} value={e.nombre}>
+                  {e.nombre} ({e.slots.length})
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            Notas tácticas
+            <input
+              type="text"
+              value={notas}
+              onChange={(e) => setNotas(e.target.value)}
+              disabled={!puedeGestionar}
+              placeholder="Ej: Presión alta 15 min"
+              maxLength={300}
+            />
+          </label>
+        </div>
+
+        {puedeGestionar && (
+          <label className="fifa-check-principal">
+            <input
+              type="checkbox"
+              checked={esPrincipal}
+              onChange={(e) => setEsPrincipal(e.target.checked)}
+            />
+            <span>Mostrar esta alineación como principal en la cancha de Inicio</span>
+          </label>
         )}
       </section>
 
-      {/* Configuración de la Alineación */}
-      <section className="tarjeta" style={{ padding: '1.25rem' }}>
-        <div className="formulario">
-          <div className="par">
-            <label>
-              Nombre de la alineación
-              <input
-                type="text"
-                value={nombre}
-                onChange={(e) => setNombre(e.target.value)}
-                disabled={!puedeGestionar}
-                placeholder="Ej: 11 Inicial Jornada 1"
-                maxLength={80}
-              />
-            </label>
-
-            <label>
-              Categoría / Equipo
-              <select
-                value={categoriaId}
-                onChange={(e) => setCategoriaId(e.target.value)}
-                disabled={!puedeGestionar}
-              >
-                {categorias.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nombre}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          <div className="par">
-            <label>
-              Formación / Esquema
-              <select
-                value={esquema}
-                onChange={(e) => cambiarEsquema(e.target.value)}
-                disabled={!puedeGestionar}
-              >
-                {esquemas.map((e) => (
-                  <option key={e.nombre} value={e.nombre}>
-                    {e.nombre} ({e.slots.length} jugadores)
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              Notas tácticas (opcional)
-              <input
-                type="text"
-                value={notas}
-                onChange={(e) => setNotas(e.target.value)}
-                disabled={!puedeGestionar}
-                placeholder="Ej: Presión alta primeros 15 min"
-                maxLength={300}
-              />
-            </label>
-          </div>
-
-          {puedeGestionar && (
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontSize: '0.85rem', width: 'fit-content' }}>
-              <input
-                type="checkbox"
-                checked={esPrincipal}
-                onChange={(e) => setEsPrincipal(e.target.checked)}
-                style={{ width: 'auto' }}
-              />
-              <span>Alineación principal (mostrar en la pantalla de Inicio)</span>
-            </label>
-          )}
-        </div>
-      </section>
-
-      {/* Tablero Táctico + Panel de Asignación */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-          gap: '1.25rem',
-          alignItems: 'start',
-        }}
-      >
-        {/* Cancha Táctica Visual */}
-        <section className="tarjeta" style={{ padding: '1rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-            <h2 style={{ margin: 0 }}>
-              Pizarra · {esquema}
-            </h2>
-            <span className="suave" style={{ fontSize: '0.78rem' }}>
-              {titularesAsignados}/{slots.length} titulares
+      {/* Escenario Principal: Cancha a la izquierda + Convocatoria/Suplentes a la derecha */}
+      <div className="fifa-tactica-grid">
+        <section className="fifa-panel fifa-panel--cancha">
+          <div className="fifa-panel__cabecera fifa-panel__cabecera--fila">
+            <div>
+              <span className="fifa-panel__etiqueta">PIZARRA INTERACTIVA</span>
+              <h2 className="kancha-titulo-equipo fifa-panel__titulo">{esquema}</h2>
+            </div>
+            <span className="fifa-pill-estado">
+              {titularesAsignados}/{slots.length} TITULARES
             </span>
           </div>
 
           <div className={`pizarra-cancha ${claseCanchaDeporte(deporte)}`}>
-            {/* Líneas de la cancha según el deporte del club */}
             <CanchaDeporteSVG deporte={deporte} />
 
-            {/* Slots de jugadores */}
             {slots.map((slot) => {
               const jugador = slot.miembroId ? mapaMiembros.get(slot.miembroId) : null;
               const seleccionado = slotSeleccionado === slot.indice;
@@ -593,36 +565,37 @@ export function GestorAlineaciones({
           </div>
         </section>
 
-        {/* Columna derecha: Selector de posición + Suplentes */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          {/* Panel de Slot Seleccionado */}
-          <section className="tarjeta" style={{ padding: '1.15rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '0.65rem' }}>
-              <h2 style={{ margin: 0 }}>
-                {slotActivo ? `Posición: ${slotActivo.etiqueta}` : 'Selecciona una posición'}
-              </h2>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.75rem', cursor: 'pointer' }}>
+        <div className="fifa-mod-stack">
+          <section className="fifa-panel">
+            <div className="fifa-panel__cabecera fifa-panel__cabecera--fila">
+              <div>
+                <span className="fifa-panel__etiqueta">ASIGNACIÓN EN CANCHA</span>
+                <h2 className="kancha-titulo-equipo fifa-panel__titulo">
+                  {slotActivo ? `Posición: ${slotActivo.etiqueta}` : 'Selecciona una camiseta'}
+                </h2>
+              </div>
+
+              <label className="fifa-check-compacto">
                 <input
                   type="checkbox"
                   checked={mostrarTodaPlantilla}
                   onChange={(e) => setMostrarTodaPlantilla(e.target.checked)}
-                  style={{ width: 'auto' }}
                 />
                 <span>Ver todo el club</span>
               </label>
             </div>
 
             {miembros.length === 0 ? (
-              <p className="suave" style={{ fontSize: '0.84rem', margin: 0 }}>
+              <div className="fifa-vacio">
                 Tu club todavía no tiene jugadores en plantilla.{' '}
-                <Link href="/clubes/plantilla">Agrega jugadores aquí</Link> (puedes crearlos sin usuario).
-              </p>
+                <Link href="/clubes/plantilla">Agrega jugadores aquí</Link>.
+              </div>
             ) : !slotActivo ? (
-              <p className="suave" style={{ fontSize: '0.84rem', margin: 0 }}>
-                Toca cualquier círculo en la cancha para asignar un jugador, cambiarlo o nombrarlo capitán.
-              </p>
+              <div className="fifa-vacio">
+                Toca cualquier dorsal en la pizarra para asignar un jugador, cambiarlo o asignarle la cinta de capitán.
+              </div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+              <div className="fifa-mod-stack">
                 {slotActivo.miembroId && (
                   <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                     <button
@@ -630,25 +603,24 @@ export function GestorAlineaciones({
                       onClick={() => alternarCapitan(slotActivo.indice)}
                       className={`boton boton-chico ${slotActivo.esCapitan ? '' : 'boton-secundario'}`}
                     >
-                      {slotActivo.esCapitan ? '★ Es Capitán' : 'Hacer Capitán (C)'}
+                      {slotActivo.esCapitan ? '★ Capitán asignado' : 'Designar Capitán (C)'}
                     </button>
                     <button
                       type="button"
                       onClick={() => limpiarSlot(slotActivo.indice)}
-                      className="boton boton-secundario boton-chico"
-                      style={{ color: 'var(--error)' }}
+                      className="fifa-btn-inline peligro"
                     >
                       Vaciar posición
                     </button>
                   </div>
                 )}
 
-                <div style={{ maxHeight: '260px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+                <div className="fifa-elegibles-grid">
                   {jugadoresElegibles.length === 0 ? (
-                    <p className="suave" style={{ fontSize: '0.8rem', margin: 0 }}>
-                      No hay jugadores activos en esta categoría. Marca &quot;Ver todo el club&quot; o agrega jugadores en{' '}
+                    <div className="fifa-vacio">
+                      No hay atletas activos en esta categoría. Marca &quot;Ver todo el club&quot; o agrega en{' '}
                       <Link href="/clubes/plantilla">Plantilla</Link>.
-                    </p>
+                    </div>
                   ) : (
                     jugadoresElegibles.map((j) => {
                       const asignadoAqui = slotActivo.miembroId === j.id;
@@ -659,30 +631,22 @@ export function GestorAlineaciones({
                           key={j.id}
                           type="button"
                           onClick={() => asignarJugadorASlot(slotActivo.indice, j.id)}
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            width: '100%',
-                            padding: '0.5rem 0.65rem',
-                            borderRadius: '0.5rem',
-                            border: asignadoAqui ? '1px solid var(--ok)' : '1px solid var(--borde)',
-                            backgroundColor: asignadoAqui ? 'rgba(62, 207, 142, 0.12)' : 'var(--fondo)',
-                            color: 'var(--texto)',
-                            cursor: 'pointer',
-                            textAlign: 'left',
-                          }}
+                          className={`fifa-elegible-card${asignadoAqui ? ' activo' : ''}`}
                         >
-                          <span style={{ fontSize: '0.85rem', fontWeight: 600 }}>
-                            {j.numeroCamiseta !== null ? `#${j.numeroCamiseta} ` : ''}
-                            {j.nombres} {j.apellidos}
+                          <span className="fifa-elegible-card__dorsal">
+                            {j.numeroCamiseta !== null ? `#${j.numeroCamiseta}` : '—'}
                           </span>
-                          <span className="suave" style={{ fontSize: '0.72rem' }}>
-                            {asignadoAqui
-                              ? 'Asignado'
-                              : asignadoOtro
-                                ? 'En uso (mover)'
-                                : j.posicion || j.categoriaNombre}
+                          <span className="fifa-elegible-card__datos">
+                            <strong>
+                              {j.nombres} {j.apellidos}
+                            </strong>
+                            <small>
+                              {asignadoAqui
+                                ? 'EN ESTA POSICIÓN'
+                                : asignadoOtro
+                                  ? 'MOVER DE POSICIÓN'
+                                  : j.posicion || j.categoriaNombre}
+                            </small>
                           </span>
                         </button>
                       );
@@ -693,9 +657,15 @@ export function GestorAlineaciones({
             )}
           </section>
 
-          {/* Banquillo de Suplentes */}
-          <section className="tarjeta" style={{ padding: '1.15rem' }}>
-            <h2 style={{ marginBottom: '0.65rem' }}>Suplentes / Banquillo ({suplentes.length})</h2>
+          <section className="fifa-panel">
+            <div className="fifa-panel__cabecera fifa-panel__cabecera--fila">
+              <div>
+                <span className="fifa-panel__etiqueta">BANQUILLO</span>
+                <h2 className="kancha-titulo-equipo fifa-panel__titulo">
+                  Suplentes ({suplentes.length})
+                </h2>
+              </div>
+            </div>
 
             {puedeGestionar && jugadoresElegibles.filter((j) => !idsEnUso.has(j.id)).length > 0 && (
               <select
@@ -703,7 +673,7 @@ export function GestorAlineaciones({
                 onChange={(e) => agregarSuplente(e.target.value)}
                 style={{ marginBottom: '0.75rem' }}
               >
-                <option value="">+ Agregar suplente al banquillo…</option>
+                <option value="">+ Convocar suplente al banquillo…</option>
                 {jugadoresElegibles
                   .filter((j) => !idsEnUso.has(j.id))
                   .map((j) => (
@@ -716,46 +686,26 @@ export function GestorAlineaciones({
             )}
 
             {suplentes.length === 0 ? (
-              <p className="suave" style={{ fontSize: '0.8rem', margin: 0 }}>
-                Sin suplentes agregados todavía.
-              </p>
+              <div className="fifa-vacio">Sin suplentes convocados todavía.</div>
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
+              <div className="fifa-suplentes-grid">
                 {suplentes.map((id) => {
                   const j = mapaMiembros.get(id);
                   if (!j) return null;
                   return (
-                    <div
-                      key={id}
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        padding: '0.45rem 0.65rem',
-                        borderRadius: '0.45rem',
-                        backgroundColor: 'var(--fondo)',
-                        border: '1px solid var(--borde)',
-                        fontSize: '0.84rem',
-                      }}
-                    >
+                    <div key={id} className="fifa-suplente-chip">
                       <span>
                         <strong>{j.numeroCamiseta !== null ? `#${j.numeroCamiseta}` : '—'}</strong>{' '}
                         {j.nombres} {j.apellidos}
-                        <span className="suave"> · {j.posicion || 'Suplente'}</span>
+                        <small> · {j.posicion || 'Suplente'}</small>
                       </span>
                       {puedeGestionar && (
                         <button
                           type="button"
                           onClick={() => quitarSuplente(id)}
-                          style={{
-                            background: 'none',
-                            border: 'none',
-                            color: 'var(--error)',
-                            cursor: 'pointer',
-                            fontSize: '0.78rem',
-                          }}
+                          aria-label={`Quitar a ${j.nombres}`}
                         >
-                          Quitar
+                          ×
                         </button>
                       )}
                     </div>
@@ -765,9 +715,8 @@ export function GestorAlineaciones({
             )}
           </section>
 
-          {/* Acciones de guardado */}
           {puedeGestionar && (
-            <div style={{ display: 'flex', gap: '0.6rem' }}>
+            <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 onClick={manejarGuardar}
@@ -778,15 +727,15 @@ export function GestorAlineaciones({
                 {guardando
                   ? 'Guardando alineación…'
                   : alineacionActivaId
-                    ? 'Guardar cambios'
+                    ? 'Guardar cambios tácticos'
                     : 'Guardar alineación'}
               </button>
               {alineacionActivaId && (
                 <button
                   type="button"
                   onClick={manejarEliminar}
-                  className="boton boton-secundario boton-chico"
-                  style={{ color: 'var(--error)', borderColor: 'rgba(255, 107, 107, 0.4)' }}
+                  className="fifa-btn-inline peligro"
+                  style={{ padding: '0 1.15rem' }}
                   disabled={guardando || eliminando}
                 >
                   {eliminando ? 'Eliminando…' : 'Eliminar'}

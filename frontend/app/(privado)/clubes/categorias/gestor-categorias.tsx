@@ -115,9 +115,10 @@ export function GestorCategorias({ clubId, categoriasIniciales, puedeGestionar }
   }
 
   const nombresExistentes = new Set(categorias.map((c) => c.nombre.toLowerCase()));
+  const maxAtletas = Math.max(1, ...categorias.map((c) => c.totalMiembros));
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+    <div className="fifa-mod-stack">
       {error && (
         <div className="aviso" role="alert" style={{ margin: 0 }}>
           {error}
@@ -125,26 +126,20 @@ export function GestorCategorias({ clubId, categoriasIniciales, puedeGestionar }
       )}
 
       {mensaje && (
-        <div
-          role="status"
-          style={{
-            padding: '0.65rem 0.85rem',
-            borderRadius: '0.5rem',
-            border: '1px solid var(--ok)',
-            color: 'var(--ok)',
-            fontSize: '0.85rem',
-          }}
-        >
+        <div className="fifa-aviso-ok" role="status">
           {mensaje}
         </div>
       )}
 
-      {/* Formulario de Creación */}
-      {puedeGestionar && (
-        <section className="tarjeta" style={{ padding: '1.25rem' }}>
-          <h2 style={{ marginBottom: '0.75rem' }}>Nueva categoría</h2>
-          <form onSubmit={manejarCrear} className="formulario">
-            <div className="par">
+      <div className={puedeGestionar ? 'fifa-split-izquierda' : 'fifa-mod-stack'}>
+        {puedeGestionar && (
+          <aside className="fifa-panel">
+            <div className="fifa-panel__cabecera">
+              <span className="fifa-panel__etiqueta">ESTRUCTURA</span>
+              <h2 className="kancha-titulo-equipo fifa-panel__titulo">Nueva División</h2>
+            </div>
+
+            <form onSubmit={manejarCrear} className="formulario">
               <label>
                 Nombre de categoría
                 <input
@@ -156,6 +151,7 @@ export function GestorCategorias({ clubId, categoriasIniciales, puedeGestionar }
                   required
                 />
               </label>
+
               <label>
                 Descripción (opcional)
                 <input
@@ -166,58 +162,50 @@ export function GestorCategorias({ clubId, categoriasIniciales, puedeGestionar }
                   maxLength={200}
                 />
               </label>
+
+              <div className="fifa-chips-wrap">
+                <span className="fifa-chips-label">SUGERENCIAS RÁPIDAS</span>
+                <div className="fifa-chips-lista">
+                  {SUGERENCIAS_RAPIDAS.filter((s) => !nombresExistentes.has(s.toLowerCase())).map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => setNombre(s)}
+                      className="fifa-chip-btn"
+                    >
+                      + {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <button className="boton" type="submit" disabled={creando}>
+                {creando ? 'Creando categoría…' : '+ Crear categoría'}
+              </button>
+            </form>
+          </aside>
+        )}
+
+        <section className="fifa-panel">
+          <div className="fifa-panel__cabecera fifa-panel__cabecera--fila">
+            <div>
+              <span className="fifa-panel__etiqueta">EQUIPOS ACTIVOS</span>
+              <h2 className="kancha-titulo-equipo fifa-panel__titulo">
+                Divisiones del Club ({categorias.length})
+              </h2>
             </div>
+          </div>
 
-            {/* Sugerencias rápidas */}
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
-              <span className="suave" style={{ fontSize: '0.75rem', marginRight: '0.25rem' }}>
-                Sugerencias:
-              </span>
-              {SUGERENCIAS_RAPIDAS.filter((s) => !nombresExistentes.has(s.toLowerCase())).map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => setNombre(s)}
-                  className="boton boton-secundario boton-chico"
-                  style={{ fontSize: '0.74rem', padding: '0.2rem 0.55rem' }}
-                >
-                  + {s}
-                </button>
-              ))}
-            </div>
+          <div className="fifa-cards-grid">
+            {categorias.map((cat) => {
+              const enEdicion = editandoId === cat.id;
+              const ocupado = guardandoId === cat.id;
+              const porcentaje = Math.round((cat.totalMiembros / maxAtletas) * 100);
 
-            <button className="boton" type="submit" disabled={creando}>
-              {creando ? 'Creando categoría…' : '+ Crear categoría'}
-            </button>
-          </form>
-        </section>
-      )}
-
-      {/* Listado de Categorías */}
-      <section className="tarjeta" style={{ padding: '1.25rem' }}>
-        <h2>Categorías del club ({categorias.length})</h2>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          {categorias.map((cat) => {
-            const enEdicion = editandoId === cat.id;
-            const ocupado = guardandoId === cat.id;
-
-            return (
-              <div
-                key={cat.id}
-                style={{
-                  padding: '0.9rem',
-                  borderRadius: '0.65rem',
-                  backgroundColor: 'var(--fondo)',
-                  border: '1px solid var(--borde)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.65rem',
-                }}
-              >
-                {enEdicion ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-                    <div className="par">
+              return (
+                <article key={cat.id} className="fifa-div-card">
+                  {enEdicion ? (
+                    <div className="fifa-div-card__edicion">
                       <input
                         type="text"
                         value={editNombre}
@@ -233,102 +221,78 @@ export function GestorCategorias({ clubId, categoriasIniciales, puedeGestionar }
                         maxLength={200}
                         placeholder="Descripción opcional"
                       />
-                    </div>
-                    <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
-                      <button
-                        type="button"
-                        onClick={() => setEditandoId(null)}
-                        className="boton boton-secundario boton-chico"
-                        disabled={ocupado}
-                      >
-                        Cancelar
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => guardarEdicion(cat)}
-                        className="boton boton-chico"
-                        disabled={ocupado}
-                      >
-                        {ocupado ? 'Guardando…' : 'Guardar'}
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: '0.75rem',
-                      flexWrap: 'wrap',
-                    }}
-                  >
-                    <div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                        <strong style={{ fontSize: '0.98rem' }}>{cat.nombre}</strong>
-                        {cat.esGeneral && (
-                          <span
-                            style={{
-                              fontSize: '0.68rem',
-                              padding: '0.12rem 0.45rem',
-                              borderRadius: '999px',
-                              border: '1px solid var(--borde)',
-                              color: 'var(--texto-suave)',
-                            }}
-                          >
-                            Por defecto
-                          </span>
-                        )}
-                        <span
-                          style={{
-                            fontSize: '0.72rem',
-                            padding: '0.12rem 0.5rem',
-                            borderRadius: '999px',
-                            backgroundColor: 'rgba(62, 207, 142, 0.12)',
-                            color: 'var(--ok)',
-                            fontWeight: 600,
-                          }}
-                        >
-                          {cat.totalMiembros} {cat.totalMiembros === 1 ? 'jugador' : 'jugadores'}
-                        </span>
-                      </div>
-                      {cat.descripcion && (
-                        <p className="suave" style={{ margin: '0.25rem 0 0', fontSize: '0.8rem' }}>
-                          {cat.descripcion}
-                        </p>
-                      )}
-                    </div>
-
-                    {puedeGestionar && (
-                      <div style={{ display: 'flex', gap: '0.45rem' }}>
+                      <div className="fifa-div-card__acciones">
                         <button
                           type="button"
-                          onClick={() => iniciarEdicion(cat)}
+                          onClick={() => setEditandoId(null)}
                           className="boton boton-secundario boton-chico"
                           disabled={ocupado}
                         >
-                          Editar
+                          Cancelar
                         </button>
-                        {!cat.esGeneral && (
+                        <button
+                          type="button"
+                          onClick={() => guardarEdicion(cat)}
+                          className="boton boton-chico"
+                          disabled={ocupado}
+                        >
+                          {ocupado ? 'Guardando…' : 'Guardar'}
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="fifa-div-card__top">
+                        <span className={`fifa-badge${cat.esGeneral ? ' base' : ''}`}>
+                          {cat.esGeneral ? 'POR DEFECTO' : 'DIVISIÓN'}
+                        </span>
+                        <div className="fifa-div-card__metrica">
+                          <strong>{String(cat.totalMiembros).padStart(2, '0')}</strong>
+                          <span>{cat.totalMiembros === 1 ? 'ATLETA' : 'ATLETAS'}</span>
+                        </div>
+                      </div>
+
+                      <div className="fifa-div-card__cuerpo">
+                        <h3 className="kancha-titulo-equipo fifa-div-card__nombre">{cat.nombre}</h3>
+                        <p className="fifa-div-card__desc">
+                          {cat.descripcion || 'Sin descripción registrada.'}
+                        </p>
+                      </div>
+
+                      <div className="fifa-div-card__barra">
+                        <div className="fifa-div-card__barra-fill" style={{ width: `${porcentaje}%` }} />
+                      </div>
+
+                      {puedeGestionar && (
+                        <div className="fifa-div-card__acciones">
                           <button
                             type="button"
-                            onClick={() => manejarEliminar(cat)}
-                            className="boton boton-secundario boton-chico"
-                            style={{ color: 'var(--error)', borderColor: 'rgba(255, 107, 107, 0.4)' }}
+                            onClick={() => iniciarEdicion(cat)}
+                            className="fifa-btn-inline"
                             disabled={ocupado}
                           >
-                            Eliminar
+                            Editar
                           </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </section>
+                          {!cat.esGeneral && (
+                            <button
+                              type="button"
+                              onClick={() => manejarEliminar(cat)}
+                              className="fifa-btn-inline peligro"
+                              disabled={ocupado}
+                            >
+                              Eliminar
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }
