@@ -1,172 +1,385 @@
 'use client';
 
-import { useState } from 'react';
-import type { CategoriaClub } from '../../../../lib/api';
+import Link from 'next/link';
+import { useMemo, useState } from 'react';
+import type { CategoriaClub, MiembroPlantilla } from '../../../../lib/api';
 import {
   actualizarCategoriaAction,
   crearCategoriaAction,
   eliminarCategoriaAction,
 } from '../../../acciones/clubes';
+import { BotonDeportivo } from '../../../componentes/boton-deportivo';
+import { ModalKancha } from '../../../componentes/modal-kancha';
+import { SelectorPersonalizado } from '../../../componentes/selector-personalizado';
+import { useToast } from '../../../componentes/toast-deportivo';
 
 interface Props {
   clubId: string;
   categoriasIniciales: CategoriaClub[];
+  miembros: MiembroPlantilla[];
   puedeGestionar: boolean;
 }
 
 const SUGERENCIAS_RAPIDAS = ['Sub-10', 'Sub-12', 'Sub-14', 'Sub-16', 'Sub-18', 'Libre', 'Femenino'];
 
-export function GestorCategorias({ clubId, categoriasIniciales, puedeGestionar }: Props) {
+export function GestorCategorias({
+  clubId,
+  categoriasIniciales,
+  miembros,
+  puedeGestionar,
+}: Props) {
+  const { mostrarToast } = useToast();
   const [categorias, setCategorias] = useState<CategoriaClub[]>(categoriasIniciales);
+  const [busqueda, setBusqueda] = useState('');
+  const [filtroOcupacion, setFiltroOcupacion] = useState<'todas' | 'con_atletas' | 'sin_atletas'>('todas');
+
+  // Modal Crear / Editar
+  const [modalAbierto, setModalAbierto] = useState(false);
+  const [categoriaEditando, setCategoriaEditando] = useState<CategoriaClub | null>(null);
   const [nombre, setNombre] = useState('');
   const [descripcion, setDescripcion] = useState('');
-  const [creando, setCreando] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const [eliminandoId, setEliminandoId] = useState<string | null>(null);
 
-  const [editandoId, setEditandoId] = useState<string | null>(null);
-  const [editNombre, setEditNombre] = useState('');
-  const [editDescripcion, setEditDescripcion] = useState('');
-  const [guardandoId, setGuardandoId] = useState<string | null>(null);
+  const conteoPorCategoria = useMemo(() => {
+    const mapa = new Map<string, number>();
+    for (const m of miembros) {
+      if (!m.categoriaId) continue;
+      mapa.set(m.categoriaId, (mapa.get(m.categoriaId) ?? 0) + 1);
+    }
+    return mapa;
+  }, [miembros]);
 
-  const [error, setError] = useState<string | null>(null);
-  const [mensaje, setMensaje] = useState<string | null>(null);
+  const totalAtletas = useMemo(
+    () =>
+      Math.max(
+        miembros.length,
+        categorias.reduce(
+          (acc, c) => acc + Math.max(c.totalMiembros, conteoPorCategoria.get(c.id) ?? 0),
+          0,
+        ),
+      ),
+    [miembros.length, categorias, conteoPorCategoria],
+  );
 
-  async function manejarCrear(e: React.FormEvent) {
+  const categoriasFiltradas = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    return categorias.filter((c) => {
+      const cantidad = Math.max(c.totalMiembros, conteoPorCategoria.get(c.id) ?? 0);
+      if (filtroOcupacion === 'con_atletas' && cantidad === 0) return false;
+      if (filtroOcupacion === 'sin_atletas' && cantidad > 0) return false;
+      if (!q) return true;
+      return (
+        c.nombre.toLowerCase().includes(q) ||
+        (c.descripcion ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [categorias, busqueda, filtroOcupacion, conteoPorCategoria]);
+
+  const nombresExistentes = new Set(categorias.map((c) => c.nombre.toLowerCase()));
+
+  function abrirModalCrear() {
+    setCategoriaEditando(null);
+    setNombre('');
+    setDescripcion('');
+    setModalAbierto(true);
+  }
+
+  function abrirModalEditar(cat: CategoriaClub) {
+    setCategoriaEditando(cat);
+    setNombre(cat.nombre);
+    setDescripcion(cat.descripcion ?? '');
+    setModalAbierto(true);
+  }
+
+  function cerrarModal() {
+    if (guardando) return;
+    setModalAbierto(false);
+  }
+
+  async function manejarGuardarModal(e: React.FormEvent) {
     e.preventDefault();
-    setError(null);
-    setMensaje(null);
 
-    if (!nombre.trim()) {
-      setError('Ingresa un nombre para la categoría.');
-      return;
-    }
-
-    setCreando(true);
-    try {
-      const res = await crearCategoriaAction(clubId, {
-        nombre: nombre.trim(),
-        descripcion: descripcion.trim() || undefined,
-      });
-      if (!res.ok) {
-        setError(res.error);
-      } else {
-        setCategorias((prev) => [...prev, res.categoria]);
-        setNombre('');
-        setDescripcion('');
-        setMensaje(`Categoría "${res.categoria.nombre}" creada.`);
+    if (!categoriaEditando) {
+      if (!nombre.trim()) {
+        mostrarToast({
+          tipo: 'error',
+          titulo: 'NOMBRE REQUERIDO',
+          mensaje: 'Ingresa un nombre para la categoría.',
+        });
+        return;
       }
-    } finally {
-      setCreando(false);
-    }
-  }
 
-  function iniciarEdicion(cat: CategoriaClub) {
-    setError(null);
-    setMensaje(null);
-    setEditandoId(cat.id);
-    setEditNombre(cat.nombre);
-    setEditDescripcion(cat.descripcion ?? '');
-  }
-
-  async function guardarEdicion(cat: CategoriaClub) {
-    setError(null);
-    setMensaje(null);
-
-    if (!cat.esGeneral && !editNombre.trim()) {
-      setError('El nombre de la categoría no puede estar vacío.');
+      setGuardando(true);
+      try {
+        const res = await crearCategoriaAction(clubId, {
+          nombre: nombre.trim(),
+          descripcion: descripcion.trim() || undefined,
+        });
+        if (!res.ok) {
+          mostrarToast({
+            tipo: 'error',
+            titulo: 'NO SE PUDO CREAR',
+            mensaje: res.error,
+          });
+        } else {
+          setCategorias((prev) => [...prev, res.categoria]);
+          setModalAbierto(false);
+          mostrarToast({
+            tipo: 'exito',
+            titulo: 'CATEGORÍA CREADA',
+            mensaje: `La división "${res.categoria.nombre}" ya está disponible.`,
+          });
+        }
+      } finally {
+        setGuardando(false);
+      }
       return;
     }
 
-    setGuardandoId(cat.id);
+    if (!categoriaEditando.esGeneral && !nombre.trim()) {
+      mostrarToast({
+        tipo: 'error',
+        titulo: 'NOMBRE REQUERIDO',
+        mensaje: 'El nombre de la categoría no puede estar vacío.',
+      });
+      return;
+    }
+
+    setGuardando(true);
     try {
-      const res = await actualizarCategoriaAction(clubId, cat.id, {
-        ...(cat.esGeneral ? {} : { nombre: editNombre.trim() }),
-        descripcion: editDescripcion.trim(),
+      const res = await actualizarCategoriaAction(clubId, categoriaEditando.id, {
+        ...(categoriaEditando.esGeneral ? {} : { nombre: nombre.trim() }),
+        descripcion: descripcion.trim(),
       });
 
       if (!res.ok) {
-        setError(res.error);
+        mostrarToast({
+          tipo: 'error',
+          titulo: 'NO SE PUDO ACTUALIZAR',
+          mensaje: res.error,
+        });
       } else {
         setCategorias((prev) =>
-          prev.map((c) => (c.id === cat.id ? { ...c, ...res.categoria } : c)),
+          prev.map((c) => (c.id === categoriaEditando.id ? { ...c, ...res.categoria } : c)),
         );
-        setEditandoId(null);
-        setMensaje('Categoría actualizada.');
+        setModalAbierto(false);
+        mostrarToast({
+          tipo: 'exito',
+          titulo: 'CATEGORÍA ACTUALIZADA',
+          mensaje: `Cambios guardados en "${res.categoria.nombre}".`,
+        });
       }
     } finally {
-      setGuardandoId(null);
+      setGuardando(false);
     }
   }
 
   async function manejarEliminar(cat: CategoriaClub) {
-    setError(null);
-    setMensaje(null);
-    setGuardandoId(cat.id);
+    setEliminandoId(cat.id);
     try {
       const res = await eliminarCategoriaAction(clubId, cat.id);
       if (!res.ok) {
-        setError(res.error);
+        mostrarToast({
+          tipo: 'error',
+          titulo: 'NO SE PUDO ELIMINAR',
+          mensaje: res.error,
+        });
       } else {
         setCategorias((prev) => prev.filter((c) => c.id !== cat.id));
-        setMensaje(`Categoría "${cat.nombre}" eliminada.`);
+        mostrarToast({
+          tipo: 'exito',
+          titulo: 'CATEGORÍA ELIMINADA',
+          mensaje: `Se eliminó la división "${cat.nombre}".`,
+        });
       }
     } finally {
-      setGuardandoId(null);
+      setEliminandoId(null);
     }
   }
 
-  const nombresExistentes = new Set(categorias.map((c) => c.nombre.toLowerCase()));
-  const maxAtletas = Math.max(1, ...categorias.map((c) => c.totalMiembros));
-
   return (
-    <div className="fifa-mod-stack">
-      {error && (
-        <div className="aviso" role="alert" style={{ margin: 0 }}>
-          {error}
-        </div>
-      )}
+    <section className="fifa-panel fifa-crud-panel">
+      {/* BARRA SUPERIOR CRUD: Búsqueda + Filtros a la izquierda | Botón Agregar a la derecha */}
+      <div className="fifa-crud-barra">
+        <div className="fifa-crud-filtros">
+          <input
+            type="search"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Buscar categoría o descripción…"
+            className="fifa-buscador"
+          />
 
-      {mensaje && (
-        <div className="fifa-aviso-ok" role="status">
-          {mensaje}
-        </div>
-      )}
+          <SelectorPersonalizado
+            ariaLabel="Filtrar por ocupación"
+            barra
+            valor={filtroOcupacion}
+            alCambiar={(v) =>
+              setFiltroOcupacion(v as 'todas' | 'con_atletas' | 'sin_atletas')
+            }
+            opciones={[
+              { valor: 'todas', etiqueta: `Todas (${categorias.length})` },
+              { valor: 'con_atletas', etiqueta: 'Con atletas' },
+              { valor: 'sin_atletas', etiqueta: 'Sin atletas' },
+            ]}
+          />
 
-      <div className={puedeGestionar ? 'fifa-split-izquierda' : 'fifa-mod-stack'}>
-        {puedeGestionar && (
-          <aside className="fifa-panel">
-            <div className="fifa-panel__cabecera">
-              <span className="fifa-panel__etiqueta">ESTRUCTURA</span>
-              <h2 className="kancha-titulo-equipo fifa-panel__titulo">Nueva División</h2>
+          <div className="fifa-hud-kpis">
+            <div className="fifa-hud-kpi">
+              <span>DIVISIONES</span>
+              <strong>{categorias.length}</strong>
             </div>
+            <div className="fifa-hud-kpi">
+              <span>ATLETAS</span>
+              <strong>{totalAtletas}</strong>
+            </div>
+          </div>
+        </div>
 
-            <form onSubmit={manejarCrear} className="formulario">
-              <label>
-                Nombre de categoría
-                <input
-                  type="text"
-                  value={nombre}
-                  onChange={(e) => setNombre(e.target.value)}
-                  placeholder="Ej: Sub-15"
-                  maxLength={60}
-                  required
-                />
-              </label>
+        {puedeGestionar && (
+          <BotonDeportivo
+            type="button"
+            onClick={abrirModalCrear}
+            cargando={false}
+            texto="+ Agregar categoría"
+            className="boton boton-chico fifa-btn-crear-rapido"
+          />
+        )}
+      </div>
 
-              <label>
-                Descripción (opcional)
-                <input
-                  type="text"
-                  value={descripcion}
-                  onChange={(e) => setDescripcion(e.target.value)}
-                  placeholder="Ej: Nacidos 2011-2012"
-                  maxLength={200}
-                />
-              </label>
+      {/* SOLO TABLA CRUD */}
+      {categoriasFiltradas.length === 0 ? (
+        <div className="fifa-vacio">
+          No hay categorías que coincidan con los filtros actuales.
+        </div>
+      ) : (
+        <div className="fifa-tabla-wrap">
+          <table className="fifa-tabla">
+            <thead>
+              <tr>
+                <th>CATEGORÍA</th>
+                <th>TIPO</th>
+                <th>DESCRIPCIÓN</th>
+                <th>ATLETAS</th>
+                <th>OCUPACIÓN</th>
+                <th style={{ textAlign: 'right' }}>ACCIONES</th>
+              </tr>
+            </thead>
+            <tbody>
+              {categoriasFiltradas.map((cat) => {
+                const cantidad = Math.max(cat.totalMiembros, conteoPorCategoria.get(cat.id) ?? 0);
+                const pct = totalAtletas > 0 ? Math.round((cantidad / totalAtletas) * 100) : 0;
+                const ocupado = eliminandoId === cat.id;
 
-              <div className="fifa-chips-wrap">
-                <span className="fifa-chips-label">SUGERENCIAS RÁPIDAS</span>
-                <div className="fifa-chips-lista">
-                  {SUGERENCIAS_RAPIDAS.filter((s) => !nombresExistentes.has(s.toLowerCase())).map((s) => (
+                return (
+                  <tr key={cat.id} style={{ cursor: 'default' }}>
+                    <td>
+                      <strong className="kancha-titulo-equipo" style={{ fontSize: '1.08rem' }}>
+                        {cat.nombre}
+                      </strong>
+                    </td>
+                    <td>
+                      <span className={`fifa-badge${cat.esGeneral ? ' base' : ''}`}>
+                        {cat.esGeneral ? 'POR DEFECTO' : 'DIVISIÓN'}
+                      </span>
+                    </td>
+                    <td className="suave">{cat.descripcion || '—'}</td>
+                    <td>
+                      <strong className="fifa-tabla__num">{cantidad}</strong>
+                    </td>
+                    <td>
+                      <div className="fifa-tabla__barra-celda">
+                        <div className="fifa-div-card__barra">
+                          <div className="fifa-div-card__barra-fill" style={{ width: `${pct}%` }} />
+                        </div>
+                        <span>{pct}%</span>
+                      </div>
+                    </td>
+                    <td style={{ textAlign: 'right' }}>
+                      <div className="fifa-tabla__acciones">
+                        <Link
+                          href={`/clubes/plantilla?categoria=${cat.id}`}
+                          className="fifa-btn-inline"
+                          style={{ textDecoration: 'none' }}
+                        >
+                          Plantilla
+                        </Link>
+                        {puedeGestionar && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => abrirModalEditar(cat)}
+                              className="fifa-btn-inline"
+                              disabled={ocupado}
+                            >
+                              Editar
+                            </button>
+                            {!cat.esGeneral && (
+                              <button
+                                type="button"
+                                onClick={() => manejarEliminar(cat)}
+                                className="fifa-btn-inline peligro"
+                                disabled={ocupado}
+                              >
+                                {ocupado ? '…' : 'Eliminar'}
+                              </button>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* MODAL CREAR / EDITAR CATEGORÍA */}
+      <ModalKancha
+        abierto={modalAbierto}
+        alCerrar={cerrarModal}
+        etiqueta="ESTRUCTURA DEPORTIVA"
+        titulo={categoriaEditando ? `Editar: ${categoriaEditando.nombre}` : 'Nueva Categoría'}
+        ariaLabel={categoriaEditando ? 'Editar categoría' : 'Nueva categoría'}
+        deshabilitarCerrar={guardando}
+      >
+        <form onSubmit={manejarGuardarModal} className="formulario" noValidate>
+          <label>
+            Nombre de categoría *
+            <input
+              type="text"
+              value={nombre}
+              onChange={(e) => setNombre(e.target.value)}
+              placeholder="Ej: Sub-15"
+              maxLength={60}
+              disabled={Boolean(categoriaEditando?.esGeneral)}
+              autoFocus={!categoriaEditando?.esGeneral}
+            />
+            {categoriaEditando?.esGeneral && (
+              <small className="suave">La categoría General es fija y no se puede renombrar.</small>
+            )}
+          </label>
+
+          <label>
+            Descripción (opcional)
+            <input
+              type="text"
+              value={descripcion}
+              onChange={(e) => setDescripcion(e.target.value)}
+              placeholder="Ej: Nacidos 2011-2012"
+              maxLength={200}
+            />
+          </label>
+
+          {!categoriaEditando && (
+            <div className="fifa-chips-wrap">
+              <span className="fifa-chips-label">SUGERENCIAS RÁPIDAS</span>
+              <div className="fifa-chips-lista">
+                {SUGERENCIAS_RAPIDAS.filter((s) => !nombresExistentes.has(s.toLowerCase())).map(
+                  (s) => (
                     <button
                       key={s}
                       type="button"
@@ -175,124 +388,31 @@ export function GestorCategorias({ clubId, categoriasIniciales, puedeGestionar }
                     >
                       + {s}
                     </button>
-                  ))}
-                </div>
+                  ),
+                )}
               </div>
-
-              <button className="boton" type="submit" disabled={creando}>
-                {creando ? 'Creando categoría…' : '+ Crear categoría'}
-              </button>
-            </form>
-          </aside>
-        )}
-
-        <section className="fifa-panel">
-          <div className="fifa-panel__cabecera fifa-panel__cabecera--fila">
-            <div>
-              <span className="fifa-panel__etiqueta">EQUIPOS ACTIVOS</span>
-              <h2 className="kancha-titulo-equipo fifa-panel__titulo">
-                Divisiones del Club ({categorias.length})
-              </h2>
             </div>
+          )}
+
+          <div className="fifa-modal-pie">
+            <button
+              type="button"
+              onClick={cerrarModal}
+              className="boton boton-secundario boton-chico"
+              disabled={guardando}
+            >
+              Cancelar
+            </button>
+            <BotonDeportivo
+              type="submit"
+              cargando={guardando}
+              texto={categoriaEditando ? 'Guardar cambios' : '+ Crear categoría'}
+              textoCargando="Guardando"
+              className="boton boton-chico"
+            />
           </div>
-
-          <div className="fifa-cards-grid">
-            {categorias.map((cat) => {
-              const enEdicion = editandoId === cat.id;
-              const ocupado = guardandoId === cat.id;
-              const porcentaje = Math.round((cat.totalMiembros / maxAtletas) * 100);
-
-              return (
-                <article key={cat.id} className="fifa-div-card">
-                  {enEdicion ? (
-                    <div className="fifa-div-card__edicion">
-                      <input
-                        type="text"
-                        value={editNombre}
-                        onChange={(e) => setEditNombre(e.target.value)}
-                        disabled={cat.esGeneral}
-                        maxLength={60}
-                        placeholder="Nombre"
-                      />
-                      <input
-                        type="text"
-                        value={editDescripcion}
-                        onChange={(e) => setEditDescripcion(e.target.value)}
-                        maxLength={200}
-                        placeholder="Descripción opcional"
-                      />
-                      <div className="fifa-div-card__acciones">
-                        <button
-                          type="button"
-                          onClick={() => setEditandoId(null)}
-                          className="boton boton-secundario boton-chico"
-                          disabled={ocupado}
-                        >
-                          Cancelar
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => guardarEdicion(cat)}
-                          className="boton boton-chico"
-                          disabled={ocupado}
-                        >
-                          {ocupado ? 'Guardando…' : 'Guardar'}
-                        </button>
-                      </div>
-                    </div>
-                  ) : (
-                    <>
-                      <div className="fifa-div-card__top">
-                        <span className={`fifa-badge${cat.esGeneral ? ' base' : ''}`}>
-                          {cat.esGeneral ? 'POR DEFECTO' : 'DIVISIÓN'}
-                        </span>
-                        <div className="fifa-div-card__metrica">
-                          <strong>{String(cat.totalMiembros).padStart(2, '0')}</strong>
-                          <span>{cat.totalMiembros === 1 ? 'ATLETA' : 'ATLETAS'}</span>
-                        </div>
-                      </div>
-
-                      <div className="fifa-div-card__cuerpo">
-                        <h3 className="kancha-titulo-equipo fifa-div-card__nombre">{cat.nombre}</h3>
-                        <p className="fifa-div-card__desc">
-                          {cat.descripcion || 'Sin descripción registrada.'}
-                        </p>
-                      </div>
-
-                      <div className="fifa-div-card__barra">
-                        <div className="fifa-div-card__barra-fill" style={{ width: `${porcentaje}%` }} />
-                      </div>
-
-                      {puedeGestionar && (
-                        <div className="fifa-div-card__acciones">
-                          <button
-                            type="button"
-                            onClick={() => iniciarEdicion(cat)}
-                            className="fifa-btn-inline"
-                            disabled={ocupado}
-                          >
-                            Editar
-                          </button>
-                          {!cat.esGeneral && (
-                            <button
-                              type="button"
-                              onClick={() => manejarEliminar(cat)}
-                              className="fifa-btn-inline peligro"
-                              disabled={ocupado}
-                            >
-                              Eliminar
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-        </section>
-      </div>
-    </div>
+        </form>
+      </ModalKancha>
+    </section>
   );
 }

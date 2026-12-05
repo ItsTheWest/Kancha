@@ -1,14 +1,33 @@
 'use client';
 
-import { useActionState, useState } from 'react';
+import { useActionState, useEffect, useState } from 'react';
 import { crearClubAction } from '../../../acciones/clubes';
-import { ModalPaletaClub } from '../../../componentes/modal-paleta-club';
+import { BotonDeportivo } from '../../../componentes/boton-deportivo';
 import { IconoClub } from '../../../componentes/iconos-deporte';
+import { ModalPaletaClub } from '../../../componentes/modal-paleta-club';
+import { SelectorPersonalizado } from '../../../componentes/selector-personalizado';
+import {
+  resumirErroresFormulario,
+  useToast,
+} from '../../../componentes/toast-deportivo';
 import { analizarYProcesarLogo } from '../../../lib/extractor-logo';
 import { calcularContrasteTexto, type OpcionPaleta } from '../../../../lib/tema';
 
 export function FormularioCrearClub() {
+  const { mostrarToast } = useToast();
   const [estado, accion, pendiente] = useActionState(crearClubAction, undefined);
+
+  useEffect(() => {
+    if (!estado) return;
+    if (estado.error) {
+      mostrarToast({ tipo: 'error', titulo: 'NO SE PUDO CREAR EL CLUB', mensaje: estado.error });
+    } else if (estado.errores) {
+      const resumen = resumirErroresFormulario(estado.errores);
+      if (resumen) {
+        mostrarToast({ tipo: 'error', titulo: resumen.titulo, mensaje: resumen.mensaje });
+      }
+    }
+  }, [estado, mostrarToast]);
 
   const [nombre, setNombre] = useState('');
   const [deporte, setDeporte] = useState('futbol');
@@ -94,20 +113,21 @@ export function FormularioCrearClub() {
       <div className="par">
         <label>
           Deporte principal
-          <select
+          <SelectorPersonalizado
             name="deporte"
-            value={deporte}
-            onChange={(e) => setDeporte(e.target.value)}
-            required
-          >
-            <option value="futbol">Fútbol</option>
-            <option value="baloncesto">Baloncesto</option>
-            <option value="beisbol">Béisbol</option>
-            <option value="voleibol">Voleibol</option>
-            <option value="tenis">Tenis</option>
-            <option value="padel">Pádel</option>
-            <option value="otro">Otro deporte</option>
-          </select>
+            ariaLabel="Deporte principal"
+            valor={deporte}
+            alCambiar={setDeporte}
+            opciones={[
+              { valor: 'futbol', etiqueta: 'Fútbol' },
+              { valor: 'baloncesto', etiqueta: 'Baloncesto' },
+              { valor: 'beisbol', etiqueta: 'Béisbol' },
+              { valor: 'voleibol', etiqueta: 'Voleibol' },
+              { valor: 'tenis', etiqueta: 'Tenis' },
+              { valor: 'padel', etiqueta: 'Pádel' },
+              { valor: 'otro', etiqueta: 'Otro deporte' },
+            ]}
+          />
         </label>
 
         <label>
@@ -129,12 +149,10 @@ export function FormularioCrearClub() {
           Escudo o Logo del Club
         </span>
         <div
+          className="fifa-logo-dropzone"
           style={{
-            border: '2px dashed var(--borde)',
-            borderRadius: '0.75rem',
             padding: '1rem',
             textAlign: 'center',
-            backgroundColor: 'rgba(255, 255, 255, 0.02)',
           }}
         >
           {logoPreview ? (
@@ -146,7 +164,6 @@ export function FormularioCrearClub() {
                   maxHeight: '80px',
                   maxWidth: '80px',
                   objectFit: 'contain',
-                  borderRadius: '0.5rem',
                   boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
                 }}
               />
@@ -192,13 +209,13 @@ export function FormularioCrearClub() {
       </div>
 
       {/* Muestra rápida de la paleta y fondo seleccionado */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.5rem 0.75rem', borderRadius: '0.5rem', background: 'var(--superficie)', border: '1px solid var(--borde)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.5rem 0.75rem', background: 'var(--fondo)', border: '1px solid var(--borde)' }}>
         <span style={{ fontSize: '0.82rem', color: 'var(--texto-suave)' }}>Identidad Visual:</span>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-          <span style={{ width: '18px', height: '18px', borderRadius: '50%', backgroundColor: colores[0], border: '1px solid var(--borde)' }} title={`Primario: ${colores[0]}`} />
-          <span style={{ width: '18px', height: '18px', borderRadius: '50%', backgroundColor: colores[1], border: '1px solid var(--borde)' }} title={`Header: ${colores[1]}`} />
-          <span style={{ width: '18px', height: '18px', borderRadius: '50%', backgroundColor: colores[2], border: '1px solid var(--borde)' }} title={`Acento: ${colores[2]}`} />
-          <span style={{ width: '18px', height: '18px', borderRadius: '50%', backgroundColor: colorFondo, border: '2px solid var(--texto-suave)' }} title={`Fondo: ${colorFondo}`} />
+          <span style={{ width: '18px', height: '18px', backgroundColor: colores[0], border: '1px solid var(--borde)' }} title={`Primario: ${colores[0]}`} />
+          <span style={{ width: '18px', height: '18px', backgroundColor: colores[1], border: '1px solid var(--borde)' }} title={`Header: ${colores[1]}`} />
+          <span style={{ width: '18px', height: '18px', backgroundColor: colores[2], border: '1px solid var(--borde)' }} title={`Acento: ${colores[2]}`} />
+          <span style={{ width: '18px', height: '18px', backgroundColor: colorFondo, border: '2px solid var(--texto-suave)' }} title={`Fondo: ${colorFondo}`} />
           <button
             type="button"
             onClick={() => setModalAbierto(true)}
@@ -209,23 +226,13 @@ export function FormularioCrearClub() {
         </div>
       </div>
 
-      {estado?.error && (
-        <div className="aviso" role="alert" style={{ lineHeight: 1.4 }}>
-          {estado.error}
-        </div>
-      )}
-
-      <button
-        className="boton"
+      <BotonDeportivo
         type="submit"
-        disabled={pendiente}
-        style={{
-          backgroundColor: colores[0],
-          color: textoBotonPrimario,
-        }}
-      >
-        {pendiente ? 'Creando club…' : 'Crear mi club'}
-      </button>
+        className="boton"
+        cargando={pendiente}
+        texto="Crear mi club"
+        textoCargando="Creando club"
+      />
 
       {/* Modal interactivo de paleta con layout en tiempo real y animación */}
       <ModalPaletaClub

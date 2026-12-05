@@ -193,7 +193,6 @@ export async function actualizarClubAction(
     token,
     cuerpo: {
       nombre,
-      deporte,
       ciudad,
       logoUrl,
       colorPrimario,

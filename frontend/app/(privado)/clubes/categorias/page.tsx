@@ -3,7 +3,11 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { COOKIE_CLUB_ACTIVO } from '../../../../lib/cookies';
 import { requerirSesion } from '../../../../lib/sesion';
-import { obtenerCategoriasClub, obtenerMisClubes } from '../../../acciones/clubes';
+import {
+  obtenerCategoriasClub,
+  obtenerMisClubes,
+  obtenerPlantillaClub,
+} from '../../../acciones/clubes';
 import { GestorCategorias } from './gestor-categorias';
 
 export const metadata: Metadata = {
@@ -25,52 +29,22 @@ export default async function PaginaCategoriasClub() {
     redirect('/clubes/nuevo');
   }
 
-  const categorias = await obtenerCategoriasClub(clubActivo.id);
+  const [categorias, plantilla] = await Promise.all([
+    obtenerCategoriasClub(clubActivo.id),
+    obtenerPlantillaClub(clubActivo.id),
+  ]);
+
   const puedeGestionar =
     clubActivo.esPropietario ||
     clubActivo.roles.includes('Administrador') ||
     clubActivo.roles.includes('Entrenador');
 
-  const totalJugadores = categorias.reduce((acc, c) => acc + c.totalMiembros, 0);
-
   return (
-    <main className="kancha-fifa-hub">
-      <header className="fifa-mod-cabecera">
-        <div className="fifa-mod-cabecera__izq">
-          {clubActivo.logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={clubActivo.logoUrl} alt="" className="fifa-mod-cabecera__logo" />
-          ) : (
-            <span
-              className="fifa-mod-cabecera__inicial"
-              style={{ background: clubActivo.colorPrimario || 'var(--ok)' }}
-            >
-              {clubActivo.nombre.slice(0, 1).toUpperCase()}
-            </span>
-          )}
-          <div>
-            <h1 className="kancha-titulo-equipo fifa-mod-cabecera__titulo">Categorías y Divisiones</h1>
-            <p className="fifa-mod-cabecera__sub">
-              {clubActivo.nombre.toUpperCase()} · {clubActivo.deporte.toUpperCase()} · Estructura deportiva del club
-            </p>
-          </div>
-        </div>
-
-        <div className="fifa-mod-kpis">
-          <div className="fifa-mod-kpi">
-            <span>DIVISIONES</span>
-            <strong>{categorias.length}</strong>
-          </div>
-          <div className="fifa-mod-kpi">
-            <span>ATLETAS</span>
-            <strong>{totalJugadores}</strong>
-          </div>
-        </div>
-      </header>
-
+    <main className="kancha-fifa-hub fifa-form-recto">
       <GestorCategorias
         clubId={clubActivo.id}
         categoriasIniciales={categorias}
+        miembros={plantilla.miembros}
         puedeGestionar={puedeGestionar}
       />
     </main>

@@ -31,41 +31,8 @@ export default async function PaginaEditarClub() {
   }
 
   return (
-    <main className="kancha-fifa-hub">
-      <header className="fifa-mod-cabecera">
-        <div className="fifa-mod-cabecera__izq">
-          {clubActivo.logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={clubActivo.logoUrl} alt="" className="fifa-mod-cabecera__logo" />
-          ) : (
-            <span
-              className="fifa-mod-cabecera__inicial"
-              style={{ background: clubActivo.colorPrimario || 'var(--ok)' }}
-            >
-              {clubActivo.nombre.slice(0, 1).toUpperCase()}
-            </span>
-          )}
-          <div>
-            <h1 className="kancha-titulo-equipo fifa-mod-cabecera__titulo">Mi Club e Identidad</h1>
-            <p className="fifa-mod-cabecera__sub">
-              {clubActivo.nombre.toUpperCase()} · {clubActivo.deporte.toUpperCase()} · Escudo, disciplina y colores del club
-            </p>
-          </div>
-        </div>
-
-        <div className="fifa-mod-kpis">
-          <div className="fifa-mod-kpi">
-            <span>ROL</span>
-            <strong>{clubActivo.esPropietario ? 'PROPIETARIO' : 'MIEMBRO'}</strong>
-          </div>
-          <div className="fifa-mod-kpi">
-            <span>DEPORTE</span>
-            <strong>{clubActivo.deporte.toUpperCase()}</strong>
-          </div>
-        </div>
-      </header>
-
-      <FormularioEditarClub club={clubActivo} />
+    <main className="kancha-fifa-hub fifa-form-recto">
+      <FormularioEditarClub club={clubActivo} clubes={misClubes} />
     </main>
   );
 }

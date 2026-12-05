@@ -17,8 +17,13 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-export default async function PaginaPlantillaClub() {
+export default async function PaginaPlantillaClub({
+  searchParams,
+}: {
+  searchParams: Promise<{ categoria?: string }>;
+}) {
   await requerirSesion();
+  const { categoria } = await searchParams;
   const misClubes = await obtenerMisClubes();
 
   const cookieStore = await cookies();
@@ -39,47 +44,11 @@ export default async function PaginaPlantillaClub() {
     clubActivo.roles.includes('Administrador') ||
     clubActivo.roles.includes('Entrenador');
 
-  const vinculados = plantilla.miembros.filter((m) => m.vinculado).length;
+  const categoriaInicial =
+    categoria && categorias.some((c) => c.id === categoria) ? categoria : undefined;
 
   return (
-    <main className="kancha-fifa-hub">
-      <header className="fifa-mod-cabecera">
-        <div className="fifa-mod-cabecera__izq">
-          {clubActivo.logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={clubActivo.logoUrl} alt="" className="fifa-mod-cabecera__logo" />
-          ) : (
-            <span
-              className="fifa-mod-cabecera__inicial"
-              style={{ background: clubActivo.colorPrimario || 'var(--ok)' }}
-            >
-              {clubActivo.nombre.slice(0, 1).toUpperCase()}
-            </span>
-          )}
-          <div>
-            <h1 className="kancha-titulo-equipo fifa-mod-cabecera__titulo">Plantilla del Club</h1>
-            <p className="fifa-mod-cabecera__sub">
-              {clubActivo.nombre.toUpperCase()} · {clubActivo.deporte.toUpperCase()} · Gestión de atletas, dorsales y vinculación
-            </p>
-          </div>
-        </div>
-
-        <div className="fifa-mod-kpis">
-          <div className="fifa-mod-kpi">
-            <span>ATLETAS</span>
-            <strong>{plantilla.miembros.length}</strong>
-          </div>
-          <div className="fifa-mod-kpi">
-            <span>VINCULADOS</span>
-            <strong>{vinculados}</strong>
-          </div>
-          <div className="fifa-mod-kpi">
-            <span>DIVISIONES</span>
-            <strong>{categorias.length}</strong>
-          </div>
-        </div>
-      </header>
-
+    <main className="kancha-fifa-hub fifa-form-recto">
       <GestorPlantilla
         clubId={clubActivo.id}
         deporte={clubActivo.deporte}
@@ -87,6 +56,7 @@ export default async function PaginaPlantillaClub() {
         miembrosIniciales={plantilla.miembros}
         rolesDisponibles={plantilla.rolesDisponibles}
         puedeGestionar={puedeGestionar}
+        categoriaInicial={categoriaInicial}
       />
     </main>
   );

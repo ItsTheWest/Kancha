@@ -1,5 +1,7 @@
 'use client';
 
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useRef, useState } from 'react';
 import type { ClubItem } from '../../../../lib/api';
 import {
@@ -9,23 +11,44 @@ import {
   limpiarTemaDinamico,
   type OpcionPaleta,
 } from '../../../../lib/tema';
-import { actualizarClubAction } from '../../../acciones/clubes';
+import { actualizarClubAction, cambiarClubActivo } from '../../../acciones/clubes';
+import {
+  resumirErroresFormulario,
+  useToast,
+} from '../../../componentes/toast-deportivo';
+import { BotonDeportivo } from '../../../componentes/boton-deportivo';
 import { ModalPaletaClub } from '../../../componentes/modal-paleta-club';
 import { IconoClub } from '../../../componentes/iconos-deporte';
-import { SelectorDeporte } from '../../../componentes/selector-deporte';
-import { PelotaDeporteSVG } from '../../../componentes/pelota-deporte';
+import { etiquetaDeporte, PelotaDeporteSVG } from '../../../componentes/pelota-deporte';
 import { analizarYProcesarLogo } from '../../../lib/extractor-logo';
 
 interface FormularioEditarClubProps {
   club: ClubItem;
+  clubes: ClubItem[];
 }
 
-export function FormularioEditarClub({ club }: FormularioEditarClubProps) {
+export function FormularioEditarClub({ club, clubes }: FormularioEditarClubProps) {
+  const router = useRouter();
+  const { mostrarToast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const [estado, accion, pendiente] = useActionState(actualizarClubAction, undefined);
+  const [cambiandoId, setCambiandoId] = useState<string | null>(null);
+  const tieneClubPropio = clubes.some((c) => c.esPropietario);
+
+  useEffect(() => {
+    if (!estado) return;
+    if (estado.error) {
+      mostrarToast({ tipo: 'error', titulo: 'ERROR AL ACTUALIZAR', mensaje: estado.error });
+    } else if (estado.errores) {
+      const resumen = resumirErroresFormulario(estado.errores);
+      if (resumen) {
+        mostrarToast({ tipo: 'error', titulo: resumen.titulo, mensaje: resumen.mensaje });
+      }
+    }
+  }, [estado, mostrarToast]);
 
   const [nombre, setNombre] = useState(club.nombre);
-  const [deporte, setDeporte] = useState(club.deporte || 'futbol');
+  const deporte = club.deporte || 'futbol';
   const [ciudad, setCiudad] = useState(club.ciudad || '');
 
   const [archivoOriginal, setArchivoOriginal] = useState<File | null>(null);
@@ -125,6 +148,25 @@ export function FormularioEditarClub({ club }: FormularioEditarClubProps) {
 
   const textoBotonPrimario = calcularContrasteTexto(colores[0]);
 
+  const alCambiarClubLista = async (id: string) => {
+    if (id === club.id) return;
+    setCambiandoId(id);
+    try {
+      const elegido = clubes.find((c) => c.id === id);
+      await cambiarClubActivo(id);
+      if (elegido) {
+        mostrarToast({
+          tipo: 'info',
+          titulo: 'CLUB ACTIVO',
+          mensaje: `Cambiaste a ${elegido.nombre}.`,
+        });
+      }
+      router.refresh();
+    } finally {
+      setCambiandoId(null);
+    }
+  };
+
   return (
     <form ref={formRef} action={accion} className="fifa-split-derecha" noValidate>
       <input type="hidden" name="clubId" value={club.id} />
@@ -173,52 +215,40 @@ export function FormularioEditarClub({ club }: FormularioEditarClubProps) {
           </div>
 
           <div className="campo-grupo">
-            <span className="campo-etiqueta">Deporte del club</span>
-            <SelectorDeporte
-              name="deporte"
-              ariaLabel="Selecciona el deporte del club"
-              valor={deporte}
-              alCambiar={setDeporte}
-            />
+            <span className="campo-etiqueta">Disciplina del club</span>
+            <div className="fifa-deporte-fijo">
+              <div className="fifa-deporte-fijo__izq">
+                <PelotaDeporteSVG deporte={deporte} size={24} />
+                <div>
+                  <strong>{etiquetaDeporte(deporte)}</strong>
+                  <small>Fijo desde la creación para proteger tus alineaciones</small>
+                </div>
+              </div>
+              <span className="fifa-badge base">BLOQUEADO</span>
+            </div>
           </div>
 
           <div className="campo-grupo">
             <span className="campo-etiqueta">Escudo o Logo del Club</span>
-            <div className="fifa-logo-dropzone">
-              {logoPreview ? (
-                <div className="fifa-logo-dropzone__con-logo">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={logoPreview} alt="Logo del club" className="fifa-logo-dropzone__img" />
-                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', justifyContent: 'center' }}>
-                    <button
-                      type="button"
-                      onClick={() => setModalAbierto(true)}
-                      className="fifa-btn-inline"
-                    >
-                      Personalizar paleta en vivo
-                    </button>
-                    <label className="fifa-btn-inline" style={{ cursor: 'pointer' }}>
-                      Cambiar escudo
-                      <input
-                        type="file"
-                        accept="image/png, image/jpeg, image/svg+xml, image/webp"
-                        onChange={alSeleccionarArchivo}
-                        style={{ display: 'none' }}
-                      />
-                    </label>
-                  </div>
+            <div className="fifa-logo-compacta">
+              <div className="fifa-logo-compacta__izq">
+                <div className="fifa-logo-compacta__thumb">
+                  {logoPreview ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={logoPreview} alt="Logo del club" />
+                  ) : (
+                    <IconoClub width={24} height={24} />
+                  )}
                 </div>
-              ) : (
-                <label style={{ cursor: 'pointer', display: 'block' }}>
-                  <div style={{ display: 'inline-flex', color: 'var(--ok)', marginBottom: '0.35rem' }}>
-                    <IconoClub width={30} height={30} />
-                  </div>
-                  <div style={{ fontSize: '0.88rem', color: 'var(--ok)', fontWeight: 700 }}>
-                    Sube o actualiza el escudo para escanear colores
-                  </div>
-                  <p style={{ fontSize: '0.75rem', color: 'var(--texto-suave)', margin: '0.25rem 0 0' }}>
-                    PNG, JPG, SVG o WebP. Kancha generará automáticamente paletas sugeridas.
-                  </p>
+                <div className="fifa-logo-compacta__texto">
+                  <strong>{logoPreview ? 'Escudo cargado' : 'Sin escudo registrado'}</strong>
+                  <small>PNG, JPG, SVG o WebP · Extrae tu paleta al instante</small>
+                </div>
+              </div>
+
+              <div className="fifa-logo-compacta__acciones">
+                <label className="fifa-btn-inline" style={{ cursor: 'pointer' }}>
+                  {logoPreview ? 'Cambiar logo' : 'Subir logo'}
                   <input
                     type="file"
                     accept="image/png, image/jpeg, image/svg+xml, image/webp"
@@ -226,27 +256,28 @@ export function FormularioEditarClub({ club }: FormularioEditarClubProps) {
                     style={{ display: 'none' }}
                   />
                 </label>
-              )}
+                {logoPreview && (
+                  <button
+                    type="button"
+                    onClick={() => setModalAbierto(true)}
+                    className="fifa-btn-inline"
+                  >
+                    Paleta en vivo
+                  </button>
+                )}
+              </div>
             </div>
           </div>
 
-          {estado?.error && (
-            <div className="aviso" role="alert" style={{ lineHeight: 1.4 }}>
-              {estado.error}
-            </div>
-          )}
-
-          <button
-            className="boton"
-            type="submit"
-            disabled={pendiente}
-            style={{
-              backgroundColor: colores[0],
-              color: textoBotonPrimario,
-            }}
-          >
-            {pendiente ? 'Guardando cambios…' : 'Guardar y aplicar cambios'}
-          </button>
+          <div className="fifa-form-pie-compacto">
+            <BotonDeportivo
+              type="submit"
+              cargando={pendiente}
+              texto="Guardar cambios"
+              textoCargando="Guardando"
+              className="boton boton-chico"
+            />
+          </div>
         </div>
       </section>
 
@@ -322,6 +353,55 @@ export function FormularioEditarClub({ club }: FormularioEditarClubProps) {
           >
             Abrir personalizador en vivo
           </button>
+        </div>
+
+        {/* CRUD rápido de clubes del usuario */}
+        <div className="fifa-clubes-crud">
+          <div className="fifa-panel__cabecera--fila" style={{ marginBottom: '0.5rem' }}>
+            <span className="fifa-chips-label">MIS CLUBES ({clubes.length})</span>
+            {!tieneClubPropio && (
+              <Link href="/clubes/nuevo" className="fifa-enlace-tactico">
+                + Crear club
+              </Link>
+            )}
+          </div>
+
+          <div className="fifa-clubes-lista">
+            {clubes.map((item) => {
+              const esActual = item.id === club.id;
+              return (
+                <div
+                  key={item.id}
+                  className={`fifa-club-mini${esActual ? ' activo' : ''}`}
+                >
+                  <div className="fifa-club-mini__info">
+                    <span
+                      className="fifa-club-mini__color"
+                      style={{ backgroundColor: item.colorPrimario || 'var(--ok)' }}
+                    />
+                    <div style={{ minWidth: 0 }}>
+                      <strong className="kancha-titulo-equipo">{item.nombre}</strong>
+                      <small>
+                        {item.deporte.toUpperCase()} · {item.esPropietario ? 'PROPIETARIO' : 'MIEMBRO'}
+                      </small>
+                    </div>
+                  </div>
+                  {esActual ? (
+                    <span className="fifa-badge base">ACTIVO</span>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => alCambiarClubLista(item.id)}
+                      className="fifa-btn-inline"
+                      disabled={cambiandoId === item.id}
+                    >
+                      {cambiandoId === item.id ? '…' : 'Activar'}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </aside>
 

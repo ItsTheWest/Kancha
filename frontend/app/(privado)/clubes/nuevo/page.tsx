@@ -14,22 +14,17 @@ export default async function PaginaCrearClub() {
   await requerirSesion();
 
   return (
-    <main style={{ width: 'min(36rem, 100%)', margin: '0 auto', paddingBottom: '3rem' }}>
-      <div style={{ marginBottom: '1.5rem' }}>
-        <Link
-          href="/"
-          className="suave"
-          style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem' }}
-        >
-          ← Volver al inicio
-        </Link>
-        <h1 style={{ marginTop: '0.75rem', fontSize: '1.75rem' }}>Crear mi club</h1>
-        <p className="sub" style={{ marginBottom: '1rem' }}>
-          Configura la identidad deportiva de tu institución. Sube el escudo o logo y Kancha extraerá los colores automáticamente.
-        </p>
-      </div>
-
-      <section className="tarjeta" style={{ padding: '1.5rem' }}>
+    <main className="kancha-fifa-hub fifa-form-recto" style={{ maxWidth: '46rem', margin: '0 auto' }}>
+      <section className="fifa-panel">
+        <div className="fifa-panel__cabecera fifa-panel__cabecera--fila">
+          <div>
+            <span className="fifa-panel__etiqueta">ALTA DE INSTITUCIÓN</span>
+            <h1 className="kancha-titulo-equipo fifa-panel__titulo">Crear Club Deportivo</h1>
+          </div>
+          <Link href="/" className="fifa-btn-inline" style={{ textDecoration: 'none' }}>
+            ← Volver al inicio
+          </Link>
+        </div>
         <FormularioCrearClub />
       </section>
     </main>

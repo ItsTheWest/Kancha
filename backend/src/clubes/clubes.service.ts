@@ -280,7 +280,6 @@ export class ClubesService {
     };
 
     if (dto.nombre !== undefined) camposActualizar.nombre = dto.nombre.trim();
-    if (dto.deporte !== undefined) camposActualizar.deporte = dto.deporte.trim().toLowerCase();
     if (dto.ciudad !== undefined) camposActualizar.ciudad = dto.ciudad?.trim() || null;
     if (dto.logoUrl !== undefined) camposActualizar.logoUrl = dto.logoUrl?.trim() || null;
     if (dto.colorPrimario !== undefined) camposActualizar.colorPrimario = dto.colorPrimario.trim();
