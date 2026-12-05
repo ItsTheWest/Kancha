@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import type {
   AlineacionClub,
@@ -18,11 +18,15 @@ import {
   esquemasParaDeporte,
   type SlotFormacion,
 } from './esquemas-tacticos';
+import { BotonDeportivo } from '../../../componentes/boton-deportivo';
 import {
   CanchaDeporteSVG,
   claseCanchaDeporte,
   IconoJugadorCancha,
 } from '../../../componentes/cancha-deporte';
+import { ModalKancha } from '../../../componentes/modal-kancha';
+import { SelectorPersonalizado } from '../../../componentes/selector-personalizado';
+import { useToast } from '../../../componentes/toast-deportivo';
 
 interface Props {
   clubId: string;
@@ -32,6 +36,7 @@ interface Props {
   miembros: MiembroPlantilla[];
   alineacionesIniciales: AlineacionClub[];
   puedeGestionar: boolean;
+  categoriaInicial?: string;
 }
 
 interface SlotEnCancha {
@@ -42,6 +47,18 @@ interface SlotEnCancha {
   miembroId: string | null;
   esCapitan: boolean;
 }
+
+interface EstadoArrastre {
+  origenIndice: number;
+  startClientX: number;
+  startClientY: number;
+  posX: number;
+  posY: number;
+  activo: boolean;
+  targetIndice: number | null;
+}
+
+const RADIO_IMAN_PCT = 14;
 
 function construirSlotsDesdeEsquema(esquemaNombre: string, deporte: string): SlotEnCancha[] {
   const disponibles = esquemasParaDeporte(deporte);
@@ -92,6 +109,29 @@ function hidratarEstadoAlineacion(alineacion: AlineacionClub, deporte: string) {
   return { slots, suplentes };
 }
 
+function serializarSnapshot(params: {
+  nombre: string;
+  categoriaId: string;
+  esquema: string;
+  notas: string;
+  esPrincipal: boolean;
+  slots: SlotEnCancha[];
+  suplentes: string[];
+}) {
+  return JSON.stringify({
+    nombre: params.nombre.trim(),
+    categoriaId: params.categoriaId,
+    esquema: params.esquema,
+    notas: params.notas.trim(),
+    esPrincipal: params.esPrincipal,
+    slots: params.slots.map((s) => ({
+      miembroId: s.miembroId,
+      esCapitan: s.esCapitan,
+    })),
+    suplentes: params.suplentes,
+  });
+}
+
 export function GestorAlineaciones({
   clubId,
   deporte,
@@ -99,39 +139,197 @@ export function GestorAlineaciones({
   miembros,
   alineacionesIniciales,
   puedeGestionar,
+  categoriaInicial,
 }: Props) {
+  const { mostrarToast } = useToast();
   const esquemas = useMemo(() => esquemasParaDeporte(deporte), [deporte]);
   const [alineaciones, setAlineaciones] = useState<AlineacionClub[]>(alineacionesIniciales);
 
-  const primera = alineacionesIniciales.find((a) => a.esPrincipal) ?? alineacionesIniciales[0] ?? null;
+  const primera =
+    (categoriaInicial
+      ? alineacionesIniciales.find((a) => a.categoriaId === categoriaInicial)
+      : null) ??
+    alineacionesIniciales.find((a) => a.esPrincipal) ??
+    alineacionesIniciales[0] ??
+    null;
+
   const estadoInicial = primera
     ? hidratarEstadoAlineacion(primera, deporte)
     : { slots: construirSlotsDesdeEsquema(esquemas[0].nombre, deporte), suplentes: [] };
 
+  const nombreIni = primera?.nombre ?? 'Alineación Titular';
+  const categoriaIni = primera?.categoriaId ?? categoriaInicial ?? categorias[0]?.id ?? '';
+  const esquemaIni = primera?.esquema ?? esquemas[0].nombre;
+  const notasIni = primera?.notas ?? '';
+  const principalIni = primera ? Boolean(primera.esPrincipal) : alineacionesIniciales.length === 0;
+
   const [alineacionActivaId, setAlineacionActivaId] = useState<string | null>(primera?.id ?? null);
-  const [nombre, setNombre] = useState(primera?.nombre ?? 'Alineación Titular');
-  const [categoriaId, setCategoriaId] = useState(primera?.categoriaId ?? categorias[0]?.id ?? '');
-  const [esquema, setEsquema] = useState(primera?.esquema ?? esquemas[0].nombre);
-  const [notas, setNotas] = useState(primera?.notas ?? '');
-  const [esPrincipal, setEsPrincipal] = useState<boolean>(
-    primera ? Boolean(primera.esPrincipal) : alineacionesIniciales.length === 0,
-  );
+  const [nombre, setNombre] = useState(nombreIni);
+  const [categoriaId, setCategoriaId] = useState(categoriaIni);
+  const [esquema, setEsquema] = useState(esquemaIni);
+  const [notas, setNotas] = useState(notasIni);
+  const [esPrincipal, setEsPrincipal] = useState<boolean>(principalIni);
   const [slots, setSlots] = useState<SlotEnCancha[]>(estadoInicial.slots);
   const [suplentes, setSuplentes] = useState<string[]>(estadoInicial.suplentes);
 
-  const [slotSeleccionado, setSlotSeleccionado] = useState<number | null>(null);
+  const [snapshotGuardado, setSnapshotGuardado] = useState<string>(() =>
+    serializarSnapshot({
+      nombre: nombreIni,
+      categoriaId: categoriaIni,
+      esquema: esquemaIni,
+      notas: notasIni,
+      esPrincipal: principalIni,
+      slots: estadoInicial.slots,
+      suplentes: estadoInicial.suplentes,
+    }),
+  );
+
+  // Modales: 1) Selector de alineaciones guardadas  2) Formulario Crear / Configurar
+  const [modalSelectorAbierto, setModalSelectorAbierto] = useState(false);
+  const [modalAbierto, setModalAbierto] = useState(false);
+  const [modoModal, setModoModal] = useState<'crear' | 'editar'>('editar');
+  const [modalNombre, setModalNombre] = useState('');
+  const [modalCategoriaId, setModalCategoriaId] = useState('');
+  const [modalEsquema, setModalEsquema] = useState('');
+  const [modalNotas, setModalNotas] = useState('');
+  const [modalPrincipal, setModalPrincipal] = useState(false);
+
+  const [slotSeleccionado, setSlotSeleccionado] = useState<number | null>(0);
+  const [tabLateral, setTabLateral] = useState<'titulares' | 'suplentes'>('titulares');
   const [mostrarTodaPlantilla, setMostrarTodaPlantilla] = useState(false);
   const [guardando, setGuardando] = useState(false);
-  const [fijandoPrincipal, setFijandoPrincipal] = useState(false);
-  const [eliminando, setEliminando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [mensaje, setMensaje] = useState<string | null>(null);
+  const [fijandoId, setFijandoId] = useState<string | null>(null);
+  const [eliminandoId, setEliminandoId] = useState<string | null>(null);
+
+  // Drag & Drop magnetizado en la cancha
+  const canchaRef = useRef<HTMLDivElement>(null);
+  const arrastreRef = useRef<EstadoArrastre | null>(null);
+  const suprimirClickRef = useRef(false);
+  const slotsRef = useRef(slots);
+  slotsRef.current = slots;
+  const [arrastre, setArrastre] = useState<EstadoArrastre | null>(null);
+
+  const snapshotActual = useMemo(
+    () =>
+      serializarSnapshot({
+        nombre,
+        categoriaId,
+        esquema,
+        notas,
+        esPrincipal,
+        slots,
+        suplentes,
+      }),
+    [nombre, categoriaId, esquema, notas, esPrincipal, slots, suplentes],
+  );
+
+  const hayCambios = useMemo(() => {
+    if (snapshotActual !== snapshotGuardado) return true;
+    // Si es un borrador nuevo con jugadores asignados, permitir guardar
+    if (!alineacionActivaId && (slots.some((s) => s.miembroId) || suplentes.length > 0)) {
+      return true;
+    }
+    return false;
+  }, [snapshotActual, snapshotGuardado, alineacionActivaId, slots, suplentes]);
+
+  useEffect(() => {
+    function manejarPointerMove(e: PointerEvent) {
+      const actual = arrastreRef.current;
+      if (!actual) return;
+
+      const distPx = Math.hypot(e.clientX - actual.startClientX, e.clientY - actual.startClientY);
+      const listaSlots = slotsRef.current;
+      const slotOrigen = listaSlots[actual.origenIndice];
+
+      if (!actual.activo) {
+        if (distPx < 6 || !slotOrigen?.miembroId) return;
+      }
+
+      const rect = canchaRef.current?.getBoundingClientRect();
+      if (!rect || rect.width === 0 || rect.height === 0) return;
+
+      const rawX = ((e.clientX - rect.left) / rect.width) * 100;
+      const rawY = ((e.clientY - rect.top) / rect.height) * 100;
+      const clampedX = Math.max(6, Math.min(94, rawX));
+      const clampedY = Math.max(6, Math.min(94, rawY));
+
+      let mejorIndice: number | null = null;
+      let mejorDist = RADIO_IMAN_PCT;
+      for (const s of listaSlots) {
+        if (s.indice === actual.origenIndice) continue;
+        const d = Math.hypot(clampedX - s.x, clampedY - s.y);
+        if (d <= mejorDist) {
+          mejorDist = d;
+          mejorIndice = s.indice;
+        }
+      }
+
+      const destino = mejorIndice !== null ? listaSlots[mejorIndice] : null;
+      const proximo: EstadoArrastre = {
+        ...actual,
+        activo: true,
+        posX: destino ? destino.x : clampedX,
+        posY: destino ? destino.y : clampedY,
+        targetIndice: mejorIndice,
+      };
+      arrastreRef.current = proximo;
+      setArrastre(proximo);
+    }
+
+    function manejarPointerUp() {
+      const actual = arrastreRef.current;
+      if (!actual) return;
+      arrastreRef.current = null;
+      setArrastre(null);
+
+      if (actual.activo) {
+        suprimirClickRef.current = true;
+        window.setTimeout(() => {
+          suprimirClickRef.current = false;
+        }, 60);
+
+        if (actual.targetIndice !== null && actual.targetIndice !== actual.origenIndice) {
+          const destinoIdx = actual.targetIndice;
+          const origenIdx = actual.origenIndice;
+          setSlots((prev) => {
+            const orig = prev[origenIdx];
+            const dest = prev[destinoIdx];
+            if (!orig || !dest) return prev;
+            return prev.map((s) => {
+              if (s.indice === origenIdx) {
+                return { ...s, miembroId: dest.miembroId, esCapitan: dest.esCapitan };
+              }
+              if (s.indice === destinoIdx) {
+                return { ...s, miembroId: orig.miembroId, esCapitan: orig.esCapitan };
+              }
+              return s;
+            });
+          });
+          setSlotSeleccionado(destinoIdx);
+        }
+      }
+    }
+
+    window.addEventListener('pointermove', manejarPointerMove);
+    window.addEventListener('pointerup', manejarPointerUp);
+    window.addEventListener('pointercancel', manejarPointerUp);
+    return () => {
+      window.removeEventListener('pointermove', manejarPointerMove);
+      window.removeEventListener('pointerup', manejarPointerUp);
+      window.removeEventListener('pointercancel', manejarPointerUp);
+    };
+  }, []);
 
   const mapaMiembros = useMemo(() => {
     const m = new Map<string, MiembroPlantilla>();
     for (const item of miembros) m.set(item.id, item);
     return m;
   }, [miembros]);
+
+  const categoriaNombreActual = useMemo(
+    () => categorias.find((c) => c.id === categoriaId)?.nombre ?? 'General',
+    [categorias, categoriaId],
+  );
 
   const idsEnUso = useMemo(() => {
     const set = new Set<string>(suplentes);
@@ -149,47 +347,258 @@ export function GestorAlineaciones({
     });
   }, [miembros, mostrarTodaPlantilla, categoriaId]);
 
+  const opcionesSuplentes = useMemo(
+    () =>
+      jugadoresElegibles
+        .filter((j) => !idsEnUso.has(j.id))
+        .map((j) => ({
+          valor: j.id,
+          etiqueta: `${j.numeroCamiseta !== null ? `#${j.numeroCamiseta} ` : ''}${j.nombres} ${j.apellidos}`,
+          detalle: j.posicion || j.categoriaNombre,
+        })),
+    [jugadoresElegibles, idsEnUso],
+  );
+
   function cargarAlineacion(a: AlineacionClub) {
-    setError(null);
-    setMensaje(null);
+    const hid = hidratarEstadoAlineacion(a, deporte);
+    const cat = a.categoriaId ?? categorias[0]?.id ?? '';
+    const prin = Boolean(a.esPrincipal);
+    const notasVal = a.notas ?? '';
     setAlineacionActivaId(a.id);
     setNombre(a.nombre);
-    setCategoriaId(a.categoriaId ?? categorias[0]?.id ?? '');
+    setCategoriaId(cat);
     setEsquema(a.esquema);
-    setNotas(a.notas ?? '');
-    setEsPrincipal(Boolean(a.esPrincipal));
-    const hid = hidratarEstadoAlineacion(a, deporte);
+    setNotas(notasVal);
+    setEsPrincipal(prin);
     setSlots(hid.slots);
     setSuplentes(hid.suplentes);
-    setSlotSeleccionado(null);
+    setSnapshotGuardado(
+      serializarSnapshot({
+        nombre: a.nombre,
+        categoriaId: cat,
+        esquema: a.esquema,
+        notas: notasVal,
+        esPrincipal: prin,
+        slots: hid.slots,
+        suplentes: hid.suplentes,
+      }),
+    );
+    setSlotSeleccionado(0);
+    setModalSelectorAbierto(false);
   }
 
-  function iniciarNueva() {
-    setError(null);
-    setMensaje(null);
-    setAlineacionActivaId(null);
-    setNombre('Nueva Alineación');
-    const esq = esquemas[0].nombre;
-    setEsquema(esq);
-    setNotas('');
-    setEsPrincipal(alineaciones.length === 0);
-    setSlots(construirSlotsDesdeEsquema(esq, deporte));
-    setSuplentes([]);
-    setSlotSeleccionado(null);
+  function abrirModalNueva() {
+    setModalSelectorAbierto(false);
+    setModoModal('crear');
+    setModalNombre('');
+    setModalCategoriaId(categoriaId || categorias[0]?.id || '');
+    setModalEsquema(esquemas[0].nombre);
+    setModalNotas('');
+    setModalPrincipal(alineaciones.length === 0);
+    setModalAbierto(true);
   }
 
-  function cambiarEsquema(nuevoEsquema: string) {
-    setEsquema(nuevoEsquema);
+  function abrirModalConfigurar() {
+    setModoModal('editar');
+    setModalNombre(nombre);
+    setModalCategoriaId(categoriaId || categorias[0]?.id || '');
+    setModalEsquema(esquema);
+    setModalNotas(notas);
+    setModalPrincipal(esPrincipal);
+    setModalAbierto(true);
+  }
+
+  function cerrarModal() {
+    if (guardando) return;
+    setModalAbierto(false);
+  }
+
+  function construirSlotsConNuevoEsquema(nuevoEsquema: string, slotsActuales: SlotEnCancha[]) {
     const nuevos = construirSlotsDesdeEsquema(nuevoEsquema, deporte);
-    const asignadosPrevios = slots.filter((s) => s.miembroId);
-    const combinados = nuevos.map((slot, idx) => {
+    const asignadosPrevios = slotsActuales.filter((s) => s.miembroId);
+    return nuevos.map((slot, idx) => {
       const previo = asignadosPrevios[idx];
       return previo
         ? { ...slot, miembroId: previo.miembroId, esCapitan: previo.esCapitan }
         : slot;
     });
-    setSlots(combinados);
-    setSlotSeleccionado(null);
+  }
+
+  function serializarJugadores(listaSlots: SlotEnCancha[], listaSuplentes: string[]) {
+    return [
+      ...listaSlots
+        .filter((s) => s.miembroId)
+        .map((s, idx) => ({
+          miembroId: s.miembroId as string,
+          rolConvocatoria: 'titular' as const,
+          posicionTactica: s.etiqueta,
+          posX: s.x,
+          posY: s.y,
+          orden: idx,
+          esCapitan: s.esCapitan,
+        })),
+      ...listaSuplentes.map((miembroId, idx) => ({
+        miembroId,
+        rolConvocatoria: 'suplente' as const,
+        posicionTactica: 'SUP',
+        posX: 50,
+        posY: 98,
+        orden: 100 + idx,
+        esCapitan: false,
+      })),
+    ];
+  }
+
+  async function manejarEnviarModal(e: React.FormEvent) {
+    e.preventDefault();
+
+    if (!modalNombre.trim()) {
+      mostrarToast({
+        tipo: 'error',
+        titulo: 'NOMBRE REQUERIDO',
+        mensaje: 'Ingresa un nombre para la alineación.',
+      });
+      return;
+    }
+
+    if (modoModal === 'crear') {
+      const slotsVacios = construirSlotsDesdeEsquema(modalEsquema, deporte);
+      const payload = {
+        nombre: modalNombre.trim(),
+        categoriaId: modalCategoriaId || undefined,
+        esquema: modalEsquema,
+        notas: modalNotas.trim() || undefined,
+        esPrincipal: modalPrincipal,
+        jugadores: [],
+      };
+
+      setGuardando(true);
+      try {
+        const res = await crearAlineacionAction(clubId, payload);
+        if (!res.ok) {
+          mostrarToast({
+            tipo: 'error',
+            titulo: 'NO SE PUDO CREAR',
+            mensaje: res.error,
+          });
+        } else {
+          const catFinal = res.alineacion.categoriaId ?? modalCategoriaId;
+          const notasFinal = res.alineacion.notas ?? '';
+          const prinFinal = Boolean(res.alineacion.esPrincipal);
+          setAlineacionActivaId(res.alineacion.id);
+          setNombre(res.alineacion.nombre);
+          setCategoriaId(catFinal);
+          setEsquema(res.alineacion.esquema);
+          setNotas(notasFinal);
+          setEsPrincipal(prinFinal);
+          setSlots(slotsVacios);
+          setSuplentes([]);
+          setSnapshotGuardado(
+            serializarSnapshot({
+              nombre: res.alineacion.nombre,
+              categoriaId: catFinal,
+              esquema: res.alineacion.esquema,
+              notas: notasFinal,
+              esPrincipal: prinFinal,
+              slots: slotsVacios,
+              suplentes: [],
+            }),
+          );
+          setSlotSeleccionado(0);
+          setAlineaciones((prev) => {
+            const base = res.alineacion.esPrincipal
+              ? prev.map((a) => ({ ...a, esPrincipal: false }))
+              : prev;
+            return [res.alineacion, ...base];
+          });
+          setModalAbierto(false);
+          mostrarToast({
+            tipo: 'exito',
+            titulo: 'ALINEACIÓN CREADA',
+            mensaje: `"${res.alineacion.nombre}" lista. Selecciona las posiciones para asignar jugadores.`,
+          });
+        }
+      } finally {
+        setGuardando(false);
+      }
+      return;
+    }
+
+    const slotsActualizados =
+      modalEsquema !== esquema ? construirSlotsConNuevoEsquema(modalEsquema, slots) : slots;
+
+    if (!alineacionActivaId) {
+      setNombre(modalNombre.trim());
+      setCategoriaId(modalCategoriaId);
+      setEsquema(modalEsquema);
+      setNotas(modalNotas.trim());
+      setEsPrincipal(modalPrincipal);
+      setSlots(slotsActualizados);
+      setSlotSeleccionado(0);
+      setModalAbierto(false);
+      mostrarToast({
+        tipo: 'info',
+        titulo: 'CONFIGURACIÓN APLICADA',
+        mensaje: 'Presiona Guardar abajo de la cancha para confirmar.',
+      });
+      return;
+    }
+
+    setGuardando(true);
+    try {
+      const res = await actualizarAlineacionAction(clubId, alineacionActivaId, {
+        nombre: modalNombre.trim(),
+        categoriaId: modalCategoriaId || undefined,
+        esquema: modalEsquema,
+        notas: modalNotas.trim() || undefined,
+        esPrincipal: modalPrincipal,
+        jugadores: serializarJugadores(slotsActualizados, suplentes),
+      });
+
+      if (!res.ok) {
+        mostrarToast({
+          tipo: 'error',
+          titulo: 'NO SE PUDO ACTUALIZAR',
+          mensaje: res.error,
+        });
+      } else {
+        const catFinal = res.alineacion.categoriaId ?? modalCategoriaId;
+        const notasFinal = res.alineacion.notas ?? '';
+        const prinFinal = Boolean(res.alineacion.esPrincipal);
+        setNombre(res.alineacion.nombre);
+        setCategoriaId(catFinal);
+        setEsquema(res.alineacion.esquema);
+        setNotas(notasFinal);
+        setEsPrincipal(prinFinal);
+        setSlots(slotsActualizados);
+        setSnapshotGuardado(
+          serializarSnapshot({
+            nombre: res.alineacion.nombre,
+            categoriaId: catFinal,
+            esquema: res.alineacion.esquema,
+            notas: notasFinal,
+            esPrincipal: prinFinal,
+            slots: slotsActualizados,
+            suplentes,
+          }),
+        );
+        setSlotSeleccionado(0);
+        setAlineaciones((prev) => {
+          const base = res.alineacion.esPrincipal
+            ? prev.map((a) => ({ ...a, esPrincipal: false }))
+            : prev;
+          return base.map((a) => (a.id === res.alineacion.id ? res.alineacion : a));
+        });
+        setModalAbierto(false);
+        mostrarToast({
+          tipo: 'exito',
+          titulo: 'ALINEACIÓN ACTUALIZADA',
+          mensaje: `Se guardó la configuración de "${res.alineacion.nombre}".`,
+        });
+      }
+    } finally {
+      setGuardando(false);
+    }
   }
 
   function asignarJugadorASlot(indiceSlot: number, miembroId: string) {
@@ -205,7 +614,6 @@ export function GestorAlineaciones({
       }),
     );
     setSuplentes((prev) => prev.filter((id) => id !== miembroId));
-    setSlotSeleccionado(null);
   }
 
   function limpiarSlot(indiceSlot: number) {
@@ -235,36 +643,14 @@ export function GestorAlineaciones({
   }
 
   async function manejarGuardar() {
-    setError(null);
-    setMensaje(null);
-
     if (!nombre.trim()) {
-      setError('Ingresa un nombre para esta alineación.');
+      mostrarToast({
+        tipo: 'error',
+        titulo: 'NOMBRE REQUERIDO',
+        mensaje: 'Configura un nombre para esta alineación antes de guardar.',
+      });
       return;
     }
-
-    const jugadoresPayload = [
-      ...slots
-        .filter((s) => s.miembroId)
-        .map((s, idx) => ({
-          miembroId: s.miembroId as string,
-          rolConvocatoria: 'titular' as const,
-          posicionTactica: s.etiqueta,
-          posX: s.x,
-          posY: s.y,
-          orden: idx,
-          esCapitan: s.esCapitan,
-        })),
-      ...suplentes.map((miembroId, idx) => ({
-        miembroId,
-        rolConvocatoria: 'suplente' as const,
-        posicionTactica: 'SUP',
-        posX: 50,
-        posY: 98,
-        orden: 100 + idx,
-        esCapitan: false,
-      })),
-    ];
 
     const payload = {
       nombre: nombre.trim(),
@@ -272,7 +658,7 @@ export function GestorAlineaciones({
       esquema,
       notas: notas.trim() || undefined,
       esPrincipal,
-      jugadores: jugadoresPayload,
+      jugadores: serializarJugadores(slots, suplentes),
     };
 
     setGuardando(true);
@@ -282,10 +668,26 @@ export function GestorAlineaciones({
         : await crearAlineacionAction(clubId, payload);
 
       if (!res.ok) {
-        setError(res.error);
+        mostrarToast({
+          tipo: 'error',
+          titulo: 'NO SE PUDO GUARDAR',
+          mensaje: res.error,
+        });
       } else {
+        const prinFinal = Boolean(res.alineacion.esPrincipal);
         setAlineacionActivaId(res.alineacion.id);
-        setEsPrincipal(Boolean(res.alineacion.esPrincipal));
+        setEsPrincipal(prinFinal);
+        setSnapshotGuardado(
+          serializarSnapshot({
+            nombre: res.alineacion.nombre,
+            categoriaId,
+            esquema: res.alineacion.esquema,
+            notas,
+            esPrincipal: prinFinal,
+            slots,
+            suplentes,
+          }),
+        );
         setAlineaciones((prev) => {
           const base = res.alineacion.esPrincipal
             ? prev.map((a) => ({ ...a, esPrincipal: false }))
@@ -295,28 +697,44 @@ export function GestorAlineaciones({
             ? base.map((a) => (a.id === res.alineacion.id ? res.alineacion : a))
             : [res.alineacion, ...base];
         });
-        setMensaje(
-          res.alineacion.esPrincipal
-            ? `Alineación "${res.alineacion.nombre}" guardada como principal en Inicio.`
-            : `Alineación "${res.alineacion.nombre}" guardada.`,
-        );
+        mostrarToast({
+          tipo: 'exito',
+          titulo: 'ALINEACIÓN GUARDADA',
+          mensaje: res.alineacion.esPrincipal
+            ? `"${res.alineacion.nombre}" guardada como principal en Inicio.`
+            : `"${res.alineacion.nombre}" guardada correctamente.`,
+        });
       }
     } finally {
       setGuardando(false);
     }
   }
 
-  async function manejarFijarPrincipal() {
-    if (!alineacionActivaId) return;
-    setError(null);
-    setMensaje(null);
-    setFijandoPrincipal(true);
+  async function manejarFijarPrincipal(idObjetivo: string) {
+    setFijandoId(idObjetivo);
     try {
-      const res = await marcarAlineacionPrincipalAction(clubId, alineacionActivaId);
+      const res = await marcarAlineacionPrincipalAction(clubId, idObjetivo);
       if (!res.ok) {
-        setError(res.error);
+        mostrarToast({
+          tipo: 'error',
+          titulo: 'NO SE PUDO FIJAR',
+          mensaje: res.error,
+        });
       } else {
-        setEsPrincipal(true);
+        if (alineacionActivaId === idObjetivo) {
+          setEsPrincipal(true);
+          setSnapshotGuardado(
+            serializarSnapshot({
+              nombre,
+              categoriaId,
+              esquema,
+              notas,
+              esPrincipal: true,
+              slots,
+              suplentes,
+            }),
+          );
+        }
         setAlineaciones((prev) =>
           prev.map((a) =>
             a.id === res.alineacion.id
@@ -324,214 +742,155 @@ export function GestorAlineaciones({
               : { ...a, esPrincipal: false },
           ),
         );
-        setMensaje(`"${res.alineacion.nombre}" ahora es la alineación principal en Inicio.`);
+        mostrarToast({
+          tipo: 'exito',
+          titulo: 'ALINEACIÓN PRINCIPAL',
+          mensaje: `"${res.alineacion.nombre}" ahora se muestra en Inicio.`,
+        });
       }
     } finally {
-      setFijandoPrincipal(false);
+      setFijandoId(null);
     }
   }
 
-  async function manejarEliminar() {
-    if (!alineacionActivaId) return;
-    setError(null);
-    setMensaje(null);
-    setEliminando(true);
+  async function manejarEliminar(idObjetivo: string) {
+    setEliminandoId(idObjetivo);
     try {
-      const res = await eliminarAlineacionAction(clubId, alineacionActivaId);
+      const res = await eliminarAlineacionAction(clubId, idObjetivo);
       if (!res.ok) {
-        setError(res.error);
+        mostrarToast({
+          tipo: 'error',
+          titulo: 'NO SE PUDO ELIMINAR',
+          mensaje: res.error,
+        });
       } else {
-        const restantes = alineaciones.filter((a) => a.id !== alineacionActivaId);
+        const eraPrincipal = alineaciones.find((a) => a.id === idObjetivo)?.esPrincipal;
+        const restantes = alineaciones.filter((a) => a.id !== idObjetivo);
         const promovida =
-          esPrincipal && restantes.length > 0 && !restantes.some((a) => a.esPrincipal)
+          eraPrincipal && restantes.length > 0 && !restantes.some((a) => a.esPrincipal)
             ? restantes.map((a, i) => (i === 0 ? { ...a, esPrincipal: true } : a))
             : restantes;
         setAlineaciones(promovida);
-        if (promovida[0]) {
-          cargarAlineacion(promovida.find((a) => a.esPrincipal) ?? promovida[0]);
-        } else {
-          iniciarNueva();
+
+        if (alineacionActivaId === idObjetivo) {
+          if (promovida[0]) {
+            cargarAlineacion(promovida.find((a) => a.esPrincipal) ?? promovida[0]);
+          } else {
+            const vacios = construirSlotsDesdeEsquema(esquemas[0].nombre, deporte);
+            setAlineacionActivaId(null);
+            setNombre('Alineación Titular');
+            setEsquema(esquemas[0].nombre);
+            setNotas('');
+            setEsPrincipal(true);
+            setSlots(vacios);
+            setSuplentes([]);
+            setSnapshotGuardado(
+              serializarSnapshot({
+                nombre: 'Alineación Titular',
+                categoriaId,
+                esquema: esquemas[0].nombre,
+                notas: '',
+                esPrincipal: true,
+                slots: vacios,
+                suplentes: [],
+              }),
+            );
+            setSlotSeleccionado(0);
+          }
         }
-        setMensaje('Alineación eliminada.');
+
+        mostrarToast({
+          tipo: 'exito',
+          titulo: 'ALINEACIÓN ELIMINADA',
+          mensaje: 'La formación táctica fue eliminada.',
+        });
       }
     } finally {
-      setEliminando(false);
+      setEliminandoId(null);
     }
   }
 
   const titularesAsignados = slots.filter((s) => s.miembroId).length;
   const slotActivo = slotSeleccionado !== null ? slots[slotSeleccionado] ?? null : null;
+  const jugadorArrastrado =
+    arrastre?.activo && slots[arrastre.origenIndice]?.miembroId
+      ? mapaMiembros.get(slots[arrastre.origenIndice].miembroId as string) ?? null
+      : null;
 
   return (
-    <div className="fifa-mod-stack">
-      {error && (
-        <div className="aviso" role="alert" style={{ margin: 0 }}>
-          {error}
-        </div>
-      )}
-
-      {mensaje && (
-        <div className="fifa-aviso-ok" role="status">
-          {mensaje}
-        </div>
-      )}
-
-      {/* Barra HUD Superior: Plantillas Tácticas Guardadas + Parámetros */}
-      <section className="fifa-panel">
-        <div className="fifa-panel__cabecera fifa-panel__cabecera--fila">
-          <div>
-            <span className="fifa-panel__etiqueta">PLANTILLAS TÁCTICAS</span>
-            <h2 className="kancha-titulo-equipo fifa-panel__titulo">
-              Alineaciones Guardadas ({alineaciones.length})
+    <div className="fifa-alineaciones-viewport">
+      {/* IZQUIERDA (ARRIBA A LA IZQUIERDA): CANCHA CON DRAG MAGNETIZADO + PIE CON CONFIGURAR (IZQ) Y GUARDAR (DER) */}
+      <section className="fifa-panel fifa-cancha-columna">
+        <div className="fifa-panel__cabecera--fila" style={{ marginBottom: '0.45rem', flexShrink: 0 }}>
+          <div style={{ minWidth: 0 }}>
+            <span className="fifa-panel__etiqueta">
+              PIZARRA TÁCTICA{puedeGestionar ? ' · ARRASTRA PARA INTERCAMBIAR' : ''}
+            </span>
+            <h2
+              className="kancha-titulo-equipo fifa-panel__titulo"
+              style={{
+                fontSize: '1.18rem',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              {nombre.trim() || 'Alineación'} · {esquema}
             </h2>
           </div>
-
-          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-            {alineacionActivaId && puedeGestionar && !esPrincipal && (
-              <button
-                type="button"
-                onClick={manejarFijarPrincipal}
-                className="fifa-btn-inline"
-                disabled={fijandoPrincipal || guardando || eliminando}
-              >
-                {fijandoPrincipal ? 'Aplicando…' : '★ Fijar en Inicio'}
-              </button>
-            )}
-            {puedeGestionar && (
-              <button type="button" onClick={iniciarNueva} className="boton boton-chico">
-                + Nueva alineación
-              </button>
-            )}
-          </div>
+          <span className="fifa-pill-estado">
+            {titularesAsignados}/{slots.length} XI
+          </span>
         </div>
 
-        <div className="fifa-tactica-selector">
-          {alineaciones.length === 0 ? (
-            <span className="suave" style={{ fontSize: '0.82rem' }}>
-              Aún no hay alineaciones guardadas. Diseña tu formación y presiona Guardar.
-            </span>
-          ) : (
-            alineaciones.map((a) => {
-              const activa = alineacionActivaId === a.id;
-              return (
-                <button
-                  key={a.id}
-                  type="button"
-                  onClick={() => cargarAlineacion(a)}
-                  className={`fifa-tactica-chip${activa ? ' activo' : ''}`}
-                >
-                  <span className="fifa-tactica-chip__nombre">
-                    {a.esPrincipal && <span className="fifa-tactica-chip__estrella">★</span>}
-                    {a.nombre}
-                  </span>
-                  <span className="fifa-tactica-chip__meta">
-                    {a.esquema} · {a.categoriaNombre}
-                  </span>
-                </button>
-              );
-            })
-          )}
-        </div>
-
-        <div className="fifa-tactica-campos">
-          <label>
-            Nombre
-            <input
-              type="text"
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
-              disabled={!puedeGestionar}
-              placeholder="Ej: 11 Inicial Jornada 1"
-              maxLength={80}
-            />
-          </label>
-
-          <label>
-            Categoría / Equipo
-            <select
-              value={categoriaId}
-              onChange={(e) => setCategoriaId(e.target.value)}
-              disabled={!puedeGestionar}
-            >
-              {categorias.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nombre}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label>
-            Formación / Esquema
-            <select
-              value={esquema}
-              onChange={(e) => cambiarEsquema(e.target.value)}
-              disabled={!puedeGestionar}
-            >
-              {esquemas.map((e) => (
-                <option key={e.nombre} value={e.nombre}>
-                  {e.nombre} ({e.slots.length})
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label>
-            Notas tácticas
-            <input
-              type="text"
-              value={notas}
-              onChange={(e) => setNotas(e.target.value)}
-              disabled={!puedeGestionar}
-              placeholder="Ej: Presión alta 15 min"
-              maxLength={300}
-            />
-          </label>
-        </div>
-
-        {puedeGestionar && (
-          <label className="fifa-check-principal">
-            <input
-              type="checkbox"
-              checked={esPrincipal}
-              onChange={(e) => setEsPrincipal(e.target.checked)}
-            />
-            <span>Mostrar esta alineación como principal en la cancha de Inicio</span>
-          </label>
-        )}
-      </section>
-
-      {/* Escenario Principal: Cancha a la izquierda + Convocatoria/Suplentes a la derecha */}
-      <div className="fifa-tactica-grid">
-        <section className="fifa-panel fifa-panel--cancha">
-          <div className="fifa-panel__cabecera fifa-panel__cabecera--fila">
-            <div>
-              <span className="fifa-panel__etiqueta">PIZARRA INTERACTIVA</span>
-              <h2 className="kancha-titulo-equipo fifa-panel__titulo">{esquema}</h2>
-            </div>
-            <span className="fifa-pill-estado">
-              {titularesAsignados}/{slots.length} TITULARES
-            </span>
-          </div>
-
-          <div className={`pizarra-cancha ${claseCanchaDeporte(deporte)}`}>
+        <div className="fifa-cancha-ajustada">
+          <div
+            ref={canchaRef}
+            className={`pizarra-cancha ${claseCanchaDeporte(deporte)}${arrastre?.activo ? ' arrastrando' : ''}`}
+          >
             <CanchaDeporteSVG deporte={deporte} />
 
             {slots.map((slot) => {
               const jugador = slot.miembroId ? mapaMiembros.get(slot.miembroId) : null;
               const seleccionado = slotSeleccionado === slot.indice;
+              const esOrigenArrastre = Boolean(arrastre?.activo && arrastre.origenIndice === slot.indice);
+              const esImanDestino = Boolean(arrastre?.activo && arrastre.targetIndice === slot.indice);
               const nombreSolo = jugador ? jugador.nombres.trim().split(/\s+/)[0] : '';
 
               return (
                 <button
                   key={`${slot.indice}-${slot.etiqueta}`}
                   type="button"
-                  onClick={() => puedeGestionar && setSlotSeleccionado(slot.indice)}
-                  className={`pizarra-slot${seleccionado ? ' seleccionado' : ''}${jugador ? ' asignado' : ''}`}
+                  onPointerDown={(e) => {
+                    if (!puedeGestionar) return;
+                    if (e.pointerType === 'mouse' && e.button !== 0) return;
+                    const inicial: EstadoArrastre = {
+                      origenIndice: slot.indice,
+                      startClientX: e.clientX,
+                      startClientY: e.clientY,
+                      posX: slot.x,
+                      posY: slot.y,
+                      activo: false,
+                      targetIndice: null,
+                    };
+                    arrastreRef.current = inicial;
+                  }}
+                  onClick={() => {
+                    if (suprimirClickRef.current) return;
+                    if (puedeGestionar) setSlotSeleccionado(slot.indice);
+                  }}
+                  className={`pizarra-slot${seleccionado ? ' seleccionado' : ''}${jugador ? ' asignado' : ''}${esOrigenArrastre ? ' origen-arrastre' : ''}${esImanDestino ? ' imantado' : ''}`}
                   style={{
                     left: `${slot.x}%`,
                     top: `${slot.y}%`,
-                    cursor: puedeGestionar ? 'pointer' : 'default',
+                    cursor: puedeGestionar
+                      ? jugador
+                        ? arrastre?.activo
+                          ? 'grabbing'
+                          : 'grab'
+                        : 'pointer'
+                      : 'default',
+                    touchAction: puedeGestionar && jugador ? 'none' : 'auto',
                   }}
                 >
                   <span className="pizarra-slot__icono">
@@ -544,7 +903,7 @@ export function GestorAlineaciones({
                             : jugador.nombres[0]?.toUpperCase()
                           : null
                       }
-                      size={38}
+                      size={32}
                     />
                     {slot.esCapitan && (
                       <span title="Capitán" className="fifa-nodo-jugador__cap">
@@ -562,17 +921,121 @@ export function GestorAlineaciones({
                 </button>
               );
             })}
+
+            {/* Nodo flotante magnetizado durante el arrastre */}
+            {arrastre?.activo && jugadorArrastrado && (
+              <div
+                className={`pizarra-slot asignado flotante${arrastre.targetIndice !== null ? ' imantado' : ''}`}
+                style={{
+                  left: `${arrastre.posX}%`,
+                  top: `${arrastre.posY}%`,
+                }}
+                aria-hidden="true"
+              >
+                <span className="pizarra-slot__icono">
+                  <IconoJugadorCancha
+                    asignado
+                    dorsal={
+                      jugadorArrastrado.numeroCamiseta !== null
+                        ? String(jugadorArrastrado.numeroCamiseta)
+                        : jugadorArrastrado.nombres[0]?.toUpperCase()
+                    }
+                    size={36}
+                  />
+                  {slots[arrastre.origenIndice]?.esCapitan && (
+                    <span className="fifa-nodo-jugador__cap">C</span>
+                  )}
+                </span>
+                <span className="fifa-nodo-jugador__nombre">
+                  {jugadorArrastrado.nombres.trim().split(/\s+/)[0]}
+                </span>
+                <span className="fifa-nodo-jugador__pos">
+                  {arrastre.targetIndice !== null
+                    ? slots[arrastre.targetIndice]?.etiqueta
+                    : slots[arrastre.origenIndice]?.etiqueta}
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Pie del contenedor de la cancha: Configurar abajo-izq | Guardar abajo-der solo si hay cambios */}
+        {puedeGestionar && (
+          <div className="fifa-cancha-pie-acciones">
+            <button
+              type="button"
+              onClick={abrirModalConfigurar}
+              className="fifa-btn-inline"
+              disabled={guardando}
+            >
+              Configurar
+            </button>
+
+            {hayCambios && (
+              <BotonDeportivo
+                type="button"
+                onClick={manejarGuardar}
+                cargando={guardando}
+                texto="Guardar"
+                textoCargando="Guardando"
+                className="boton boton-chico fifa-btn-crear-rapido"
+              />
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* DERECHA: HEADER LIMPIO (SELECCIONAR ALINEACIÓN + NUEVA) + DOS CONTENEDORES */}
+      <div className="fifa-alineaciones-der">
+        <section className="fifa-panel fifa-panel--compacto" style={{ flexShrink: 0 }}>
+          <div className="fifa-alineacion-hud">
+            <div className="fifa-alineacion-hud__info">
+              <div className="fifa-alineacion-hud__titulo-fila">
+                <strong className="kancha-titulo-equipo fifa-alineacion-hud__nombre">
+                  {esPrincipal && <span className="fifa-tactica-chip__estrella">★ </span>}
+                  {nombre}
+                </strong>
+                <span className="fifa-badge base">{esquema}</span>
+                <span className="fifa-badge">{categoriaNombreActual.toUpperCase()}</span>
+                {!alineacionActivaId && <span className="fifa-badge alerta">BORRADOR</span>}
+                {hayCambios && <span className="fifa-badge alerta">SIN GUARDAR</span>}
+              </div>
+              {notas.trim() && (
+                <p className="fifa-alineacion-hud__notas">{notas}</p>
+              )}
+            </div>
+
+            <div className="fifa-alineacion-hud__acciones">
+              <button
+                type="button"
+                onClick={() => setModalSelectorAbierto(true)}
+                className="fifa-btn-inline"
+              >
+                Seleccionar alineación ({alineaciones.length})
+              </button>
+
+              {puedeGestionar && (
+                <BotonDeportivo
+                  type="button"
+                  onClick={abrirModalNueva}
+                  cargando={false}
+                  texto="+ Nueva"
+                  className="boton boton-chico fifa-btn-crear-rapido"
+                />
+              )}
+            </div>
           </div>
         </section>
 
-        <div className="fifa-mod-stack">
-          <section className="fifa-panel">
-            <div className="fifa-panel__cabecera fifa-panel__cabecera--fila">
+        {/* Bloque 2 (2 columnas con scroll interno): Asignación | Titulares XI & Suplentes */}
+        <div className="fifa-alineaciones-subgrid">
+          <section className="fifa-panel fifa-panel--scroll-interno">
+            <div className="fifa-panel__cabecera--fila" style={{ marginBottom: '0.45rem', flexShrink: 0 }}>
               <div>
                 <span className="fifa-panel__etiqueta">ASIGNACIÓN EN CANCHA</span>
-                <h2 className="kancha-titulo-equipo fifa-panel__titulo">
-                  {slotActivo ? `Posición: ${slotActivo.etiqueta}` : 'Selecciona una camiseta'}
-                </h2>
+                <h3 className="kancha-titulo-equipo fifa-panel__titulo" style={{ fontSize: '1.1rem' }}>
+                  {slotActivo ? `Posición: ${slotActivo.etiqueta}` : 'Selecciona un dorsal'}
+                </h3>
               </div>
 
               <label className="fifa-check-compacto">
@@ -581,170 +1044,399 @@ export function GestorAlineaciones({
                   checked={mostrarTodaPlantilla}
                   onChange={(e) => setMostrarTodaPlantilla(e.target.checked)}
                 />
-                <span>Ver todo el club</span>
+                <span>Todo el club</span>
               </label>
             </div>
 
-            {miembros.length === 0 ? (
-              <div className="fifa-vacio">
-                Tu club todavía no tiene jugadores en plantilla.{' '}
-                <Link href="/clubes/plantilla">Agrega jugadores aquí</Link>.
+            {slotActivo?.miembroId && puedeGestionar && (
+              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.45rem', flexShrink: 0 }}>
+                <button
+                  type="button"
+                  onClick={() => alternarCapitan(slotActivo.indice)}
+                  className={`boton boton-chico ${slotActivo.esCapitan ? '' : 'boton-secundario'}`}
+                  style={{ width: 'auto', padding: '0.32rem 0.7rem', fontSize: '0.78rem' }}
+                >
+                  {slotActivo.esCapitan ? '★ Capitán (C)' : 'Designar Capitán'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => limpiarSlot(slotActivo.indice)}
+                  className="fifa-btn-inline peligro"
+                >
+                  Vaciar
+                </button>
               </div>
-            ) : !slotActivo ? (
-              <div className="fifa-vacio">
-                Toca cualquier dorsal en la pizarra para asignar un jugador, cambiarlo o asignarle la cinta de capitán.
+            )}
+
+            <div className="fifa-scroll-interno">
+              {miembros.length === 0 ? (
+                <div className="fifa-vacio">
+                  Sin jugadores en plantilla.{' '}
+                  <Link href="/clubes/plantilla">Agregar aquí</Link>.
+                </div>
+              ) : !slotActivo ? (
+                <div className="fifa-vacio">
+                  Toca una posición en la cancha o en la tabla de titulares.
+                </div>
+              ) : jugadoresElegibles.length === 0 ? (
+                <div className="fifa-vacio">
+                  Sin atletas activos en esta categoría. Marca &quot;Todo el club&quot;.
+                </div>
+              ) : (
+                <div className="fifa-elegibles-lista">
+                  {jugadoresElegibles.map((j) => {
+                    const asignadoAqui = slotActivo.miembroId === j.id;
+                    const asignadoOtro = idsEnUso.has(j.id) && !asignadoAqui;
+
+                    return (
+                      <button
+                        key={j.id}
+                        type="button"
+                        disabled={!puedeGestionar}
+                        onClick={() => puedeGestionar && asignarJugadorASlot(slotActivo.indice, j.id)}
+                        className={`fifa-elegible-card${asignadoAqui ? ' activo' : ''}`}
+                      >
+                        <span className="fifa-elegible-card__dorsal">
+                          {j.numeroCamiseta !== null ? `#${j.numeroCamiseta}` : '—'}
+                        </span>
+                        <span className="fifa-elegible-card__datos">
+                          <strong>
+                            {j.nombres} {j.apellidos}
+                          </strong>
+                          <small>
+                            {asignadoAqui
+                              ? 'EN ESTA POSICIÓN'
+                              : asignadoOtro
+                                ? 'MOVER DE POSICIÓN'
+                                : j.posicion || j.categoriaNombre}
+                          </small>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </section>
+
+          <section className="fifa-panel fifa-panel--scroll-interno">
+            <div className="fifa-tabs-modo" style={{ marginBottom: '0.5rem', flexShrink: 0 }}>
+              <button
+                type="button"
+                onClick={() => setTabLateral('titulares')}
+                className={`fifa-tabs-modo__btn${tabLateral === 'titulares' ? ' activo' : ''}`}
+              >
+                TITULARES ({titularesAsignados}/{slots.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setTabLateral('suplentes')}
+                className={`fifa-tabs-modo__btn${tabLateral === 'suplentes' ? ' activo' : ''}`}
+              >
+                SUPLENTES ({suplentes.length})
+              </button>
+            </div>
+
+            {tabLateral === 'titulares' ? (
+              <div className="fifa-scroll-interno">
+                <div className="fifa-tabla-wrap">
+                  <table className="fifa-tabla fifa-tabla--compacta">
+                    <thead>
+                      <tr>
+                        <th>POS</th>
+                        <th>#</th>
+                        <th>JUGADOR</th>
+                        <th style={{ textAlign: 'right' }}>ROL</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {slots.map((slot) => {
+                        const jugador = slot.miembroId ? mapaMiembros.get(slot.miembroId) : null;
+                        const seleccionado = slotSeleccionado === slot.indice;
+                        return (
+                          <tr
+                            key={`row-${slot.indice}-${slot.etiqueta}`}
+                            onClick={() => puedeGestionar && setSlotSeleccionado(slot.indice)}
+                            className={seleccionado ? 'activa' : undefined}
+                          >
+                            <td>
+                              <span className={`fifa-pos-tag${jugador ? ' asignado' : ''}`}>
+                                {slot.etiqueta}
+                              </span>
+                            </td>
+                            <td className="fifa-tabla__num">
+                              {jugador
+                                ? jugador.numeroCamiseta !== null
+                                  ? jugador.numeroCamiseta
+                                  : '—'
+                                : '·'}
+                            </td>
+                            <td>
+                              {jugador ? (
+                                <span className="fifa-tabla__jugador">
+                                  {jugador.nombres} {jugador.apellidos}
+                                </span>
+                              ) : (
+                                <span className="suave" style={{ fontSize: '0.75rem' }}>
+                                  Vacante
+                                </span>
+                              )}
+                            </td>
+                            <td style={{ textAlign: 'right' }}>
+                              {slot.esCapitan ? (
+                                <span className="fifa-cap-pill">CAP</span>
+                              ) : jugador ? (
+                                <span className="fifa-badge ok">XI</span>
+                              ) : (
+                                <span className="fifa-badge">—</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             ) : (
-              <div className="fifa-mod-stack">
-                {slotActivo.miembroId && (
-                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    <button
-                      type="button"
-                      onClick={() => alternarCapitan(slotActivo.indice)}
-                      className={`boton boton-chico ${slotActivo.esCapitan ? '' : 'boton-secundario'}`}
-                    >
-                      {slotActivo.esCapitan ? '★ Capitán asignado' : 'Designar Capitán (C)'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => limpiarSlot(slotActivo.indice)}
-                      className="fifa-btn-inline peligro"
-                    >
-                      Vaciar posición
-                    </button>
+              <div
+                className="fifa-scroll-interno"
+                style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}
+              >
+                {puedeGestionar && opcionesSuplentes.length > 0 && (
+                  <div style={{ flexShrink: 0 }}>
+                    <SelectorPersonalizado
+                      ariaLabel="Convocar suplente al banquillo"
+                      placeholder="+ Convocar suplente al banquillo…"
+                      valor=""
+                      alCambiar={agregarSuplente}
+                      opciones={opcionesSuplentes}
+                      compacto
+                    />
                   </div>
                 )}
 
-                <div className="fifa-elegibles-grid">
-                  {jugadoresElegibles.length === 0 ? (
-                    <div className="fifa-vacio">
-                      No hay atletas activos en esta categoría. Marca &quot;Ver todo el club&quot; o agrega en{' '}
-                      <Link href="/clubes/plantilla">Plantilla</Link>.
-                    </div>
-                  ) : (
-                    jugadoresElegibles.map((j) => {
-                      const asignadoAqui = slotActivo.miembroId === j.id;
-                      const asignadoOtro = idsEnUso.has(j.id) && !asignadoAqui;
-
+                {suplentes.length === 0 ? (
+                  <div className="fifa-vacio">Sin suplentes convocados todavía.</div>
+                ) : (
+                  <div className="fifa-suplentes-grid">
+                    {suplentes.map((id) => {
+                      const j = mapaMiembros.get(id);
+                      if (!j) return null;
                       return (
-                        <button
-                          key={j.id}
-                          type="button"
-                          onClick={() => asignarJugadorASlot(slotActivo.indice, j.id)}
-                          className={`fifa-elegible-card${asignadoAqui ? ' activo' : ''}`}
-                        >
-                          <span className="fifa-elegible-card__dorsal">
-                            {j.numeroCamiseta !== null ? `#${j.numeroCamiseta}` : '—'}
+                        <div key={id} className="fifa-suplente-chip">
+                          <span>
+                            <strong>{j.numeroCamiseta !== null ? `#${j.numeroCamiseta}` : '—'}</strong>{' '}
+                            {j.nombres} {j.apellidos}
+                            <small> · {j.posicion || 'Suplente'}</small>
                           </span>
-                          <span className="fifa-elegible-card__datos">
-                            <strong>
-                              {j.nombres} {j.apellidos}
-                            </strong>
-                            <small>
-                              {asignadoAqui
-                                ? 'EN ESTA POSICIÓN'
-                                : asignadoOtro
-                                  ? 'MOVER DE POSICIÓN'
-                                  : j.posicion || j.categoriaNombre}
-                            </small>
-                          </span>
-                        </button>
+                          {puedeGestionar && (
+                            <button
+                              type="button"
+                              onClick={() => quitarSuplente(id)}
+                              aria-label={`Quitar a ${j.nombres}`}
+                            >
+                              ×
+                            </button>
+                          )}
+                        </div>
                       );
-                    })
-                  )}
-                </div>
+                    })}
+                  </div>
+                )}
               </div>
             )}
           </section>
-
-          <section className="fifa-panel">
-            <div className="fifa-panel__cabecera fifa-panel__cabecera--fila">
-              <div>
-                <span className="fifa-panel__etiqueta">BANQUILLO</span>
-                <h2 className="kancha-titulo-equipo fifa-panel__titulo">
-                  Suplentes ({suplentes.length})
-                </h2>
-              </div>
-            </div>
-
-            {puedeGestionar && jugadoresElegibles.filter((j) => !idsEnUso.has(j.id)).length > 0 && (
-              <select
-                value=""
-                onChange={(e) => agregarSuplente(e.target.value)}
-                style={{ marginBottom: '0.75rem' }}
-              >
-                <option value="">+ Convocar suplente al banquillo…</option>
-                {jugadoresElegibles
-                  .filter((j) => !idsEnUso.has(j.id))
-                  .map((j) => (
-                    <option key={j.id} value={j.id}>
-                      {j.numeroCamiseta !== null ? `#${j.numeroCamiseta} ` : ''}
-                      {j.nombres} {j.apellidos} ({j.posicion || j.categoriaNombre})
-                    </option>
-                  ))}
-              </select>
-            )}
-
-            {suplentes.length === 0 ? (
-              <div className="fifa-vacio">Sin suplentes convocados todavía.</div>
-            ) : (
-              <div className="fifa-suplentes-grid">
-                {suplentes.map((id) => {
-                  const j = mapaMiembros.get(id);
-                  if (!j) return null;
-                  return (
-                    <div key={id} className="fifa-suplente-chip">
-                      <span>
-                        <strong>{j.numeroCamiseta !== null ? `#${j.numeroCamiseta}` : '—'}</strong>{' '}
-                        {j.nombres} {j.apellidos}
-                        <small> · {j.posicion || 'Suplente'}</small>
-                      </span>
-                      {puedeGestionar && (
-                        <button
-                          type="button"
-                          onClick={() => quitarSuplente(id)}
-                          aria-label={`Quitar a ${j.nombres}`}
-                        >
-                          ×
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-
-          {puedeGestionar && (
-            <div style={{ display: 'flex', gap: '0.65rem', flexWrap: 'wrap' }}>
-              <button
-                type="button"
-                onClick={manejarGuardar}
-                className="boton"
-                style={{ flex: 1 }}
-                disabled={guardando || eliminando}
-              >
-                {guardando
-                  ? 'Guardando alineación…'
-                  : alineacionActivaId
-                    ? 'Guardar cambios tácticos'
-                    : 'Guardar alineación'}
-              </button>
-              {alineacionActivaId && (
-                <button
-                  type="button"
-                  onClick={manejarEliminar}
-                  className="fifa-btn-inline peligro"
-                  style={{ padding: '0 1.15rem' }}
-                  disabled={guardando || eliminando}
-                >
-                  {eliminando ? 'Eliminando…' : 'Eliminar'}
-                </button>
-              )}
-            </div>
-          )}
         </div>
       </div>
+
+      {/* MODAL 1: SELECCIONAR ALINEACIÓN GUARDADA */}
+      <ModalKancha
+        abierto={modalSelectorAbierto}
+        alCerrar={() => setModalSelectorAbierto(false)}
+        etiqueta={`PLANTILLAS DEL CLUB (${alineaciones.length})`}
+        titulo="Seleccionar Alineación"
+        ariaLabel="Seleccionar alineación"
+        ancho="ancha"
+      >
+        {alineaciones.length === 0 ? (
+          <div className="fifa-vacio" style={{ marginBottom: '0.85rem' }}>
+            Todavía no has guardado alineaciones en este club. Crea una nueva para empezar.
+          </div>
+        ) : (
+          <div className="fifa-lista-alineaciones-modal">
+            {alineaciones.map((a) => {
+              const esActiva = a.id === alineacionActivaId;
+              const titularesCount = a.jugadores.filter((j) => j.rolConvocatoria === 'titular').length;
+              const suplentesCount = a.jugadores.filter((j) => j.rolConvocatoria === 'suplente').length;
+              const ocupada = fijandoId === a.id || eliminandoId === a.id;
+
+              return (
+                <div
+                  key={a.id}
+                  className={`fifa-alineacion-item${esActiva ? ' activa' : ''}`}
+                >
+                  <div className="fifa-alineacion-item__datos">
+                    <div className="fifa-alineacion-item__top">
+                      <strong className="kancha-titulo-equipo">
+                        {a.esPrincipal && <span className="fifa-tactica-chip__estrella">★ </span>}
+                        {a.nombre}
+                      </strong>
+                      <span className="fifa-badge base">{a.esquema}</span>
+                      <span className="fifa-badge">{a.categoriaNombre.toUpperCase()}</span>
+                      {esActiva && <span className="fifa-badge ok">EN PIZARRA</span>}
+                    </div>
+                    <small className="suave">
+                      {titularesCount} titulares · {suplentesCount} suplentes
+                      {a.notas ? ` · ${a.notas}` : ''}
+                    </small>
+                  </div>
+
+                  <div className="fifa-alineacion-item__acciones">
+                    <button
+                      type="button"
+                      onClick={() => cargarAlineacion(a)}
+                      className="fifa-btn-inline"
+                      disabled={ocupada}
+                    >
+                      {esActiva ? 'Activa' : 'Cargar'}
+                    </button>
+                    {puedeGestionar && !a.esPrincipal && (
+                      <button
+                        type="button"
+                        onClick={() => manejarFijarPrincipal(a.id)}
+                        className="fifa-btn-inline"
+                        disabled={ocupada}
+                      >
+                        {fijandoId === a.id ? '…' : '★ Principal'}
+                      </button>
+                    )}
+                    {puedeGestionar && (
+                      <button
+                        type="button"
+                        onClick={() => manejarEliminar(a.id)}
+                        className="fifa-btn-inline peligro"
+                        disabled={ocupada}
+                      >
+                        {eliminandoId === a.id ? '…' : 'Eliminar'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        <div className="fifa-modal-pie">
+          <button
+            type="button"
+            onClick={() => setModalSelectorAbierto(false)}
+            className="boton boton-secundario boton-chico"
+          >
+            Cerrar
+          </button>
+          {puedeGestionar && (
+            <BotonDeportivo
+              type="button"
+              onClick={abrirModalNueva}
+              cargando={false}
+              texto="+ Nueva alineación"
+              className="boton boton-chico"
+            />
+          )}
+        </div>
+      </ModalKancha>
+
+      {/* MODAL 2: FORMULARIO CREAR / CONFIGURAR ALINEACIÓN (2 COLUMNAS) */}
+      <ModalKancha
+        abierto={modalAbierto}
+        alCerrar={cerrarModal}
+        etiqueta="PIZARRA TÁCTICA"
+        titulo={modoModal === 'crear' ? 'Nueva Alineación' : `Configurar: ${nombre}`}
+        ariaLabel={modoModal === 'crear' ? 'Nueva alineación' : 'Configurar alineación'}
+        ancho="ancha"
+        deshabilitarCerrar={guardando}
+      >
+        <form onSubmit={manejarEnviarModal} className="formulario" noValidate>
+          <div className="par">
+            <label>
+              Nombre *
+              <input
+                type="text"
+                value={modalNombre}
+                onChange={(e) => setModalNombre(e.target.value)}
+                placeholder="Ej: 11 Inicial Jornada 1"
+                maxLength={80}
+                autoFocus
+              />
+            </label>
+
+            <label>
+              Categoría / Equipo
+              <SelectorPersonalizado
+                ariaLabel="Categoría o equipo"
+                valor={modalCategoriaId}
+                alCambiar={setModalCategoriaId}
+                opciones={categorias.map((c) => ({ valor: c.id, etiqueta: c.nombre }))}
+              />
+            </label>
+          </div>
+
+          <div className="par">
+            <label>
+              Formación / Esquema
+              <SelectorPersonalizado
+                ariaLabel="Formación o esquema"
+                valor={modalEsquema}
+                alCambiar={setModalEsquema}
+                opciones={esquemas.map((e) => ({
+                  valor: e.nombre,
+                  etiqueta: `${e.nombre} (${e.slots.length})`,
+                }))}
+              />
+            </label>
+
+            <label>
+              Notas tácticas
+              <input
+                type="text"
+                value={modalNotas}
+                onChange={(e) => setModalNotas(e.target.value)}
+                placeholder="Ej: Presión alta 15 min"
+                maxLength={300}
+              />
+            </label>
+          </div>
+
+          <label className="fifa-check-compacto">
+            <input
+              type="checkbox"
+              checked={modalPrincipal}
+              onChange={(e) => setModalPrincipal(e.target.checked)}
+            />
+            <span>Mostrar esta alineación como principal en la cancha de Inicio</span>
+          </label>
+
+          <div className="fifa-modal-pie">
+            <button
+              type="button"
+              onClick={cerrarModal}
+              className="boton boton-secundario boton-chico"
+              disabled={guardando}
+            >
+              Cancelar
+            </button>
+            <BotonDeportivo
+              type="submit"
+              cargando={guardando}
+              texto={modoModal === 'crear' ? '+ Crear alineación' : 'Aplicar y guardar'}
+              textoCargando="Guardando"
+              className="boton boton-chico"
+            />
+          </div>
+        </form>
+      </ModalKancha>
     </div>
   );
 }

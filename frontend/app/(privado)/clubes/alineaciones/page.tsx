@@ -18,8 +18,13 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-export default async function PaginaAlineacionesClub() {
+export default async function PaginaAlineacionesClub({
+  searchParams,
+}: {
+  searchParams: Promise<{ categoria?: string }>;
+}) {
   await requerirSesion();
+  const { categoria } = await searchParams;
   const misClubes = await obtenerMisClubes();
 
   const cookieStore = await cookies();
@@ -41,41 +46,11 @@ export default async function PaginaAlineacionesClub() {
     clubActivo.roles.includes('Administrador') ||
     clubActivo.roles.includes('Entrenador');
 
+  const categoriaInicial =
+    categoria && categorias.some((c) => c.id === categoria) ? categoria : undefined;
+
   return (
-    <main className="kancha-fifa-hub">
-      <header className="fifa-mod-cabecera">
-        <div className="fifa-mod-cabecera__izq">
-          {clubActivo.logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={clubActivo.logoUrl} alt="" className="fifa-mod-cabecera__logo" />
-          ) : (
-            <span
-              className="fifa-mod-cabecera__inicial"
-              style={{ background: clubActivo.colorPrimario || 'var(--ok)' }}
-            >
-              {clubActivo.nombre.slice(0, 1).toUpperCase()}
-            </span>
-          )}
-          <div>
-            <h1 className="kancha-titulo-equipo fifa-mod-cabecera__titulo">Pizarra Táctica y Alineaciones</h1>
-            <p className="fifa-mod-cabecera__sub">
-              {clubActivo.nombre.toUpperCase()} · {clubActivo.deporte.toUpperCase()} · Esquemas, titulares y banquillo
-            </p>
-          </div>
-        </div>
-
-        <div className="fifa-mod-kpis">
-          <div className="fifa-mod-kpi">
-            <span>FORMACIONES</span>
-            <strong>{alineaciones.length}</strong>
-          </div>
-          <div className="fifa-mod-kpi">
-            <span>DISPONIBLES</span>
-            <strong>{plantilla.miembros.length}</strong>
-          </div>
-        </div>
-      </header>
-
+    <main className="kancha-fifa-hub fifa-form-recto">
       <GestorAlineaciones
         clubId={clubActivo.id}
         deporte={clubActivo.deporte}
@@ -84,6 +59,7 @@ export default async function PaginaAlineacionesClub() {
         miembros={plantilla.miembros}
         alineacionesIniciales={alineaciones}
         puedeGestionar={puedeGestionar}
+        categoriaInicial={categoriaInicial}
       />
     </main>
   );
