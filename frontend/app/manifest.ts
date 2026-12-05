@@ -8,17 +8,12 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: '/',
     display: 'standalone',
     orientation: 'portrait',
-    background_color: '#0b0f14',
-    theme_color: '#3ecf8e',
+    background_color: '#0a0a0a',
+    theme_color: '#e10600',
     icons: [
       {
-        src: '/icon.svg',
-        sizes: 'any',
-        type: 'image/svg+xml',
-      },
-      {
-        src: '/icon',
-        sizes: '192x192',
+        src: '/kancha-k.png',
+        sizes: '256x256',
         type: 'image/png',
       },
     ],

@@ -1381,13 +1381,16 @@ a {
   background: var(--fondo);
   border-bottom: none;
   display: flex;
-  align-items: stretch;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
   padding: 0 1.25rem;
 }
 
 .kancha-subnav__pista {
   display: flex;
   align-items: stretch;
+  height: 100%;
   gap: 0.35rem;
   overflow-x: auto;
   scrollbar-width: none;
@@ -1526,24 +1529,29 @@ a {
   line-height: 1.05;
 }
 
-/* Marca de agua transparente debajo de las tarjetas a la derecha visible sobre cualquier tema */
+/* Marca de agua transparente arriba a la derecha (en subnav o esquina superior en Inicio) */
 .kancha-marca-agua {
-  margin-top: auto;
-  align-self: flex-end;
-  padding-top: 0.55rem;
   pointer-events: none;
   user-select: none;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
   color: var(--texto);
-  opacity: 0.34;
+  opacity: 0.32;
+  flex-shrink: 0;
   font-family: var(--font-display), 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
-  font-size: 1.08rem;
+  font-size: 1rem;
   font-weight: 800;
   font-style: italic;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.kancha-marca-agua--flotante {
+  position: fixed;
+  top: calc(60px + 0.55rem);
+  right: 1.35rem;
+  z-index: 30;
 }
 
 .kancha-shell__contenido {
@@ -1553,11 +1561,11 @@ a {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 7.5rem 1.25rem 0.95rem;
+  padding: calc(104px + 0.65rem) 1.25rem 0.85rem;
 }
 
 .kancha-shell--sin-subnav .kancha-shell__contenido {
-  padding: calc(60px + 0.85rem) 1.25rem 0.7rem;
+  padding: calc(60px + 0.75rem) 1.25rem 0.85rem;
 }
 
 /* ============================================================================
@@ -1566,14 +1574,11 @@ a {
 .kancha-fifa-hub {
   width: 100%;
   max-width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-}
-
-.kancha-shell--sin-subnav .kancha-fifa-hub {
   flex: 1;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
 }
 
 .fifa-hub-grid {
@@ -1582,7 +1587,7 @@ a {
   gap: 0.85rem;
   align-items: stretch;
   flex: 1;
-  min-height: calc(100dvh - 60px - 3.6rem);
+  min-height: calc(100dvh - 60px - 1.65rem);
 }
 
 .fifa-hero-cancha {
@@ -1771,6 +1776,66 @@ a {
 
 .pizarra-slot.seleccionado .kancha-icono-jugador {
   filter: drop-shadow(0 0 8px #facc15);
+}
+
+.pizarra-cancha.arrastrando {
+  cursor: grabbing;
+  touch-action: none;
+}
+
+.pizarra-slot.origen-arrastre {
+  opacity: 0.28;
+  transform: translate(-50%, -50%) scale(0.9);
+}
+
+.pizarra-slot.imantado {
+  transform: translate(-50%, -56%) scale(1.22);
+  z-index: 20;
+}
+
+.pizarra-slot.imantado .pizarra-slot__icono::before {
+  content: '';
+  position: absolute;
+  inset: -7px;
+  border: 2px solid #facc15;
+  border-radius: 50%;
+  background: rgba(250, 204, 21, 0.16);
+  animation: kanchaPulsoIman 0.75s ease-out infinite;
+  pointer-events: none;
+}
+
+.pizarra-slot.flotante {
+  pointer-events: none;
+  z-index: 35;
+  transform: translate(-50%, -60%) scale(1.18);
+  transition: left 0.06s ease-out, top 0.06s ease-out, transform 0.15s ease;
+  filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.65));
+}
+
+.pizarra-slot.flotante.imantado {
+  transition: left 0.12s cubic-bezier(0.22, 1, 0.36, 1), top 0.12s cubic-bezier(0.22, 1, 0.36, 1), transform 0.15s ease;
+}
+
+@keyframes kanchaPulsoIman {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(1.3);
+    opacity: 0;
+  }
+}
+
+.fifa-cancha-pie-acciones {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-top: 0.55rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--borde);
 }
 
 .fifa-nodo-jugador {
@@ -2332,11 +2397,11 @@ a {
   }
 
   .kancha-shell__contenido {
-    padding: 7.35rem 0.9rem calc(4.9rem + env(safe-area-inset-bottom));
+    padding: calc(104px + 0.65rem) 0.9rem calc(4.9rem + env(safe-area-inset-bottom));
   }
 
   .kancha-shell--sin-subnav .kancha-shell__contenido {
-    padding-top: calc(60px + 1.1rem);
+    padding-top: calc(60px + 0.85rem);
   }
 
   .kancha-shell__contenido main {
@@ -2354,8 +2419,11 @@ a {
   }
 
   .kancha-marca-agua {
-    font-size: 0.92rem;
-    padding-top: 0.85rem;
+    font-size: 0.86rem;
+  }
+
+  .kancha-marca-agua--flotante {
+    display: none;
   }
 }
 
@@ -4160,7 +4228,7 @@ a {
 .fifa-paleta-swatch span {
   width: 22px;
   height: 22px;
-  border-radius: 50%;
+  border-radius: 0;
   border: 1px solid var(--borde);
 }
 
@@ -4170,10 +4238,1022 @@ a {
   font-weight: 600;
 }
 
-@media (max-width: 1020px) {
+/* ============================================================================
+   Formularios y Contenedores con Bordado Recto + Layout EA FC Categorías/Alineaciones
+   ============================================================================ */
+.fifa-form-recto input,
+.fifa-form-recto select,
+.fifa-form-recto textarea,
+.fifa-form-recto .tarjeta,
+.fifa-form-recto .aviso,
+.fifa-form-recto .fifa-aviso-ok,
+.fifa-form-recto .pizarra-cancha,
+.fifa-form-recto .selector-deporte__boton,
+.fifa-form-recto .selector-kancha__boton,
+.fifa-form-recto .selector-kancha__lista,
+.fifa-form-recto .selector-kancha__opcion,
+.fifa-form-recto .fifa-logo-dropzone,
+.fifa-form-recto .fifa-badge,
+.fifa-form-recto .fifa-chip-btn,
+.fifa-form-recto .fifa-btn-inline,
+.fifa-form-recto .fifa-tabs-modo__btn,
+.fifa-form-recto .fifa-tabs-barra__tab,
+.fifa-form-recto .fifa-tactica-chip,
+.fifa-form-recto .fifa-elegible-card,
+.fifa-form-recto .fifa-suplente-chip {
+  border-radius: 0;
+}
+
+.fifa-form-recto .boton-secundario {
+  border-radius: 0;
+}
+
+.fifa-form-recto .boton:not(.boton-secundario) {
+  border-radius: 0;
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+
+.boton-chico.boton-deportivo {
+  min-height: 2.3rem;
+  padding: 0.4rem 1.2rem 0.4rem 1.4rem;
+  font-size: 0.92rem;
+}
+
+.boton-chico.boton-deportivo .boton-deportivo__franja {
+  left: 10px;
+  width: 5px;
+}
+
+/* Estilo general unificado para select nativos y date/month cuando existan */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23a1a1aa' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  cursor: pointer;
+}
+
+select option {
+  background: var(--superficie);
+  color: var(--texto);
+}
+
+input[type='date'],
+input[type='month'] {
+  color-scheme: dark;
+}
+
+:root[data-tema-privado='claro'] input[type='date'],
+:root[data-tema-privado='claro'] input[type='month'],
+.kancha-shell[data-tema-privado='claro'] input[type='date'],
+.kancha-shell[data-tema-privado='claro'] input[type='month'] {
+  color-scheme: light;
+}
+
+/* SelectorPersonalizado en barras de filtro y portal */
+.selector-kancha.barra-filtro {
+  width: auto;
+  min-width: 10.5rem;
+}
+
+.selector-kancha.barra-filtro .selector-kancha__boton {
+  padding: 0.44rem 0.72rem;
+  font-size: 0.82rem;
+  min-height: 2.25rem;
+}
+
+.selector-kancha__lista--portal {
+  right: auto;
+  bottom: auto;
+  min-width: 0;
+  max-width: calc(100vw - 1.5rem);
+  border-radius: 0;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  animation: kanchaSelectEntrar 0.16s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.selector-kancha__lista--portal .selector-kancha__opcion {
+  border-radius: 0;
+}
+
+@keyframes kanchaSelectEntrar {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Categorías Master-Detail EA FC */
+.fifa-cat-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(330px, 420px);
+  gap: 0.9rem;
+  align-items: start;
+}
+
+.fifa-hud-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-bottom: 0.85rem;
+  margin-bottom: 0.9rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+.fifa-hud-kpis {
+  display: flex;
+  align-items: stretch;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.fifa-hud-kpi {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  padding: 0.35rem 0.65rem;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-left: 3px solid var(--color-club-primario, #e10600);
+}
+
+.fifa-hud-kpi span {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--texto-suave);
+}
+
+.fifa-hud-kpi strong {
+  font-family: var(--font-display), 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  font-style: italic;
+  color: var(--sidebar-activo-texto, var(--ok));
+  line-height: 1;
+}
+
+.fifa-hud-controles {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.fifa-hud-controles .fifa-buscador {
+  width: 13.5rem;
+  max-width: 100%;
+  padding: 0.44rem 0.65rem;
+}
+
+.fifa-vista-switch {
+  display: inline-flex;
+  border: 1px solid var(--borde);
+  background: var(--fondo);
+}
+
+.fifa-vista-btn {
+  padding: 0.42rem 0.68rem;
+  border: none;
+  background: transparent;
+  color: var(--texto-suave);
+  font-family: var(--font-display), 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.fifa-vista-btn.activo {
+  background: var(--color-club-primario, #e10600);
+  color: var(--color-texto-boton-primario, #ffffff);
+}
+
+.fifa-btn-crear-rapido {
+  width: auto;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.92rem;
+}
+
+.fifa-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.75rem;
+}
+
+.fifa-div-card--interactiva {
+  cursor: pointer;
+}
+
+.fifa-div-card--interactiva.activa {
+  border-color: var(--color-club-primario, #e10600);
+  box-shadow: inset 3px 0 0 0 var(--color-club-primario, #e10600);
+  background: color-mix(in srgb, var(--color-club-primario, #e10600) 6%, var(--fondo));
+}
+
+.fifa-div-card__miembros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.fifa-mini-dorsal {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  padding: 0.16rem 0.42rem;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  font-size: 0.7rem;
+  color: var(--texto);
+}
+
+.fifa-mini-dorsal b {
+  color: var(--sidebar-activo-texto, var(--ok));
+  font-weight: 800;
+}
+
+.fifa-mini-dorsal.mas {
+  color: var(--texto-suave);
+  font-weight: 700;
+}
+
+/* Tablas estilo EA FC Squad Hub */
+.fifa-tabla-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--borde);
+  background: var(--fondo);
+}
+
+.fifa-tabla-wrap--alineacion {
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+.fifa-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.fifa-tabla thead th {
+  text-align: left;
+  padding: 0.58rem 0.7rem;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--texto-suave);
+  background: var(--superficie);
+  border-bottom: 1px solid var(--borde);
+  white-space: nowrap;
+}
+
+.fifa-tabla tbody tr {
+  border-bottom: 1px solid var(--borde);
+  cursor: pointer;
+  transition: background-color 0.14s ease;
+}
+
+.fifa-tabla tbody tr:last-child {
+  border-bottom: none;
+}
+
+.fifa-tabla tbody tr:hover {
+  background: color-mix(in srgb, var(--color-club-primario, #e10600) 7%, transparent);
+}
+
+.fifa-tabla tbody tr.activa {
+  background: color-mix(in srgb, var(--color-club-primario, #e10600) 14%, transparent);
+  box-shadow: inset 3px 0 0 0 var(--color-club-primario, #e10600);
+}
+
+.fifa-tabla tbody td {
+  padding: 0.58rem 0.7rem;
+  vertical-align: middle;
+}
+
+.fifa-tabla--compacta thead th,
+.fifa-tabla--compacta tbody td {
+  padding: 0.44rem 0.55rem;
+}
+
+.fifa-tabla__num {
+  font-family: var(--font-display), 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 800;
+  font-style: italic;
+  color: var(--sidebar-activo-texto, var(--ok));
+}
+
+.fifa-tabla__barra-celda {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 105px;
+}
+
+.fifa-tabla__barra-celda span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--texto-suave);
+  min-width: 2.2rem;
+}
+
+.fifa-tabla__acciones {
+  display: inline-flex;
+  gap: 0.35rem;
+}
+
+.fifa-tabla__jugador {
+  font-weight: 600;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.fifa-pos-tag {
+  display: inline-block;
+  min-width: 2.3rem;
+  text-align: center;
+  padding: 0.12rem 0.35rem;
+  border: 1px solid var(--borde);
+  background: var(--superficie);
+  color: var(--texto-suave);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.fifa-pos-tag.asignado {
+  background: var(--color-club-primario, #e10600);
+  border-color: var(--color-club-primario, #e10600);
+  color: var(--color-texto-boton-primario, #ffffff);
+}
+
+.fifa-cap-pill {
+  display: inline-grid;
+  place-items: center;
+  padding: 0.1rem 0.38rem;
+  background: #facc15;
+  color: #000000;
+  font-size: 0.62rem;
+  font-weight: 900;
+}
+
+/* Inspector Derecho de Categorías */
+.fifa-inspector-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 0.95rem;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-left: 3px solid var(--color-club-primario, #e10600);
+}
+
+.fifa-inspector-hero__titulo {
+  margin: 0.3rem 0 0;
+  font-size: 1.5rem;
+  color: var(--texto);
+}
+
+.fifa-inspector-form {
+  padding: 0.85rem;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.fifa-inspector-acciones {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.fifa-inspector-atletas {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: 250px;
+  overflow-y: auto;
+}
+
+.fifa-inspector-atajos {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--borde);
+}
+
+.fifa-enlace-tactico {
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--sidebar-activo-texto, var(--ok));
+  text-decoration: none;
+}
+
+.fifa-enlace-tactico:hover {
+  text-decoration: underline;
+}
+
+/* CRUD Tabla + Barra de Filtros + Modal (Categorías y Plantilla) */
+.fifa-crud-panel {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 104px - 1.5rem);
+}
+
+.fifa-crud-panel .fifa-tabla-wrap {
+  flex: 1;
+}
+
+.fifa-crud-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  padding-bottom: 0.85rem;
+  margin-bottom: 0.9rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+.fifa-crud-filtros {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.fifa-crud-filtros .fifa-buscador {
+  width: min(17.5rem, 100%);
+  padding: 0.44rem 0.7rem;
+}
+
+.fifa-filtro-select {
+  width: auto;
+  min-width: 10.5rem;
+  max-width: 15rem;
+  padding: 0.44rem 0.7rem;
+  font-size: 0.82rem;
+}
+
+.fifa-codigo-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.14rem 0.42rem;
+  border: 1px dashed var(--borde);
+  background: var(--superficie);
+  font-size: 0.72rem;
+}
+
+.fifa-codigo-inline code {
+  font-weight: 800;
+  color: var(--sidebar-activo-texto, var(--ok));
+}
+
+.fifa-codigo-inline button {
+  border: none;
+  background: transparent;
+  color: var(--texto-suave);
+  font-size: 0.65rem;
+  font-weight: 800;
+  cursor: pointer;
+  text-decoration: underline;
+  padding: 0;
+}
+
+.fifa-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  background: rgba(0, 0, 0, 0.76);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.fifa-modal-backdrop.entrando {
+  animation: kanchaModalFondoEntrar 0.2s ease forwards;
+}
+
+.fifa-modal-backdrop.saliendo {
+  pointer-events: none;
+  animation: kanchaModalFondoSalir 0.2s ease forwards;
+}
+
+.fifa-modal-caja {
+  width: min(32rem, 100%);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-top: 3px solid var(--color-club-primario, #e10600);
+  border-radius: 0;
+  padding: 1.2rem 1.3rem;
+  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.6);
+}
+
+.fifa-modal-caja.entrando {
+  animation: kanchaModalCajaEntrar 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.fifa-modal-caja.saliendo {
+  animation: kanchaModalCajaSalir 0.2s cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+@keyframes kanchaModalFondoEntrar {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes kanchaModalFondoSalir {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes kanchaModalCajaEntrar {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes kanchaModalCajaSalir {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fifa-modal-backdrop.entrando,
+  .fifa-modal-backdrop.saliendo,
+  .fifa-modal-caja.entrando,
+  .fifa-modal-caja.saliendo,
+  .selector-kancha__lista--portal {
+    animation: none;
+  }
+}
+
+.fifa-modal-caja--ancha {
+  width: min(40rem, 100%);
+}
+
+.fifa-modal-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--borde);
+}
+
+.fifa-modal-cerrar {
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--borde);
+  background: var(--fondo);
+  color: var(--texto);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.fifa-modal-cerrar:hover {
+  border-color: var(--color-club-primario, #e10600);
+  color: var(--color-club-primario, #e10600);
+}
+
+.fifa-modal-pie {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.55rem;
+  padding-top: 0.65rem;
+  margin-top: 0.25rem;
+  border-top: 1px solid var(--borde);
+}
+
+.fifa-modal-pie .boton {
+  width: auto;
+  padding: 0.52rem 1.15rem;
+  font-size: 0.92rem;
+}
+
+/* Alineaciones: Cancha arriba-izquierda + 2 columnas sin scroll en escritorio */
+.fifa-alineaciones-viewport {
+  display: grid;
+  grid-template-columns: minmax(270px, 0.78fr) minmax(0, 1.42fr);
+  gap: 0.85rem;
+  align-items: stretch;
+  height: calc(100dvh - 104px - 1.5rem);
+  min-height: 430px;
+  overflow: hidden;
+}
+
+.fifa-cancha-columna {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0.85rem 0.95rem;
+}
+
+.fifa-cancha-ajustada {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.fifa-cancha-ajustada .pizarra-cancha {
+  width: min(100cqw, calc(100cqh * 0.75));
+  height: min(100cqh, calc(100cqw * 1.3333));
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 3 / 4;
+}
+
+.fifa-alineaciones-der {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  overflow: hidden;
+}
+
+.fifa-panel--compacto {
+  padding: 0.85rem 1rem;
+}
+
+.fifa-tactica-selector-linea {
+  display: flex;
+  gap: 0.4rem;
+  overflow-x: auto;
+  padding-bottom: 0.15rem;
+  scrollbar-width: thin;
+  flex: 1;
+  min-width: 0;
+}
+
+.fifa-tactica-selector-linea .fifa-tactica-chip {
+  flex-shrink: 0;
+  padding: 0.34rem 0.62rem;
+}
+
+/* Header limpio de Alineaciones + Modal de Alineaciones Guardadas */
+.fifa-alineacion-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.fifa-alineacion-hud__info {
+  min-width: 0;
+  flex: 1;
+}
+
+.fifa-alineacion-hud__titulo-fila {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.fifa-alineacion-hud__nombre {
+  font-size: 1.15rem;
+  color: var(--texto);
+}
+
+.fifa-alineacion-hud__notas {
+  margin: 0.25rem 0 0;
+  font-size: 0.74rem;
+  color: var(--texto-suave);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fifa-alineacion-hud__acciones {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.fifa-lista-alineaciones-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 56vh;
+  overflow-y: auto;
+  margin-bottom: 0.85rem;
+}
+
+.fifa-alineacion-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  padding: 0.7rem 0.85rem;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+}
+
+.fifa-alineacion-item.activa {
+  border-color: var(--color-club-primario, #e10600);
+  border-left: 3px solid var(--color-club-primario, #e10600);
+  background: color-mix(in srgb, var(--color-club-primario, #e10600) 7%, var(--fondo));
+}
+
+.fifa-alineacion-item__datos {
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+  min-width: 0;
+}
+
+.fifa-alineacion-item__top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.fifa-alineacion-item__acciones {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+/* Club Editar: Disciplina fija + Logo compacto + Botón pie */
+.fifa-deporte-fijo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+}
+
+.fifa-deporte-fijo__izq {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.fifa-deporte-fijo__izq strong {
+  display: block;
+  font-size: 0.92rem;
+  color: var(--texto);
+}
+
+.fifa-deporte-fijo__izq small {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--texto-suave);
+}
+
+.fifa-logo-compacta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  background: var(--fondo);
+  border: 1px dashed var(--borde);
+}
+
+.fifa-logo-compacta__izq {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.fifa-logo-compacta__thumb {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  color: var(--ok);
+}
+
+.fifa-logo-compacta__thumb img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+
+.fifa-logo-compacta__texto strong {
+  display: block;
+  font-size: 0.86rem;
+  color: var(--texto);
+}
+
+.fifa-logo-compacta__texto small {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--texto-suave);
+}
+
+.fifa-logo-compacta__acciones {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.fifa-form-pie-compacto {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 0.35rem;
+}
+
+.fifa-alineaciones-subgrid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.fifa-panel--scroll-interno {
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0.85rem 0.95rem;
+}
+
+.fifa-scroll-interno {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: 0.15rem;
+}
+
+.fifa-elegibles-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.fifa-tactica-campos--2col {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+/* CRUD rápido de Mis Clubes en /clubes/editar */
+.fifa-clubes-crud {
+  margin-top: 1rem;
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--borde);
+}
+
+.fifa-clubes-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.fifa-club-mini {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.55rem 0.65rem;
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+}
+
+.fifa-club-mini.activo {
+  border-color: var(--color-club-primario, #e10600);
+  border-left: 3px solid var(--color-club-primario, #e10600);
+}
+
+.fifa-club-mini__info {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.fifa-club-mini__info strong {
+  display: block;
+  font-size: 0.95rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fifa-club-mini__info small {
+  display: block;
+  font-size: 0.65rem;
+  color: var(--texto-suave);
+  letter-spacing: 0.06em;
+}
+
+.fifa-club-mini__color {
+  width: 12px;
+  height: 28px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 1024px) {
   .fifa-split-izquierda,
   .fifa-split-derecha,
-  .fifa-tactica-grid {
+  .fifa-tactica-grid,
+  .fifa-cat-layout,
+  .fifa-alineaciones-viewport {
+    grid-template-columns: 1fr;
+    height: auto;
+    overflow: visible;
+  }
+
+  .fifa-cancha-columna {
+    height: auto;
+    overflow: visible;
+  }
+
+  .fifa-cancha-ajustada {
+    container-type: normal;
+  }
+
+  .fifa-cancha-ajustada .pizarra-cancha {
+    width: min(100%, 380px);
+    height: auto;
+  }
+
+  .fifa-alineaciones-der,
+  .fifa-panel--scroll-interno {
+    height: auto;
+    overflow: visible;
+  }
+
+  .fifa-scroll-interno {
+    max-height: 290px;
+  }
+
+  .fifa-alineaciones-subgrid {
     grid-template-columns: 1fr;
   }
 
@@ -4182,8 +5262,110 @@ a {
   }
 }
 
+@media (max-width: 720px) {
+  .fifa-crud-barra {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .fifa-crud-filtros {
+    width: 100%;
+  }
+
+  .fifa-crud-filtros .fifa-buscador,
+  .selector-kancha.barra-filtro {
+    width: 100%;
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+
+  .fifa-btn-crear-rapido {
+    width: 100%;
+  }
+
+  .fifa-alineacion-hud {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .fifa-alineacion-hud__acciones {
+    justify-content: space-between;
+  }
+
+  .fifa-tabla thead th,
+  .fifa-tabla tbody td {
+    padding: 0.48rem 0.55rem;
+    font-size: 0.78rem;
+  }
+
+  .fifa-tabla__acciones {
+    white-space: nowrap;
+  }
+
+  .fifa-panel {
+    padding: 0.85rem 0.9rem;
+  }
+}
+
 @media (max-width: 600px) {
-  .fifa-tactica-campos {
+  .kancha-marca-agua {
+    display: none;
+  }
+
+  .fifa-crud-panel {
+    min-height: 0;
+  }
+
+  .par,
+  .fifa-tactica-campos,
+  .fifa-tactica-campos--2col {
     grid-template-columns: 1fr;
+  }
+
+  .fifa-filtro-select {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .fifa-modal-caja {
+    padding: 0.95rem 1rem;
+  }
+
+  .fifa-modal-pie {
+    flex-wrap: wrap;
+  }
+
+  .fifa-modal-pie .boton {
+    flex: 1 1 auto;
+  }
+
+  .fifa-form-pie-compacto .boton {
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .kancha-header__nombre-club {
+    max-width: 6.2rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .kancha-selector-club__nombre {
+    max-width: 4.5rem;
+  }
+
+  .kancha-header__der {
+    gap: 0.4rem;
+  }
+
+  .fifa-cancha-pie-acciones {
+    flex-wrap: wrap;
+  }
+
+  .fifa-cancha-pie-acciones .fifa-btn-inline,
+  .fifa-cancha-pie-acciones .boton {
+    flex: 1 1 auto;
   }
 }

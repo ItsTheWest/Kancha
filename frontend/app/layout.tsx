@@ -38,7 +38,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="es" className={barlowCondensed.variable}>
       <head>
-        <link rel="apple-touch-icon" href="/icon.svg" />
+        <link rel="icon" href="/kancha-k.png" type="image/png" />
+        <link rel="apple-touch-icon" href="/kancha-k.png" />
       </head>
       <body>
         <ProveedorToast>{children}</ProveedorToast>

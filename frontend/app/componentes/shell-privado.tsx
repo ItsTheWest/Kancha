@@ -333,17 +333,23 @@ export function ShellPrivado({
                 </Link>
               ))}
             </div>
+
+            <div className="kancha-marca-agua" aria-hidden="true">
+              <IconoKanchaK width={17} height={17} />
+              <span>KANCHA</span>
+            </div>
           </nav>
         )}
 
         <div className="kancha-shell__contenido">
-          {children}
+          {!mostrarSubheader && (
+            <div className="kancha-marca-agua kancha-marca-agua--flotante" aria-hidden="true">
+              <IconoKanchaK width={17} height={17} />
+              <span>KANCHA</span>
+            </div>
+          )}
 
-          {/* Marca de agua transparente de Kancha debajo del contenido/tarjetas a la derecha */}
-          <div className="kancha-marca-agua" aria-hidden="true">
-            <IconoKanchaK width={18} height={18} />
-            <span>KANCHA</span>
-          </div>
+          {children}
         </div>
       </div>
 

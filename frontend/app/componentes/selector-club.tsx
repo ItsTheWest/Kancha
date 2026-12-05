@@ -8,6 +8,7 @@ import { calcularContrasteTexto } from '../../lib/tema';
 import { cambiarClubActivo } from '../acciones/clubes';
 import { AnimacionTema } from './animacion-tema';
 import { IconoAjustes, IconoCheck } from './iconos-deporte';
+import { ModalKancha } from './modal-kancha';
 
 interface SelectorClubProps {
   clubes: ClubItem[];
@@ -240,68 +241,37 @@ export function SelectorClub({ clubes, clubActivoId }: SelectorClubProps) {
       )}
 
       {/* Modal Informativo de Plan Gratuito / PRO */}
-      {modalProAbierto && (
+      <ModalKancha
+        abierto={modalProAbierto}
+        alCerrar={() => setModalProAbierto(false)}
+        etiqueta="PLAN ACTUAL"
+        titulo="Límite de Clubes del Plan"
+      >
+        <p style={{ fontSize: '0.88rem', color: 'var(--texto-suave)', lineHeight: 1.5, margin: '0 0 1rem' }}>
+          Tu cuenta ya posee el club <strong>{clubActual?.nombre}</strong>. En el plan gratuito se incluye la administración de <strong>1 club propio</strong>.
+        </p>
         <div
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setModalProAbierto(false);
-          }}
           style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.75)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1rem',
-            zIndex: 250,
+            background: 'color-mix(in srgb, var(--ok) 10%, transparent)',
+            border: '1px solid var(--ok)',
+            padding: '0.75rem',
+            fontSize: '0.8rem',
+            color: 'var(--ok)',
+            marginBottom: '1rem',
           }}
-          role="dialog"
-          aria-modal="true"
         >
-          <div
-            className="tarjeta"
-            style={{
-              width: '100%',
-              maxWidth: '26rem',
-              background: 'var(--superficie)',
-              border: '1px solid var(--borde)',
-              borderRadius: '0.75rem',
-              padding: '1.5rem',
-            }}
-          >
-            <h2 style={{ margin: '0 0 0.75rem', fontSize: '1.1rem', color: 'var(--texto)', textTransform: 'none' }}>
-              Límite de Clubes del Plan
-            </h2>
-            <p style={{ fontSize: '0.88rem', color: 'var(--texto-suave)', lineHeight: 1.5, margin: '0 0 1.25rem' }}>
-              Tu cuenta ya posee el club <strong>{clubActual?.nombre}</strong>. En el plan gratuito se incluye la administración de <strong>1 club propio</strong>.
-            </p>
-            <div
-              style={{
-                background: 'rgba(62, 207, 142, 0.08)',
-                border: '1px solid var(--ok)',
-                borderRadius: '0.5rem',
-                padding: '0.75rem',
-                fontSize: '0.8rem',
-                color: 'var(--ok)',
-                marginBottom: '1.25rem',
-              }}
-            >
-              La gestión multiclub desde una misma cuenta estará disponible con los planes PRO. Para crear otro club sin costo puedes iniciar sesión con una cuenta adicional.
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
-              <button
-                type="button"
-                onClick={() => setModalProAbierto(false)}
-                className="boton boton-secundario"
-                style={{ width: 'auto', padding: '0.5rem 1rem' }}
-              >
-                Entendido
-              </button>
-            </div>
-          </div>
+          La gestión multiclub desde una misma cuenta estará disponible con los planes PRO. Para crear otro club sin costo puedes iniciar sesión con una cuenta adicional.
         </div>
-      )}
+        <div className="fifa-modal-pie">
+          <button
+            type="button"
+            onClick={() => setModalProAbierto(false)}
+            className="boton boton-secundario boton-chico"
+          >
+            Entendido
+          </button>
+        </div>
+      </ModalKancha>
     </div>
   );
 }

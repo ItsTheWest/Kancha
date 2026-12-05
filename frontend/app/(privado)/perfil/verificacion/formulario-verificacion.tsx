@@ -6,12 +6,15 @@ import { useRouter } from 'next/navigation';
 import type { DetallePerfilCompleto } from '../../../../lib/api';
 import {
   MAYORIA_DE_EDAD,
+  OPCIONES_DOCUMENTO,
+  OPCIONES_TELEFONO,
   PREFIJOS_TELEFONO,
   calcularEdad,
   formatearCedula,
   formatearFecha,
   formatearTelefono,
 } from '../../../../lib/datos-personales';
+import { SelectorPersonalizado } from '../../../componentes/selector-personalizado';
 import { SubidorDocumento } from '../../../componentes/subidor-documento';
 import { IconoCheck, IconoVerificacion } from '../../../componentes/iconos-deporte';
 import { verificarIdentidadAdulto, verificarIdentidadMenor } from '../../../acciones/perfil';
@@ -407,18 +410,15 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
           >
             <label style={estiloEtiqueta}>Número de Cédula / Documento *</label>
             <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.35rem' }}>
-              <select
-                value={tipoDoc}
-                onChange={(e) => setTipoDoc(e.target.value as 'V' | 'E' | 'J' | 'G' | 'C')}
-                className="campo"
-                style={{ width: '68px', padding: '0.4rem' }}
-              >
-                <option value="V">V-</option>
-                <option value="E">E-</option>
-                <option value="J">J-</option>
-                <option value="G">G-</option>
-                <option value="C">C-</option>
-              </select>
+              <div style={{ width: '78px', flexShrink: 0 }}>
+                <SelectorPersonalizado
+                  ariaLabel="Tipo de documento"
+                  valor={tipoDoc}
+                  alCambiar={(v) => setTipoDoc(v as 'V' | 'E' | 'J' | 'G' | 'C')}
+                  opciones={OPCIONES_DOCUMENTO}
+                  compacto
+                />
+              </div>
               <input
                 type="text"
                 inputMode="numeric"
@@ -485,18 +485,15 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
             <div>
               <label style={estiloEtiqueta}>Cédula del Atleta (opcional si aún no posee)</label>
               <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.25rem' }}>
-                <select
-                  value={tipoDoc}
-                  onChange={(e) => setTipoDoc(e.target.value as 'V' | 'E' | 'J' | 'G' | 'C')}
-                  className="campo"
-                  style={{ width: '68px', padding: '0.4rem' }}
-                >
-                  <option value="V">V-</option>
-                  <option value="E">E-</option>
-                  <option value="J">J-</option>
-                  <option value="G">G-</option>
-                  <option value="C">C-</option>
-                </select>
+                <div style={{ width: '78px', flexShrink: 0 }}>
+                  <SelectorPersonalizado
+                    ariaLabel="Tipo de documento del atleta"
+                    valor={tipoDoc}
+                    alCambiar={(v) => setTipoDoc(v as 'V' | 'E' | 'J' | 'G' | 'C')}
+                    opciones={OPCIONES_DOCUMENTO}
+                    compacto
+                  />
+                </div>
                 <input
                   type="text"
                   inputMode="numeric"
@@ -562,15 +559,15 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
               <div>
                 <label style={estiloEtiqueta}>Cédula del Representante *</label>
                 <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.25rem' }}>
-                  <select
-                    value={repCedulaPrefijo}
-                    onChange={(e) => setRepCedulaPrefijo(e.target.value as 'V' | 'E')}
-                    className="campo"
-                    style={{ width: '64px', padding: '0.4rem' }}
-                  >
-                    <option value="V">V-</option>
-                    <option value="E">E-</option>
-                  </select>
+                  <div style={{ width: '78px', flexShrink: 0 }}>
+                    <SelectorPersonalizado
+                      ariaLabel="Tipo de documento del representante"
+                      valor={repCedulaPrefijo}
+                      alCambiar={(v) => setRepCedulaPrefijo(v as 'V' | 'E')}
+                      opciones={OPCIONES_DOCUMENTO.filter((o) => o.valor === 'V' || o.valor === 'E')}
+                      compacto
+                    />
+                  </div>
                   <input
                     type="text"
                     inputMode="numeric"
@@ -588,18 +585,15 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
               <div>
                 <label style={estiloEtiqueta}>Teléfono del Representante *</label>
                 <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.25rem' }}>
-                  <select
-                    value={repTelPrefijo}
-                    onChange={(e) => setRepTelPrefijo(e.target.value)}
-                    className="campo"
-                    style={{ width: '80px', padding: '0.4rem' }}
-                  >
-                    {PREFIJOS_TELEFONO.map((p) => (
-                      <option key={p} value={p}>
-                        {p}
-                      </option>
-                    ))}
-                  </select>
+                  <div style={{ width: '92px', flexShrink: 0 }}>
+                    <SelectorPersonalizado
+                      ariaLabel="Prefijo telefónico del representante"
+                      valor={repTelPrefijo}
+                      alCambiar={setRepTelPrefijo}
+                      opciones={OPCIONES_TELEFONO}
+                      compacto
+                    />
+                  </div>
                   <input
                     type="text"
                     inputMode="numeric"
