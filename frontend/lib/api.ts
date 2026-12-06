@@ -98,6 +98,7 @@ export interface MiembroPlantilla {
   avatarUrl: string | null;
   vinculado: boolean;
   verificado: boolean;
+  esCreador?: boolean;
   codigoVinculacion: string | null;
   roles: string[];
 }

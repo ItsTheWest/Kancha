@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { CategoriaClub, MiembroPlantilla } from '../../../../lib/api';
 import {
   actualizarCategoriaAction,
@@ -9,7 +9,9 @@ import {
   eliminarCategoriaAction,
 } from '../../../acciones/clubes';
 import { BotonDeportivo } from '../../../componentes/boton-deportivo';
+import { IconoBuscar, IconoEditar, IconoEliminar } from '../../../componentes/iconos-deporte';
 import { ModalKancha } from '../../../componentes/modal-kancha';
+import { PaginacionTabla } from '../../../componentes/paginacion-tabla';
 import { SelectorPersonalizado } from '../../../componentes/selector-personalizado';
 import { useToast } from '../../../componentes/toast-deportivo';
 
@@ -21,6 +23,7 @@ interface Props {
 }
 
 const SUGERENCIAS_RAPIDAS = ['Sub-10', 'Sub-12', 'Sub-14', 'Sub-16', 'Sub-18', 'Libre', 'Femenino'];
+const POR_PAGINA = 10;
 
 export function GestorCategorias({
   clubId,
@@ -40,6 +43,7 @@ export function GestorCategorias({
   const [descripcion, setDescripcion] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
+  const [pagina, setPagina] = useState(1);
 
   const conteoPorCategoria = useMemo(() => {
     const mapa = new Map<string, number>();
@@ -77,6 +81,17 @@ export function GestorCategorias({
   }, [categorias, busqueda, filtroOcupacion, conteoPorCategoria]);
 
   const nombresExistentes = new Set(categorias.map((c) => c.nombre.toLowerCase()));
+
+  useEffect(() => {
+    setPagina(1);
+  }, [busqueda, filtroOcupacion]);
+
+  const totalPaginas = Math.max(1, Math.ceil(categoriasFiltradas.length / POR_PAGINA));
+  const paginaSegura = Math.min(pagina, totalPaginas);
+  const categoriasPaginadas = useMemo(() => {
+    const inicio = (paginaSegura - 1) * POR_PAGINA;
+    return categoriasFiltradas.slice(inicio, inicio + POR_PAGINA);
+  }, [categoriasFiltradas, paginaSegura]);
 
   function abrirModalCrear() {
     setCategoriaEditando(null);
@@ -203,13 +218,16 @@ export function GestorCategorias({
       {/* BARRA SUPERIOR CRUD: Búsqueda + Filtros a la izquierda | Botón Agregar a la derecha */}
       <div className="fifa-crud-barra">
         <div className="fifa-crud-filtros">
-          <input
-            type="search"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar categoría o descripción…"
-            className="fifa-buscador"
-          />
+          <div className="fifa-buscador-wrap">
+            <IconoBuscar className="fifa-buscador-icono" />
+            <input
+              type="search"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar categoría o descripción…"
+              className="fifa-buscador"
+            />
+          </div>
 
           <SelectorPersonalizado
             ariaLabel="Filtrar por ocupación"
@@ -219,22 +237,11 @@ export function GestorCategorias({
               setFiltroOcupacion(v as 'todas' | 'con_atletas' | 'sin_atletas')
             }
             opciones={[
-              { valor: 'todas', etiqueta: `Todas (${categorias.length})` },
+              { valor: 'todas', etiqueta: 'Todas las divisiones' },
               { valor: 'con_atletas', etiqueta: 'Con atletas' },
               { valor: 'sin_atletas', etiqueta: 'Sin atletas' },
             ]}
           />
-
-          <div className="fifa-hud-kpis">
-            <div className="fifa-hud-kpi">
-              <span>DIVISIONES</span>
-              <strong>{categorias.length}</strong>
-            </div>
-            <div className="fifa-hud-kpi">
-              <span>ATLETAS</span>
-              <strong>{totalAtletas}</strong>
-            </div>
-          </div>
         </div>
 
         {puedeGestionar && (
@@ -267,7 +274,7 @@ export function GestorCategorias({
               </tr>
             </thead>
             <tbody>
-              {categoriasFiltradas.map((cat) => {
+              {categoriasPaginadas.map((cat) => {
                 const cantidad = Math.max(cat.totalMiembros, conteoPorCategoria.get(cat.id) ?? 0);
                 const pct = totalAtletas > 0 ? Math.round((cantidad / totalAtletas) * 100) : 0;
                 const ocupado = eliminandoId === cat.id;
@@ -310,19 +317,23 @@ export function GestorCategorias({
                             <button
                               type="button"
                               onClick={() => abrirModalEditar(cat)}
-                              className="fifa-btn-inline"
+                              className="fifa-btn-icono"
+                              title={`Editar ${cat.nombre}`}
+                              aria-label={`Editar ${cat.nombre}`}
                               disabled={ocupado}
                             >
-                              Editar
+                              <IconoEditar />
                             </button>
                             {!cat.esGeneral && (
                               <button
                                 type="button"
                                 onClick={() => manejarEliminar(cat)}
-                                className="fifa-btn-inline peligro"
+                                className="fifa-btn-icono peligro"
+                                title={`Eliminar ${cat.nombre}`}
+                                aria-label={`Eliminar ${cat.nombre}`}
                                 disabled={ocupado}
                               >
-                                {ocupado ? '…' : 'Eliminar'}
+                                {ocupado ? '…' : <IconoEliminar />}
                               </button>
                             )}
                           </>
@@ -336,6 +347,13 @@ export function GestorCategorias({
           </table>
         </div>
       )}
+
+      <PaginacionTabla
+        totalItems={categoriasFiltradas.length}
+        paginaActual={paginaSegura}
+        porPagina={POR_PAGINA}
+        alCambiarPagina={setPagina}
+      />
 
       {/* MODAL CREAR / EDITAR CATEGORÍA */}
       <ModalKancha

@@ -4264,8 +4264,45 @@ a {
   border-radius: 0;
 }
 
-.fifa-form-recto .boton-secundario {
+.fifa-form-recto .boton-secundario,
+.fifa-modal-caja .boton-secundario {
+  position: relative;
+  isolation: isolate;
+  width: auto;
+  min-height: 2.35rem;
+  padding: 0.42rem 1.25rem;
+  border: none;
   border-radius: 0;
+  box-shadow: none;
+  background: var(--borde);
+  color: var(--texto);
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+
+.fifa-form-recto .boton-secundario::before,
+.fifa-modal-caja .boton-secundario::before {
+  content: '';
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+  left: 1.35px;
+  right: 1.35px;
+  background: var(--superficie);
+  clip-path: polygon(9.5px 0, 100% 0, calc(100% - 9.5px) 100%, 0 100%);
+  z-index: -1;
+  pointer-events: none;
+  transition: background-color 0.16s ease;
+}
+
+.fifa-form-recto .boton-secundario:hover:not(:disabled),
+.fifa-modal-caja .boton-secundario:hover:not(:disabled) {
+  background: var(--texto-suave);
+  color: var(--texto);
+}
+
+.fifa-form-recto .boton-secundario:hover:not(:disabled)::before,
+.fifa-modal-caja .boton-secundario:hover:not(:disabled)::before {
+  background: color-mix(in srgb, var(--superficie) 92%, var(--texto) 8%);
 }
 
 .fifa-form-recto .boton:not(.boton-secundario) {
@@ -4314,14 +4351,16 @@ input[type='month'] {
 
 /* SelectorPersonalizado en barras de filtro y portal */
 .selector-kancha.barra-filtro {
-  width: auto;
-  min-width: 10.5rem;
+  width: 11.75rem;
+  flex: 0 0 11.75rem;
+  min-width: 11.75rem;
 }
 
 .selector-kancha.barra-filtro .selector-kancha__boton {
-  padding: 0.44rem 0.72rem;
+  height: 2.35rem;
+  min-height: 2.35rem;
+  padding: 0 0.72rem;
   font-size: 0.82rem;
-  min-height: 2.25rem;
 }
 
 .selector-kancha__lista--portal {
@@ -4684,11 +4723,119 @@ input[type='month'] {
   flex: 1;
 }
 
-.fifa-crud-barra {
+.fifa-btn-icono {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--borde);
+  border-radius: 0;
+  background: var(--superficie);
+  color: var(--texto);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.fifa-btn-icono:hover:not(:disabled) {
+  border-color: var(--color-club-primario, #e10600);
+  color: var(--sidebar-activo-texto, var(--ok));
+  background: color-mix(in srgb, var(--color-club-primario, #e10600) 8%, var(--superficie));
+}
+
+.fifa-btn-icono.peligro {
+  color: var(--error);
+  border-color: rgba(255, 74, 66, 0.35);
+}
+
+.fifa-btn-icono.peligro:hover:not(:disabled) {
+  background: rgba(255, 74, 66, 0.14);
+  border-color: var(--error);
+}
+
+.fifa-btn-icono:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.fifa-paginacion {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-top: 0.8rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--borde);
+}
+
+.fifa-paginacion__resumen {
+  font-size: 0.76rem;
+  color: var(--texto-suave);
+}
+
+.fifa-paginacion__resumen strong {
+  color: var(--texto);
+  font-weight: 700;
+}
+
+.fifa-paginacion__controles {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.fifa-paginacion__numeros {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.fifa-paginacion__btn,
+.fifa-paginacion__num {
+  height: 30px;
+  padding: 0 0.65rem;
+  border: 1px solid var(--borde);
+  border-radius: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.fifa-paginacion__num {
+  min-width: 30px;
+  padding: 0 0.45rem;
+  display: inline-grid;
+  place-items: center;
+}
+
+.fifa-paginacion__btn:hover:not(:disabled),
+.fifa-paginacion__num:hover:not(.activo) {
+  border-color: var(--color-club-primario, #e10600);
+  color: var(--sidebar-activo-texto, var(--ok));
+}
+
+.fifa-paginacion__num.activo {
+  background: var(--color-club-primario, #e10600);
+  border-color: var(--color-club-primario, #e10600);
+  color: var(--color-texto-boton-primario, #ffffff);
+}
+
+.fifa-paginacion__btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.fifa-crud-barra {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
   gap: 0.65rem;
   padding-bottom: 0.85rem;
   margin-bottom: 0.9rem;
@@ -4704,9 +4851,37 @@ input[type='month'] {
   min-width: 0;
 }
 
+.fifa-buscador-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 14rem;
+  min-width: 12rem;
+  max-width: 21rem;
+}
+
+.fifa-buscador-icono {
+  position: absolute;
+  left: 0.72rem;
+  color: var(--texto-suave);
+  pointer-events: none;
+  flex-shrink: 0;
+}
+
 .fifa-crud-filtros .fifa-buscador {
-  width: min(17.5rem, 100%);
-  padding: 0.44rem 0.7rem;
+  width: 100%;
+  max-width: none;
+  height: 2.35rem;
+  min-height: 2.35rem;
+  padding: 0.44rem 0.72rem 0.44rem 2.2rem;
+  font-size: 0.84rem;
+}
+
+.fifa-crud-barra .fifa-btn-crear-rapido {
+  height: 2.35rem;
+  min-height: 2.35rem;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .fifa-filtro-select {
@@ -4878,7 +5053,13 @@ input[type='month'] {
 
 .fifa-modal-pie .boton {
   width: auto;
-  padding: 0.52rem 1.15rem;
+  min-height: 2.35rem;
+  padding: 0.45rem 1.25rem;
+  font-size: 0.88rem;
+}
+
+.fifa-modal-pie .boton-deportivo {
+  padding: 0.45rem 1.25rem 0.45rem 1.5rem;
   font-size: 0.92rem;
 }
 
@@ -4948,7 +5129,21 @@ input[type='month'] {
   padding: 0.34rem 0.62rem;
 }
 
-/* Header limpio de Alineaciones + Modal de Alineaciones Guardadas */
+/* Acciones compactas sin contenedor arriba a la derecha en Alineaciones */
+.fifa-alineacion-hud-botones {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  flex-shrink: 0;
+}
+
+.fifa-alineacion-hud-botones .boton {
+  width: auto;
+  min-height: 2.35rem;
+}
+
 .fifa-alineacion-hud {
   display: flex;
   align-items: center;
@@ -5266,15 +5461,18 @@ input[type='month'] {
   .fifa-crud-barra {
     flex-direction: column;
     align-items: stretch;
+    flex-wrap: wrap;
   }
 
   .fifa-crud-filtros {
     width: 100%;
   }
 
+  .fifa-buscador-wrap,
   .fifa-crud-filtros .fifa-buscador,
   .selector-kancha.barra-filtro {
     width: 100%;
+    max-width: none;
     min-width: 0;
     flex: 1 1 100%;
   }
@@ -5286,6 +5484,15 @@ input[type='month'] {
   .fifa-alineacion-hud {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .fifa-alineacion-hud-botones {
+    justify-content: flex-end;
+  }
+
+  .fifa-alineacion-hud-botones .boton {
+    width: auto;
+    flex: 1 1 auto;
   }
 
   .fifa-alineacion-hud__acciones {

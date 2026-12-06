@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { CategoriaClub, MiembroPlantilla, RolClubItem } from '../../../../lib/api';
 import {
   actualizarMiembroAction,
@@ -10,7 +10,9 @@ import {
 } from '../../../acciones/clubes';
 import { BotonDeportivo } from '../../../componentes/boton-deportivo';
 import { IconoJugadorCancha } from '../../../componentes/cancha-deporte';
+import { IconoBuscar, IconoEditar, IconoEliminar } from '../../../componentes/iconos-deporte';
 import { ModalKancha } from '../../../componentes/modal-kancha';
+import { PaginacionTabla } from '../../../componentes/paginacion-tabla';
 import { SelectorFecha } from '../../../componentes/selector-fecha';
 import { SelectorPersonalizado } from '../../../componentes/selector-personalizado';
 import { useToast } from '../../../componentes/toast-deportivo';
@@ -33,6 +35,12 @@ const POSICIONES_POR_DEPORTE: Record<string, string[]> = {
   tenis: ['Jugador', 'Revés', 'Derecha', 'Red', 'Fondo'],
   padel: ['Revés', 'Derecha'],
 };
+
+const POR_PAGINA = 10;
+
+function esAdminProtegido(m: MiembroPlantilla): boolean {
+  return Boolean(m.esCreador) || m.roles.includes('Administrador');
+}
 
 export function GestorPlantilla({
   clubId,
@@ -72,6 +80,11 @@ export function GestorPlantilla({
   const [guardando, setGuardando] = useState(false);
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
   const [codigoCopiadoId, setCodigoCopiadoId] = useState<string | null>(null);
+  const [pagina, setPagina] = useState(1);
+
+  useEffect(() => {
+    setPagina(1);
+  }, [busqueda, filtroCategoria, filtroEstado, filtroVinculacion]);
 
   const posicionesSugeridas = POSICIONES_POR_DEPORTE[deporte] ?? [];
   const fichasManualesSinVincular = useMemo(
@@ -93,7 +106,12 @@ export function GestorPlantilla({
     });
   }, [miembros, filtroCategoria, filtroEstado, filtroVinculacion, busqueda]);
 
-  const vinculados = useMemo(() => miembros.filter((m) => m.vinculado).length, [miembros]);
+  const totalPaginas = Math.max(1, Math.ceil(miembrosFiltrados.length / POR_PAGINA));
+  const paginaSegura = Math.min(pagina, totalPaginas);
+  const miembrosPaginados = useMemo(() => {
+    const inicio = (paginaSegura - 1) * POR_PAGINA;
+    return miembrosFiltrados.slice(inicio, inicio + POR_PAGINA);
+  }, [miembrosFiltrados, paginaSegura]);
 
   function abrirModalCrear() {
     setMiembroEditando(null);
@@ -147,6 +165,7 @@ export function GestorPlantilla({
 
       setGuardando(true);
       try {
+        const protegido = esAdminProtegido(miembroEditando);
         const res = await actualizarMiembroAction(clubId, miembroEditando.id, {
           ...(!miembroEditando.vinculado
             ? { nombres: nombres.trim(), apellidos: apellidos.trim() }
@@ -154,7 +173,7 @@ export function GestorPlantilla({
           categoriaId: categoriaId || undefined,
           numeroCamiseta: numeroCamiseta === '' ? null : Number(numeroCamiseta),
           posicion: posicion.trim() || null,
-          rolNombre,
+          ...(!protegido ? { rolNombre } : {}),
           estado: estadoJugador,
         });
         if (!res.ok) {
@@ -310,13 +329,16 @@ export function GestorPlantilla({
       {/* BARRA SUPERIOR CRUD: Búsqueda + Filtros específicos | Botón Agregar jugador a la derecha */}
       <div className="fifa-crud-barra">
         <div className="fifa-crud-filtros">
-          <input
-            type="search"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar nombre, dorsal, posición o código…"
-            className="fifa-buscador"
-          />
+          <div className="fifa-buscador-wrap">
+            <IconoBuscar className="fifa-buscador-icono" />
+            <input
+              type="search"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar nombre, dorsal, posición o código…"
+              className="fifa-buscador"
+            />
+          </div>
 
           <SelectorPersonalizado
             ariaLabel="Filtrar por división"
@@ -324,10 +346,10 @@ export function GestorPlantilla({
             valor={filtroCategoria}
             alCambiar={setFiltroCategoria}
             opciones={[
-              { valor: 'todas', etiqueta: `Todas las divisiones (${miembros.length})` },
+              { valor: 'todas', etiqueta: 'Todas las divisiones' },
               ...categorias.map((c) => ({
                 valor: c.id,
-                etiqueta: `${c.nombre} (${miembros.filter((m) => m.categoriaId === c.id).length})`,
+                etiqueta: c.nombre,
               })),
             ]}
           />
@@ -354,22 +376,9 @@ export function GestorPlantilla({
               { valor: 'todos', etiqueta: 'Toda vinculación' },
               { valor: 'verificados', etiqueta: 'Verificados' },
               { valor: 'vinculados', etiqueta: 'Sin verificar' },
-              { valor: 'locales', etiqueta: 'Locales (código)' },
+              { valor: 'locales', etiqueta: 'Locales' },
             ]}
           />
-
-          <div className="fifa-hud-kpis">
-            <div className="fifa-hud-kpi">
-              <span>MOSTRANDO</span>
-              <strong>
-                {miembrosFiltrados.length}/{miembros.length}
-              </strong>
-            </div>
-            <div className="fifa-hud-kpi">
-              <span>VINCULADOS</span>
-              <strong>{vinculados}</strong>
-            </div>
-          </div>
         </div>
 
         {puedeGestionar && (
@@ -404,8 +413,9 @@ export function GestorPlantilla({
               </tr>
             </thead>
             <tbody>
-              {miembrosFiltrados.map((m) => {
+              {miembrosPaginados.map((m) => {
                 const ocupado = eliminandoId === m.id;
+                const protegido = esAdminProtegido(m);
                 const dorsalTexto =
                   m.numeroCamiseta !== null
                     ? String(m.numeroCamiseta)
@@ -463,19 +473,25 @@ export function GestorPlantilla({
                           <button
                             type="button"
                             onClick={() => abrirModalEditar(m)}
-                            className="fifa-btn-inline"
+                            className="fifa-btn-icono"
+                            title={`Editar a ${m.nombres} ${m.apellidos}`}
+                            aria-label={`Editar a ${m.nombres} ${m.apellidos}`}
                             disabled={ocupado}
                           >
-                            Editar
+                            <IconoEditar />
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => manejarEliminar(m)}
-                            className="fifa-btn-inline peligro"
-                            disabled={ocupado}
-                          >
-                            {ocupado ? '…' : 'Quitar'}
-                          </button>
+                          {!protegido && (
+                            <button
+                              type="button"
+                              onClick={() => manejarEliminar(m)}
+                              className="fifa-btn-icono peligro"
+                              title={`Retirar a ${m.nombres} ${m.apellidos}`}
+                              aria-label={`Retirar a ${m.nombres} ${m.apellidos}`}
+                              disabled={ocupado}
+                            >
+                              {ocupado ? '…' : <IconoEliminar />}
+                            </button>
+                          )}
                         </div>
                       </td>
                     )}
@@ -486,6 +502,13 @@ export function GestorPlantilla({
           </table>
         </div>
       )}
+
+      <PaginacionTabla
+        totalItems={miembrosFiltrados.length}
+        paginaActual={paginaSegura}
+        porPagina={POR_PAGINA}
+        alCambiarPagina={setPagina}
+      />
 
       {/* MODAL AGREGAR / EDITAR JUGADOR */}
       <ModalKancha
@@ -594,12 +617,18 @@ export function GestorPlantilla({
                 ariaLabel="Rol en el club"
                 valor={rolNombre}
                 alCambiar={setRolNombre}
+                deshabilitado={Boolean(miembroEditando && esAdminProtegido(miembroEditando))}
                 opciones={
                   rolesDisponibles.length > 0
                     ? rolesDisponibles.map((r) => ({ valor: r.nombre, etiqueta: r.nombre }))
                     : [{ valor: 'Jugador', etiqueta: 'Jugador' }]
                 }
               />
+              {miembroEditando && esAdminProtegido(miembroEditando) && (
+                <small className="suave">
+                  El rol de Administrador está predefinido desde el perfil y no se puede cambiar.
+                </small>
+              )}
             </label>
           </div>
 

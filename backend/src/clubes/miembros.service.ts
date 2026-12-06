@@ -82,6 +82,7 @@ export class MiembrosService {
   }
 
   private async consultarMiembros(clubId: string, categoriaId?: string, miembroId?: string) {
+    const club = await this.clubesService.asegurarClubActivo(clubId);
     const condiciones = [eq(miembrosClub.clubId, clubId)];
     if (categoriaId) condiciones.push(eq(miembrosClub.categoriaId, categoriaId));
     if (miembroId) condiciones.push(eq(miembrosClub.id, miembroId));
@@ -142,6 +143,7 @@ export class MiembrosService {
           avatarUrl: f.usuarioAvatarUrl ?? null,
           vinculado,
           verificado: f.usuarioEstadoVerificacion === 'verificado',
+          esCreador: Boolean(f.usuarioId && f.usuarioId === club.creadorId),
           codigoVinculacion: f.codigoVinculacion ?? null,
           roles: [] as string[],
         });
@@ -334,7 +336,7 @@ export class MiembrosService {
     usuarioId: string,
     dto: ActualizarMiembroDto,
   ) {
-    await this.clubesService.asegurarGestionClub(clubId, usuarioId, ['Administrador', 'Entrenador']);
+    const club = await this.clubesService.asegurarGestionClub(clubId, usuarioId, ['Administrador', 'Entrenador']);
 
     const [existente] = await this.db
       .select()
@@ -344,6 +346,20 @@ export class MiembrosService {
 
     if (!existente) {
       throw new NotFoundException('miembro_no_encontrado');
+    }
+
+    const rolesActualesFilas = await this.db
+      .select({ nombre: rolesClub.nombre })
+      .from(miembroRoles)
+      .innerJoin(rolesClub, eq(rolesClub.id, miembroRoles.rolId))
+      .where(eq(miembroRoles.miembroId, miembroId));
+    const rolesActuales = rolesActualesFilas.map((r) => r.nombre);
+    const esAdminProtegido =
+      Boolean(existente.usuarioId && existente.usuarioId === club.creadorId) ||
+      rolesActuales.includes('Administrador');
+
+    if (esAdminProtegido && dto.rolNombre !== undefined && !rolesActuales.includes(dto.rolNombre)) {
+      throw new BadRequestException('rol_administrador_protegido');
     }
 
     const cambios: Partial<typeof miembrosClub.$inferInsert> = {
@@ -370,7 +386,7 @@ export class MiembrosService {
     await this.db.transaction(async (tx) => {
       await tx.update(miembrosClub).set(cambios).where(eq(miembrosClub.id, miembroId));
 
-      if (dto.rolNombre !== undefined) {
+      if (dto.rolNombre !== undefined && !esAdminProtegido) {
         const rol = await this.resolverRolClub(clubId, dto.rolNombre);
         await tx.delete(miembroRoles).where(eq(miembroRoles.miembroId, miembroId));
         await tx.insert(miembroRoles).values({ miembroId, rolId: rol.id });
@@ -395,6 +411,16 @@ export class MiembrosService {
 
     if (existente.usuarioId && existente.usuarioId === club.creadorId) {
       throw new BadRequestException('no_puedes_eliminar_creador');
+    }
+
+    const rolesActuales = await this.db
+      .select({ nombre: rolesClub.nombre })
+      .from(miembroRoles)
+      .innerJoin(rolesClub, eq(rolesClub.id, miembroRoles.rolId))
+      .where(eq(miembroRoles.miembroId, miembroId));
+
+    if (rolesActuales.some((r) => r.nombre === 'Administrador')) {
+      throw new BadRequestException('no_puedes_eliminar_administrador');
     }
 
     await this.db.delete(miembrosClub).where(eq(miembrosClub.id, miembroId));

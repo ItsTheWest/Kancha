@@ -444,6 +444,9 @@ export async function actualizarMiembroAction(
   });
 
   if (!res.ok || !res.datos) {
+    if (res.codigo === 'rol_administrador_protegido') {
+      return { ok: false, error: 'El rol de Administrador está predefinido y no puede modificarse.' };
+    }
     return { ok: false, error: 'No se pudo actualizar la ficha del miembro.' };
   }
 
@@ -467,8 +470,8 @@ export async function eliminarMiembroAction(
   });
 
   if (!res.ok) {
-    if (res.codigo === 'no_puedes_eliminar_creador') {
-      return { ok: false, error: 'No puedes eliminar al propietario creador del club.' };
+    if (res.codigo === 'no_puedes_eliminar_creador' || res.codigo === 'no_puedes_eliminar_administrador') {
+      return { ok: false, error: 'El usuario Administrador del club no se puede eliminar.' };
     }
     return { ok: false, error: 'No se pudo retirar al miembro.' };
   }
