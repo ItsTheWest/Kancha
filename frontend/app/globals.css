@@ -6263,4 +6263,105 @@ input[type='month'] {
     flex: 1 1 auto;
   }
 }
+
+/* Carnet Digital Vertical en Perfil con giro 3D */
+.kancha-carnet-contenedor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9rem;
+  width: 100%;
+  max-width: 360px;
+}
+
+.kancha-carnet-escena {
+  width: 100%;
+  perspective: 1200px;
+}
+
+.kancha-carnet-tarjeta {
+  display: grid;
+  width: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.62s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kancha-carnet-tarjeta.volteada {
+  transform: rotateY(180deg);
+}
+
+.kancha-carnet-cara {
+  grid-area: 1 / 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 470px;
+  padding: 1.35rem 1.25rem 1.2rem;
+  background: linear-gradient(155deg, var(--superficie) 0%, var(--fondo) 100%);
+  border: 1px solid var(--borde);
+  box-shadow: 0 20px 44px -18px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+:root[data-tema-privado='claro'] .kancha-carnet-cara {
+  box-shadow: 0 16px 36px -14px rgba(15, 23, 42, 0.16);
+}
+
+.kancha-carnet-cara--frente {
+  z-index: 2;
+}
+
+.kancha-carnet-tarjeta.volteada .kancha-carnet-cara--frente {
+  pointer-events: none;
+}
+
+.kancha-carnet-cara--reverso {
+  transform: rotateY(180deg);
+  pointer-events: none;
+}
+
+.kancha-carnet-tarjeta.volteada .kancha-carnet-cara--reverso {
+  pointer-events: auto;
+}
+
+.kancha-carnet-cinta {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: var(--color-club-primario, #e10600);
+}
+
+.kancha-carnet-emblema {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  background: var(--color-club-primario, #e10600);
+  color: var(--color-texto-boton-primario, #ffffff);
+  flex-shrink: 0;
+}
+
+.kancha-carnet-avatar {
+  width: 88px;
+  height: 88px;
+  border: 2px solid var(--color-club-primario, #e10600);
+  background: var(--fondo);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kancha-carnet-tarjeta {
+    transition: none;
+  }
+}
 }

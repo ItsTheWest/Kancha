@@ -43,16 +43,16 @@ function detectarSeccion(ruta: string): SeccionTablero {
   return 'inicio';
 }
 
-function tituloPorSeccion(seccion: SeccionTablero, clubActivo: ClubItem | null): string {
+function tituloPorSeccion(seccion: SeccionTablero): string {
   switch (seccion) {
     case 'club':
-      return clubActivo ? clubActivo.nombre.toUpperCase() : 'MI CLUB';
+      return 'MI CLUB';
     case 'torneo':
       return 'TORNEOS';
     case 'perfil':
       return 'MI PERFIL';
     default:
-      return clubActivo ? clubActivo.nombre.toUpperCase() : 'KANCHA';
+      return 'INICIO';
   }
 }
 
@@ -131,7 +131,7 @@ export function ShellPrivado({
     );
 
   const seccionActiva = detectarSeccion(ruta);
-  const tituloHeader = tituloPorSeccion(seccionActiva, clubActivo);
+  const tituloHeader = tituloPorSeccion(seccionActiva);
 
   const menuPrincipal = [
     { id: 'inicio' as const, href: '/', etiqueta: 'INICIO', Icono: IconoInicio },
@@ -179,14 +179,12 @@ export function ShellPrivado({
       { href: '/torneos?tab=fixture', etiqueta: 'FIXTURE', activo: false },
       { href: '/torneos?tab=tabla', etiqueta: 'TABLA', activo: false },
     ],
-    perfil: [
-      { href: '/perfil', etiqueta: 'MI CARNET QR', activo: ruta === '/perfil' },
-      { href: '/perfil/verificacion', etiqueta: 'VERIFICACIÓN', activo: ruta.startsWith('/perfil/verificacion') },
-    ],
+    perfil: [],
   };
 
   const subopcionesActivas = subopcionesPorSeccion[seccionActiva];
-  const mostrarSubheader = !esOnboarding && seccionActiva !== 'inicio';
+  const mostrarSubheader =
+    !esOnboarding && seccionActiva !== 'inicio' && subopcionesActivas.length > 0;
   const indiceActivo = subopcionesActivas.findIndex((s) => s.activo);
 
   const recalcularIndicador = useCallback(() => {

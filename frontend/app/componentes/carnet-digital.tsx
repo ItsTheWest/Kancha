@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import QRCode from 'qrcode';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import QRCode from 'qrcode';
 import type { DetallePerfilCompleto } from '../../lib/api';
 import { formatearTelefono, telefonoInternacional } from '../../lib/datos-personales';
 import {
@@ -12,6 +12,7 @@ import {
   IconoImprimir,
   IconoVerificacion,
 } from './iconos-deporte';
+import { etiquetaDeporte, PelotaDeporteSVG } from './pelota-deporte';
 
 interface Props {
   perfilCompleto: DetallePerfilCompleto;
@@ -26,7 +27,6 @@ export function CarnetDigital({ perfilCompleto }: Props) {
   const verificado = usuario.estadoVerificacion === 'verificado';
 
   useEffect(() => {
-    // Generar código QR apuntando al enlace público de validación de la credencial
     const enlaceValidacion = `${window.location.origin}/carnet/${usuario.codigoPublico}`;
     QRCode.toDataURL(enlaceValidacion, {
       width: 220,
@@ -41,372 +41,256 @@ export function CarnetDigital({ perfilCompleto }: Props) {
   }, [usuario.codigoPublico]);
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: '1.25rem',
-        width: '100%',
-        maxWidth: '420px',
-      }}
-    >
-      {/* Tarjeta del Carnet (Diseño tipo Credencial Oficial de Jugador) */}
-      <div
-        style={{
-          width: '100%',
-          minHeight: '260px',
-          borderRadius: '1.25rem',
-          background: 'linear-gradient(135deg, var(--superficie) 0%, var(--fondo) 100%)',
-          border: '2px solid var(--primario, #3ecf8e)',
-          boxShadow: '0 15px 35px -10px rgba(0, 0, 0, 0.6), 0 0 15px var(--primario-glow, rgba(62, 207, 142, 0.15))',
-          padding: '1.5rem',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          position: 'relative',
-          overflow: 'hidden',
-          transition: 'all 0.3s ease',
-        }}
-      >
-        {/* Banda decorativa superior del club */}
-        <div
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            right: 0,
-            height: '6px',
-            background: 'var(--primario, #3ecf8e)',
-          }}
-        />
+    <div className="kancha-carnet-contenedor">
+      <div className="kancha-carnet-escena">
+        <div className={`kancha-carnet-tarjeta${vistaReverso ? ' volteada' : ''}`}>
+          {/* ANVERSO VERTICAL: CREDENCIAL Y DATOS DEL ATLETA */}
+          <div className="kancha-carnet-cara kancha-carnet-cara--frente">
+            <div className="kancha-carnet-cinta" aria-hidden="true" />
 
-        {!vistaReverso ? (
-          // ANVERSO DEL CARNET
-          <>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2.5">
                 {clubPrincipal?.clubLogoUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={clubPrincipal.clubLogoUrl}
                     alt={clubPrincipal.clubNombre}
-                    style={{ width: '36px', height: '36px', objectFit: 'contain' }}
+                    className="h-9 w-9 shrink-0 object-contain"
                   />
                 ) : (
-                  <div
-                    style={{
-                      width: '36px',
-                      height: '36px',
-                      borderRadius: '8px',
-                      backgroundColor: 'var(--primario)',
-                      color: 'var(--primario-texto, #000)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontWeight: 800,
-                      fontSize: '1rem',
-                    }}
-                    >
-                      <IconoBalon width={18} height={18} />
-                    </div>
-                  )}
-                <div>
-                  <div style={{ fontSize: '0.95rem', fontWeight: 800, letterSpacing: '0.02em', color: 'var(--texto)' }}>
+                  <div className="kancha-carnet-emblema">
+                    <IconoBalon width={18} height={18} />
+                  </div>
+                )}
+                <div className="min-w-0">
+                  <div className="kancha-titulo-equipo truncate text-base text-[var(--texto)]">
                     {clubPrincipal?.clubNombre || 'KANCHA ATHLETICS'}
                   </div>
-                  <div className="suave" style={{ fontSize: '0.7rem', textTransform: 'uppercase' }}>
-                    {clubPrincipal?.clubDeporte || 'Ficha Oficial'} · Carnet Digital
+                  <div className="text-[0.68rem] font-semibold uppercase tracking-wider text-[var(--texto-suave)]">
+                    {clubPrincipal?.clubDeporte || 'Carnet Oficial'}
                   </div>
                 </div>
               </div>
 
-              {/* Insignia de Verificación */}
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '0.28rem',
-                  padding: '0.25rem 0.55rem',
-                  borderRadius: '999px',
-                  backgroundColor: verificado ? 'rgba(16, 185, 129, 0.15)' : 'rgba(245, 158, 11, 0.15)',
-                  border: `1px solid ${verificado ? '#10b981' : '#f59e0b'}`,
-                  fontSize: '0.7rem',
-                  fontWeight: 700,
-                  color: verificado ? '#10b981' : '#f59e0b',
-                }}
-              >
-                {verificado ? <IconoVerificacion width={13} height={13} /> : <IconoAlerta width={13} height={13} />}
-                <span>{verificado ? 'OFICIAL' : 'NO VERIFICADO'}</span>
-              </div>
+              <span className={`kancha-badge shrink-0 ${verificado ? 'ok' : 'alerta'}`}>
+                {verificado ? (
+                  <IconoVerificacion width={12} height={12} className="mr-1" />
+                ) : (
+                  <IconoAlerta width={12} height={12} className="mr-1" />
+                )}
+                {verificado ? 'OFICIAL' : 'NO VERIFICADO'}
+              </span>
             </div>
 
-            {/* Centro: Foto de Perfil y Datos Deportivos */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '1rem',
-                margin: '1.25rem 0',
-              }}
-            >
-              {/* Foto o Avatar del Jugador */}
-              <div
-                style={{
-                  width: '84px',
-                  height: '84px',
-                  borderRadius: '1rem',
-                  border: '2px solid var(--primario)',
-                  backgroundColor: 'var(--superficie)',
-                  overflow: 'hidden',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                  boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
-                }}
-              >
+            {/* Avatar centrado + Nombre y Tags */}
+            <div className="my-4 flex flex-col items-center text-center">
+              <div className="kancha-carnet-avatar">
                 {usuario.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={usuario.avatarUrl}
                     alt={usuario.nombres}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                    className="h-full w-full object-cover"
                   />
                 ) : (
-                  <span style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--primario)' }}>
+                  <span className="kancha-titulo-equipo text-3xl text-[var(--ok)]">
                     {usuario.nombres[0]?.toUpperCase()}
                   </span>
                 )}
               </div>
 
-              {/* Datos del Atleta */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                <span
-                  style={{
-                    fontSize: '1.2rem',
-                    fontWeight: 800,
-                    lineHeight: 1.15,
-                    color: 'var(--texto)',
-                  }}
-                >
-                  {usuario.nombres} {usuario.apellidos}
-                </span>
+              <h2 className="kancha-titulo-equipo mt-3 mb-0 text-[1.4rem] leading-tight text-[var(--texto)]">
+                {usuario.nombres} {usuario.apellidos}
+              </h2>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                  <span
-                    style={{
-                      fontSize: '0.75rem',
-                      fontWeight: 600,
-                      backgroundColor: 'var(--fondo)',
-                      padding: '0.15rem 0.45rem',
-                      borderRadius: '0.25rem',
-                      border: '1px solid var(--borde)',
-                    }}
-                  >
-                    Dorsal: #{clubPrincipal?.numeroCamiseta ?? '—'}
-                  </span>
-                  <span
-                    style={{
-                      fontSize: '0.75rem',
-                      fontWeight: 600,
-                      backgroundColor: 'var(--fondo)',
-                      padding: '0.15rem 0.45rem',
-                      borderRadius: '0.25rem',
-                      border: '1px solid var(--borde)',
-                    }}
-                  >
-                    {clubPrincipal?.posicion || 'Atleta'}
-                  </span>
-                </div>
-
-                <span className="suave" style={{ fontSize: '0.75rem' }}>
-                  C.I. / ID: {usuario.cedula || 'En proceso'}
+              <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
+                <span className="kancha-badge base">
+                  DORSAL #{clubPrincipal?.numeroCamiseta ?? '—'}
                 </span>
+                <span className="kancha-badge">
+                  {(clubPrincipal?.posicion || usuario.rol || 'ATLETA').toUpperCase()}
+                </span>
+                {usuario.deporte && (
+                  <span className="kancha-badge inline-flex items-center gap-1">
+                    <PelotaDeporteSVG deporte={usuario.deporte} size={12} />
+                    {etiquetaDeporte(usuario.deporte).toUpperCase()}
+                  </span>
+                )}
               </div>
             </div>
 
-            {/* Pie del Carnet: QR y Código Público */}
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'flex-end',
-                paddingTop: '0.75rem',
-                borderTop: '1px dashed var(--borde)',
-              }}
-            >
+            {/* Datos clave del atleta en formato vertical */}
+            <div className="grid grid-cols-2 gap-2 border-y border-[var(--borde)] py-2.5 text-left">
               <div>
-                <span className="suave" style={{ fontSize: '0.65rem', textTransform: 'uppercase' }}>
-                  ID Público del Atleta
-                </span>
-                <div
-                  style={{
-                    fontSize: '0.95rem',
-                    fontWeight: 800,
-                    fontFamily: 'monospace',
-                    letterSpacing: '0.08em',
-                    color: 'var(--primario)',
-                  }}
-                >
-                  {usuario.codigoPublico}
+                <span className="kancha-panel__etiqueta">CÉDULA / ID</span>
+                <div className="text-xs font-bold text-[var(--texto)]">
+                  {usuario.cedula || 'Sin registrar'}
+                </div>
+              </div>
+              <div>
+                <span className="kancha-panel__etiqueta">NACIMIENTO</span>
+                <div className="text-xs font-bold text-[var(--texto)]">
+                  {usuario.fechaNacimiento || 'Sin especificar'}
+                </div>
+              </div>
+              <div>
+                <span className="kancha-panel__etiqueta">CONDICIÓN</span>
+                <div className="text-xs font-bold text-[var(--texto)]">
+                  {usuario.esMenor ? 'Menor de edad' : 'Mayor de edad'}
+                </div>
+              </div>
+              <div>
+                <span className="kancha-panel__etiqueta">ROL</span>
+                <div className="text-xs font-bold capitalize text-[var(--texto)]">
+                  {usuario.rol === 'propietario' ? 'Propietario' : 'Atleta'}
+                </div>
+              </div>
+            </div>
+
+            {/* Pie del carnet: Código Público y QR */}
+            <div className="mt-3 flex items-end justify-between gap-3">
+              <div>
+                <span className="kancha-panel__etiqueta">ID PÚBLICO DEL ATLETA</span>
+                <div className="font-mono text-base font-extrabold tracking-widest text-[var(--ok)]">
+                  #{usuario.codigoPublico}
                 </div>
                 {usuario.esMenor && (
-                  <span
-                    style={{
-                      fontSize: '0.68rem',
-                      color: '#60a5fa',
-                      display: 'block',
-                      marginTop: '0.2rem',
-                    }}
-                  >
+                  <span className="mt-0.5 block text-[0.68rem] font-semibold text-blue-400">
                     Control Parental Activo
                   </span>
                 )}
               </div>
 
               {qrUrl && (
-                <div
-                  style={{
-                    padding: '0.35rem',
-                    backgroundColor: '#ffffff',
-                    borderRadius: '0.5rem',
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.2)',
-                  }}
-                >
+                <div className="shrink-0 bg-white p-1.5 shadow-sm">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={qrUrl}
                     alt={`QR de ${usuario.nombres}`}
-                    style={{ width: '56px', height: '56px', display: 'block' }}
+                    className="block h-16 w-16"
                   />
                 </div>
               )}
             </div>
-          </>
-        ) : (
-          // REVERSO DEL CARNET (Contacto de Emergencia / Representante Legal)
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--primario)' }}>
-                Ficha Médica y Control Parental
-              </span>
-              <span className="suave" style={{ fontSize: '0.75rem' }}>Reverso Oficial</span>
-            </div>
+          </div>
 
-            {usuario.esMenor && representante ? (
-              <div
-                style={{
-                  backgroundColor: 'var(--fondo)',
-                  padding: '1rem',
-                  borderRadius: '0.75rem',
-                  border: '1px solid var(--borde)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.4rem',
-                }}
-              >
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#10b981' }}>
-                  REPRESENTANTE LEGAL AVALADO:
-                </span>
-                <span style={{ fontSize: '0.9rem', fontWeight: 600 }}>
-                  {representante.nombres} {representante.apellidos}
-                </span>
-                <span className="suave" style={{ fontSize: '0.8rem' }}>
-                  Cédula de Identidad: {representante.cedula}
-                </span>
-                <div
-                  style={{
-                    marginTop: '0.5rem',
-                    padding: '0.5rem',
-                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
-                    borderRadius: '0.5rem',
-                    border: '1px solid #3b82f6',
-                  }}
-                >
-                  <span style={{ fontSize: '0.75rem', color: '#93c5fd', display: 'block' }}>
-                    Teléfono de Emergencia:
+          {/* REVERSO VERTICAL: FICHA COMPLETA, CONTACTO Y CONTROL PARENTAL */}
+          <div className="kancha-carnet-cara kancha-carnet-cara--reverso">
+            <div className="kancha-carnet-cinta" aria-hidden="true" />
+
+            <div>
+              <div className="flex items-center justify-between gap-2 border-b border-[var(--borde)] pb-2.5">
+                <div>
+                  <span className="kancha-panel__etiqueta">REVERSO OFICIAL</span>
+                  <h3 className="kancha-titulo-equipo m-0 text-lg text-[var(--texto)]">
+                    Datos del Atleta
+                  </h3>
+                </div>
+                <span className="kancha-badge">#{usuario.codigoPublico}</span>
+              </div>
+
+              <div className="mt-3 flex flex-col gap-2 text-xs">
+                <div className="flex items-center justify-between gap-2 border-b border-[var(--borde)]/60 pb-1.5">
+                  <span className="text-[var(--texto-suave)]">Nombre completo</span>
+                  <strong className="text-right text-[var(--texto)]">
+                    {usuario.nombres} {usuario.apellidos}
+                  </strong>
+                </div>
+                <div className="flex items-center justify-between gap-2 border-b border-[var(--borde)]/60 pb-1.5">
+                  <span className="text-[var(--texto-suave)]">Correo</span>
+                  <strong className="truncate text-right text-[var(--texto)]">{usuario.correo}</strong>
+                </div>
+                <div className="flex items-center justify-between gap-2 border-b border-[var(--borde)]/60 pb-1.5">
+                  <span className="text-[var(--texto-suave)]">Teléfono</span>
+                  <strong className="text-right text-[var(--texto)]">
+                    {usuario.telefono || 'No registrado'}
+                  </strong>
+                </div>
+                <div className="flex items-center justify-between gap-2 border-b border-[var(--borde)]/60 pb-1.5">
+                  <span className="text-[var(--texto-suave)]">Cédula / ID</span>
+                  <strong className="text-right text-[var(--texto)]">
+                    {usuario.cedula || 'Sin registrar'}
+                  </strong>
+                </div>
+                <div className="flex items-center justify-between gap-2 border-b border-[var(--borde)]/60 pb-1.5">
+                  <span className="text-[var(--texto-suave)]">Nacimiento</span>
+                  <strong className="text-right text-[var(--texto)]">
+                    {usuario.fechaNacimiento || 'Sin especificar'}
+                  </strong>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[var(--texto-suave)]">Verificación</span>
+                  <span className={`kancha-badge ${verificado ? 'ok' : 'alerta'}`}>
+                    {verificado ? 'VERIFICADO' : 'PENDIENTE'}
                   </span>
-                  <a
-                    href={`tel:+${telefonoInternacional(representante.telefono)}`}
-                    style={{
-                      fontSize: '0.95rem',
-                      fontWeight: 700,
-                      color: '#60a5fa',
-                      textDecoration: 'none',
-                    }}
-                  >
-                    {formatearTelefono(representante.telefono)}
-                  </a>
                 </div>
               </div>
-            ) : (
-              <div
-                style={{
-                  backgroundColor: 'var(--fondo)',
-                  padding: '1rem',
-                  borderRadius: '0.75rem',
-                  border: '1px solid var(--borde)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.4rem',
-                }}
-              >
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--primario)' }}>
-                  DATOS DE CONTACTO DIRECTO:
-                </span>
-                <span style={{ fontSize: '0.85rem' }}>
-                  Teléfono: {usuario.telefono || 'No registrado'}
-                </span>
-                <span style={{ fontSize: '0.85rem' }}>
-                  Correo: {usuario.correo}
-                </span>
-                <span className="suave" style={{ fontSize: '0.75rem', marginTop: '0.5rem' }}>
-                  Credencial deportiva individual expedida por Kancha para torneos y ligas asociadas.
-                </span>
-              </div>
-            )}
 
-            <div style={{ textAlign: 'center', marginTop: '0.5rem' }}>
-              <span className="suave" style={{ fontSize: '0.7rem' }}>
-                Este documento acredita la afiliación activa del atleta al club en el sistema Kancha.
-              </span>
+              {usuario.esMenor && representante ? (
+                <div className="mt-3.5 border border-[var(--borde)] bg-[var(--fondo)] p-3">
+                  <span className="kancha-panel__etiqueta">REPRESENTANTE LEGAL AVALADO</span>
+                  <div className="mt-1 text-xs font-bold text-[var(--texto)]">
+                    {representante.nombres} {representante.apellidos}
+                  </div>
+                  <div className="text-[0.72rem] text-[var(--texto-suave)]">
+                    C.I.: {representante.cedula}
+                  </div>
+                  <a
+                    href={`tel:+${telefonoInternacional(representante.telefono)}`}
+                    className="mt-1.5 inline-block text-xs font-bold text-[var(--ok)] no-underline"
+                  >
+                    Emergencia: {formatearTelefono(representante.telefono)}
+                  </a>
+                </div>
+              ) : (
+                <div className="mt-3.5 border border-[var(--borde)] bg-[var(--fondo)] p-3 text-[0.74rem] leading-relaxed text-[var(--texto-suave)]">
+                  Credencial deportiva expedida por Kancha para competencias, torneos y control de
+                  plantilla.
+                </div>
+              )}
+            </div>
+
+            <div className="mt-3 border-t border-dashed border-[var(--borde)] pt-2.5 text-center text-[0.68rem] text-[var(--texto-suave)]">
+              Escanea el QR del anverso para validar autenticidad pública.
             </div>
           </div>
-        )}
+        </div>
       </div>
 
-      {/* Botones de acción del carnet */}
-      <div style={{ display: 'flex', gap: '0.5rem', width: '100%' }}>
+      {/* Acciones bajo la tarjeta: Voltear + único botón de Verificación (o Imprimir si ya está verificado) */}
+      <div className="flex w-full flex-wrap items-center gap-2.5">
         <button
           type="button"
           onClick={() => setVistaReverso((prev) => !prev)}
-          className="boton boton-secundario"
-          style={{ flex: 1, fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}
+          className="boton boton-secundario boton-chico flex-1"
         >
-          <IconoGirar />
-          <span>{vistaReverso ? 'Ver Frente' : 'Ver Reverso / Tutor'}</span>
+          <span className="inline-flex items-center justify-center gap-1.5">
+            <IconoGirar width={15} height={15} />
+            <span>{vistaReverso ? 'Ver frente' : 'Voltear tarjeta'}</span>
+          </span>
         </button>
 
         {!verificado ? (
           <Link
             href="/perfil/verificacion"
-            className="boton boton-primario"
-            style={{ flex: 1, textDecoration: 'none', textAlign: 'center', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}
+            className="boton boton-chico flex-1 no-underline"
           >
-            <IconoVerificacion width={16} height={16} />
-            <span>Verificar Identidad</span>
+            <span className="inline-flex items-center justify-center gap-1.5">
+              <IconoVerificacion width={15} height={15} />
+              <span>Verificar identidad</span>
+            </span>
           </Link>
         ) : (
           <button
             type="button"
             onClick={() => window.print()}
-            className="boton boton-secundario"
-            style={{ fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem' }}
+            className="boton boton-secundario boton-chico flex-1"
             title="Imprimir carnet"
           >
-            <IconoImprimir />
-            <span>Imprimir</span>
+            <span className="inline-flex items-center justify-center gap-1.5">
+              <IconoImprimir width={15} height={15} />
+              <span>Imprimir</span>
+            </span>
           </button>
         )}
       </div>
