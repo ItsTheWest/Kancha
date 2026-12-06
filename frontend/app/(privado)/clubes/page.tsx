@@ -5,8 +5,21 @@ import { obtenerMisClubes } from '../../acciones/clubes';
 export const dynamic = 'force-dynamic';
 
 export default async function PaginaClubes() {
-  await requerirSesion();
+  const perfil = await requerirSesion();
   const misClubes = await obtenerMisClubes();
+
+  const puedeGestionar =
+    perfil.rol === 'propietario' ||
+    misClubes.some(
+      (c) =>
+        c.esPropietario ||
+        c.roles.includes('Administrador') ||
+        c.roles.includes('Entrenador'),
+    );
+
+  if (!puedeGestionar) {
+    redirect('/perfil');
+  }
 
   if (misClubes.length > 0) {
     redirect('/clubes/editar');

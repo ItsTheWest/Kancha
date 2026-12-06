@@ -1,11 +1,14 @@
+import { cookies } from 'next/headers';
+import { COOKIE_CLUB_ACTIVO } from '../../../lib/cookies';
 import { requerirSesion } from '../../../lib/sesion';
 import { formatearTelefono, telefonoInternacional } from '../../../lib/datos-personales';
+import { obtenerMisClubes } from '../../acciones/clubes';
 import { obtenerPerfilCompleto } from '../../acciones/perfil';
 import { CarnetDigital } from '../../componentes/carnet-digital';
+import { MisClubesPerfil } from '../../componentes/mis-clubes-perfil';
 import { etiquetaDeporte, PelotaDeporteSVG } from '../../componentes/pelota-deporte';
 import {
   IconoAlerta,
-  IconoBalon,
   IconoPlantilla,
   IconoVerificacion,
 } from '../../componentes/iconos-deporte';
@@ -16,7 +19,11 @@ export const dynamic = 'force-dynamic';
 
 export default async function PaginaMiPerfil() {
   await requerirSesion();
-  const perfilCompleto = await obtenerPerfilCompleto();
+  const [perfilCompleto, misClubes, cookieStore] = await Promise.all([
+    obtenerPerfilCompleto(),
+    obtenerMisClubes(),
+    cookies(),
+  ]);
 
   if (!perfilCompleto) {
     redirect('/login');
@@ -24,6 +31,8 @@ export default async function PaginaMiPerfil() {
 
   const { usuario, representante, membresias } = perfilCompleto;
   const verificado = usuario.estadoVerificacion === 'verificado';
+  const clubActivoId = cookieStore.get(COOKIE_CLUB_ACTIVO)?.value;
+  const esPropietarioPerfil = usuario.rol === 'propietario' || misClubes.some((c) => c.esPropietario);
 
   return (
     <div
@@ -224,70 +233,13 @@ export default async function PaginaMiPerfil() {
             </div>
           )}
 
-          {/* Tarjeta de Membresías en Clubes */}
-          <div
-            className="tarjeta"
-            style={{
-              padding: '1.5rem',
-              backgroundColor: 'var(--superficie)',
-              border: '1px solid var(--borde)',
-              borderRadius: '1rem',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '1rem',
-            }}
-          >
-            <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0 }}>
-              Clubes Afiliados ({membresias.length})
-            </h3>
-
-            {membresias.length === 0 ? (
-              <p className="suave" style={{ fontSize: '0.85rem', margin: 0 }}>
-                Aún no estás inscrito en ningún club. Solicita al administrador de tu equipo un enlace
-                de invitación o código para unirte.
-              </p>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {membresias.map((m) => (
-                  <div
-                    key={m.miembroId}
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      padding: '0.75rem',
-                      backgroundColor: 'var(--fondo)',
-                      borderRadius: '0.5rem',
-                      border: '1px solid var(--borde)',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                      <IconoBalon width={20} height={20} style={{ color: 'var(--ok)' }} />
-                      <div>
-                        <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{m.clubNombre}</div>
-                        <div className="suave" style={{ fontSize: '0.75rem' }}>
-                          {m.rolNombre || 'Jugador'} · Dorsal #{m.numeroCamiseta ?? '—'}
-                        </div>
-                      </div>
-                    </div>
-
-                    <span
-                      style={{
-                        fontSize: '0.75rem',
-                        padding: '0.2rem 0.5rem',
-                        borderRadius: '0.25rem',
-                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
-                        color: '#10b981',
-                        fontWeight: 600,
-                      }}
-                    >
-                      {m.estado}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          {/* Tarjeta de Clubes del Usuario */}
+          <MisClubesPerfil
+            clubes={misClubes}
+            clubActivoId={clubActivoId}
+            membresias={membresias}
+            esPropietarioPerfil={esPropietarioPerfil}
+          />
         </div>
       </div>
     </div>

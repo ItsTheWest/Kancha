@@ -13,9 +13,14 @@ import { ModalKancha } from './modal-kancha';
 interface SelectorClubProps {
   clubes: ClubItem[];
   clubActivoId?: string;
+  puedeCrearClub?: boolean;
 }
 
-export function SelectorClub({ clubes, clubActivoId }: SelectorClubProps) {
+export function SelectorClub({
+  clubes,
+  clubActivoId,
+  puedeCrearClub = true,
+}: SelectorClubProps) {
   const router = useRouter();
   const [desplegado, setDesplegado] = useState(false);
   const [modalProAbierto, setModalProAbierto] = useState(false);
@@ -90,6 +95,7 @@ export function SelectorClub({ clubes, clubActivoId }: SelectorClubProps) {
   };
 
   if (clubes.length === 0) {
+    if (!puedeCrearClub) return null;
     return (
       <Link
         href="/clubes/nuevo"
@@ -210,33 +216,39 @@ export function SelectorClub({ clubes, clubActivoId }: SelectorClubProps) {
             })}
           </div>
 
-          <div className="kancha-popover__divisor" />
+          {(clubActual?.esPropietario || puedeCrearClub) && (
+            <>
+              <div className="kancha-popover__divisor" />
 
-          <div className="kancha-popover__acciones">
-            {clubActual?.esPropietario && (
-              <Link
-                href="/clubes/editar"
-                role="menuitem"
-                onClick={() => setDesplegado(false)}
-                className="kancha-popover__enlace"
-              >
-                <span className="kancha-popover__icono-caja">
-                  <IconoAjustes width={14} height={14} />
-                </span>
-                <span>Modificar club activo</span>
-              </Link>
-            )}
+              <div className="kancha-popover__acciones">
+                {clubActual?.esPropietario && (
+                  <Link
+                    href="/clubes/editar"
+                    role="menuitem"
+                    onClick={() => setDesplegado(false)}
+                    className="kancha-popover__enlace"
+                  >
+                    <span className="kancha-popover__icono-caja">
+                      <IconoAjustes width={14} height={14} />
+                    </span>
+                    <span>Modificar club activo</span>
+                  </Link>
+                )}
 
-            <button
-              type="button"
-              role="menuitem"
-              onClick={alIntentarCrear}
-              className="kancha-popover__enlace kancha-popover__enlace--acento"
-            >
-              <span className="kancha-popover__icono-caja">+</span>
-              <span>Crear nuevo club</span>
-            </button>
-          </div>
+                {puedeCrearClub && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={alIntentarCrear}
+                    className="kancha-popover__enlace kancha-popover__enlace--acento"
+                  >
+                    <span className="kancha-popover__icono-caja">+</span>
+                    <span>Crear nuevo club</span>
+                  </button>
+                )}
+              </div>
+            </>
+          )}
         </div>
       )}
 

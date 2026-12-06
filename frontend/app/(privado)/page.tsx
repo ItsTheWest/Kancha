@@ -157,71 +157,98 @@ export default async function Inicio() {
   });
 
   const verificado = perfil.estadoVerificacion === 'verificado';
+  const puedeGestionarClub =
+    perfil.rol === 'propietario' ||
+    Boolean(
+      clubActivo?.esPropietario ||
+        clubActivo?.roles.includes('Administrador') ||
+        clubActivo?.roles.includes('Entrenador'),
+    );
   const esquemaActual = alineacionActiva?.esquema || esquemaBase?.nombre || '4-3-3';
   const nombresCategorias = categorias.slice(0, 2).map((c) => c.nombre).join(' · ');
   const [fotoTorneo, fotoPlantilla, fotoCategorias, fotoAlineaciones, fotoPerfil] =
     obtenerFotosPorDeporte(clubActivo?.deporte);
+
+  const contenidoHeroCancha = (
+    <>
+      <div className="kancha-hero-cancha__cabecera">
+        <div>
+          <h1 className="kancha-titulo-equipo kancha-hero-cancha__titulo">
+            {clubActivo?.nombre}
+          </h1>
+          <span className="kancha-hero-cancha__esquema">
+            {esquemaActual} · {clubActivo?.deporte.toUpperCase()}
+            {alineacionActiva?.categoriaNombre ? ` · ${alineacionActiva.categoriaNombre.toUpperCase()}` : ''}
+          </span>
+        </div>
+        <span className="kancha-pill-estado">
+          {alineacionActiva ? alineacionActiva.nombre.toUpperCase() : 'FORMACIÓN BASE'}
+        </span>
+      </div>
+
+      <div className="kancha-cancha-escena">
+        <div className={`kancha-cancha-3d ${claseCanchaDeporte(clubActivo?.deporte)}`}>
+          <div className="kancha-cancha-3d__superficie">
+            <CanchaDeporteSVG deporte={clubActivo?.deporte} />
+          </div>
+
+          {nodosCancha.map((n) => (
+            <div
+              key={n.clave}
+              className={`kancha-nodo-jugador${n.asignado ? ' asignado' : ' vacante'}`}
+              style={{ left: `${n.x}%`, top: `${n.y}%` }}
+              title={n.nombreCompleto ? `${n.nombreCompleto} · ${n.etiqueta}` : n.etiqueta}
+            >
+              <span className="kancha-nodo-jugador__icono-wrap">
+                <IconoJugadorCancha asignado={n.asignado} dorsal={n.dorsal} size={34} />
+                {n.esCapitan && <span className="kancha-nodo-jugador__cap">C</span>}
+              </span>
+              {n.nombre && <span className="kancha-nodo-jugador__nombre">{n.nombre}</span>}
+              <span
+                className={`kancha-nodo-jugador__pos${n.asignado ? '' : ' kancha-nodo-jugador__pos--vacante'}`}
+              >
+                {n.etiqueta}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="kancha-hero-cancha__pie">
+        <span>PIZARRA TÁCTICA</span>
+        <span className="kancha-hero-cancha__cta">
+          {puedeGestionarClub ? 'GESTIONAR ALINEACIÓN →' : 'FORMACIÓN ACTUAL'}
+        </span>
+      </div>
+    </>
+  );
 
   return (
     <main className="kancha-hub">
       {clubActivo ? (
         <div className="kancha-hub-grid">
           {/* PANEL IZQUIERDO PRINCIPAL: PIZARRA / CANCHA 3D EN PERSPECTIVA */}
-          <Link href="/clubes/alineaciones" className="kancha-hero-cancha">
-            <div className="kancha-hero-cancha__cabecera">
-              <div>
-                <h1 className="kancha-titulo-equipo kancha-hero-cancha__titulo">
-                  {clubActivo.nombre}
-                </h1>
-                <span className="kancha-hero-cancha__esquema">
-                  {esquemaActual} · {clubActivo.deporte.toUpperCase()}
-                  {alineacionActiva?.categoriaNombre ? ` · ${alineacionActiva.categoriaNombre.toUpperCase()}` : ''}
-                </span>
-              </div>
-              <span className="kancha-pill-estado">
-                {alineacionActiva ? alineacionActiva.nombre.toUpperCase() : 'FORMACIÓN BASE'}
-              </span>
+          {puedeGestionarClub ? (
+            <Link href="/clubes/alineaciones" className="kancha-hero-cancha">
+              {contenidoHeroCancha}
+            </Link>
+          ) : (
+            <div className="kancha-hero-cancha" style={{ cursor: 'default' }}>
+              {contenidoHeroCancha}
             </div>
-
-            <div className="kancha-cancha-escena">
-              <div className={`kancha-cancha-3d ${claseCanchaDeporte(clubActivo.deporte)}`}>
-                <div className="kancha-cancha-3d__superficie">
-                  <CanchaDeporteSVG deporte={clubActivo.deporte} />
-                </div>
-
-                {nodosCancha.map((n) => (
-                  <div
-                    key={n.clave}
-                    className={`kancha-nodo-jugador${n.asignado ? ' asignado' : ' vacante'}`}
-                    style={{ left: `${n.x}%`, top: `${n.y}%` }}
-                    title={n.nombreCompleto ? `${n.nombreCompleto} · ${n.etiqueta}` : n.etiqueta}
-                  >
-                    <span className="kancha-nodo-jugador__icono-wrap">
-                      <IconoJugadorCancha asignado={n.asignado} dorsal={n.dorsal} size={34} />
-                      {n.esCapitan && <span className="kancha-nodo-jugador__cap">C</span>}
-                    </span>
-                    {n.nombre && <span className="kancha-nodo-jugador__nombre">{n.nombre}</span>}
-                    <span
-                      className={`kancha-nodo-jugador__pos${n.asignado ? '' : ' kancha-nodo-jugador__pos--vacante'}`}
-                    >
-                      {n.etiqueta}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <div className="kancha-hero-cancha__pie">
-              <span>PIZARRA TÁCTICA</span>
-              <span className="kancha-hero-cancha__cta">GESTIONAR ALINEACIÓN →</span>
-            </div>
-          </Link>
+          )}
 
           {/* GRID DERECHO 2x3 DE CONTENEDORES MODULARES */}
           <div className="kancha-bento">
             {/* 1. MI CLUB */}
             <Link
-              href={clubActivo.esPropietario ? '/clubes/editar' : '/clubes/categorias'}
+              href={
+                !puedeGestionarClub
+                  ? '/perfil'
+                  : clubActivo.esPropietario
+                    ? '/clubes/editar'
+                    : '/clubes/categorias'
+              }
               className="kancha-tile"
             >
               <div className="kancha-tile__cuerpo" style={{ justifyContent: 'center', gap: '0.35rem' }}>
@@ -231,7 +258,7 @@ export default async function Inicio() {
                 </strong>
                 <span className="kancha-tile__desc">
                   {clubActivo.ciudad ? clubActivo.ciudad.toUpperCase() : 'SEDE OFICIAL'} ·{' '}
-                  {clubActivo.esPropietario ? 'PROPIETARIO' : 'MIEMBRO'}
+                  {clubActivo.esPropietario ? 'PROPIETARIO' : 'JUGADOR'}
                 </span>
               </div>
               <div className="kancha-tile__arte">
@@ -256,88 +283,102 @@ export default async function Inicio() {
               </div>
             </Link>
 
-            {/* 2. TORNEO */}
-            <Link href="/torneos" className="kancha-tile kancha-tile--imagen">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={fotoTorneo.src}
-                alt=""
-                className="kancha-tile__foto"
-                style={{ objectPosition: fotoTorneo.pos }}
-              />
-              <div className="kancha-tile__cuerpo">
-                <span className="kancha-tile__sub">TORNEO</span>
-                <strong className="kancha-titulo-equipo kancha-tile__titulo">
-                  COMPETENCIAS
-                </strong>
-                <p className="kancha-tile__desc-linea">
-                  Fixture oficial, ligas y tabla de posiciones.
-                </p>
-              </div>
-            </Link>
+            {puedeGestionarClub ? (
+              <>
+                {/* 2. TORNEO */}
+                <Link href="/torneos" className="kancha-tile kancha-tile--imagen">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={fotoTorneo.src}
+                    alt=""
+                    className="kancha-tile__foto"
+                    style={{ objectPosition: fotoTorneo.pos }}
+                  />
+                  <div className="kancha-tile__cuerpo">
+                    <span className="kancha-tile__sub">TORNEO</span>
+                    <strong className="kancha-titulo-equipo kancha-tile__titulo">
+                      COMPETENCIAS
+                    </strong>
+                    <p className="kancha-tile__desc-linea">
+                      Fixture oficial, ligas y tabla de posiciones.
+                    </p>
+                  </div>
+                </Link>
 
-            {/* 3. PLANTILLA */}
-            <Link href="/clubes/plantilla" className="kancha-tile kancha-tile--imagen">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={fotoPlantilla.src}
-                alt=""
-                className="kancha-tile__foto"
-                style={{ objectPosition: fotoPlantilla.pos }}
-              />
-              <div className="kancha-tile__cuerpo">
-                <span className="kancha-tile__sub">PLANTILLA</span>
-                <strong className="kancha-titulo-equipo kancha-tile__titulo">
-                  EQUIPO Y ATLETAS
-                </strong>
-                <p className="kancha-tile__desc-linea">
-                  Atletas activos y cuentas vinculadas.
-                </p>
-              </div>
-            </Link>
+                {/* 3. PLANTILLA */}
+                <Link href="/clubes/plantilla" className="kancha-tile kancha-tile--imagen">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={fotoPlantilla.src}
+                    alt=""
+                    className="kancha-tile__foto"
+                    style={{ objectPosition: fotoPlantilla.pos }}
+                  />
+                  <div className="kancha-tile__cuerpo">
+                    <span className="kancha-tile__sub">PLANTILLA</span>
+                    <strong className="kancha-titulo-equipo kancha-tile__titulo">
+                      EQUIPO Y ATLETAS
+                    </strong>
+                    <p className="kancha-tile__desc-linea">
+                      Atletas activos y cuentas vinculadas.
+                    </p>
+                  </div>
+                </Link>
 
-            {/* 4. CATEGORÍAS */}
-            <Link href="/clubes/categorias" className="kancha-tile kancha-tile--imagen">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={fotoCategorias.src}
-                alt=""
-                className="kancha-tile__foto"
-                style={{ objectPosition: fotoCategorias.pos }}
-              />
-              <div className="kancha-tile__cuerpo">
-                <span className="kancha-tile__sub">CATEGORÍAS</span>
-                <strong className="kancha-titulo-equipo kancha-tile__titulo">
-                  DIVISIONES
-                </strong>
-                <p className="kancha-tile__desc-linea">
-                  {nombresCategorias
-                    ? `Activas: ${nombresCategorias}.`
-                    : 'Organiza las divisiones del club.'}
-                </p>
-              </div>
-            </Link>
+                {/* 4. CATEGORÍAS */}
+                <Link href="/clubes/categorias" className="kancha-tile kancha-tile--imagen">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={fotoCategorias.src}
+                    alt=""
+                    className="kancha-tile__foto"
+                    style={{ objectPosition: fotoCategorias.pos }}
+                  />
+                  <div className="kancha-tile__cuerpo">
+                    <span className="kancha-tile__sub">CATEGORÍAS</span>
+                    <strong className="kancha-titulo-equipo kancha-tile__titulo">
+                      DIVISIONES
+                    </strong>
+                    <p className="kancha-tile__desc-linea">
+                      {nombresCategorias
+                        ? `Activas: ${nombresCategorias}.`
+                        : 'Organiza las divisiones del club.'}
+                    </p>
+                  </div>
+                </Link>
 
-            {/* 5. ALINEACIONES */}
-            <Link href="/clubes/alineaciones" className="kancha-tile kancha-tile--imagen">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={fotoAlineaciones.src}
-                alt=""
-                className="kancha-tile__foto"
-                style={{ objectPosition: fotoAlineaciones.pos }}
-              />
-              <div className="kancha-tile__cuerpo">
-                <span className="kancha-tile__sub">ALINEACIONES</span>
-                <strong className="kancha-titulo-equipo kancha-tile__titulo">
-                  PIZARRA TÁCTICA
-                </strong>
-                <p className="kancha-tile__desc-linea">
-                  {alineaciones.length}{' '}
-                  {alineaciones.length === 1 ? 'formación guardada.' : 'formaciones guardadas.'}
-                </p>
+                {/* 5. ALINEACIONES */}
+                <Link href="/clubes/alineaciones" className="kancha-tile kancha-tile--imagen">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={fotoAlineaciones.src}
+                    alt=""
+                    className="kancha-tile__foto"
+                    style={{ objectPosition: fotoAlineaciones.pos }}
+                  />
+                  <div className="kancha-tile__cuerpo">
+                    <span className="kancha-tile__sub">ALINEACIONES</span>
+                    <strong className="kancha-titulo-equipo kancha-tile__titulo">
+                      PIZARRA TÁCTICA
+                    </strong>
+                    <p className="kancha-tile__desc-linea">
+                      {alineaciones.length}{' '}
+                      {alineaciones.length === 1 ? 'formación guardada.' : 'formaciones guardadas.'}
+                    </p>
+                  </div>
+                </Link>
+              </>
+            ) : (
+              <div className="kancha-tile" style={{ cursor: 'default' }}>
+                <div className="kancha-tile__cuerpo" style={{ width: '100%' }}>
+                  <span className="kancha-tile__sub">UNIRSE A OTRO CLUB</span>
+                  <strong className="kancha-titulo-equipo kancha-tile__titulo">
+                    TENGO UN CÓDIGO
+                  </strong>
+                  <UnirseClubCodigo />
+                </div>
               </div>
-            </Link>
+            )}
 
             {/* 6. MI PERFIL */}
             <Link href="/perfil" className="kancha-tile kancha-tile--imagen">
@@ -360,7 +401,7 @@ export default async function Inicio() {
             </Link>
           </div>
         </div>
-      ) : (
+      ) : puedeGestionarClub ? (
         <div className="kancha-hub-grid">
           <Link href="/clubes/nuevo" className="kancha-hero-cancha">
             <div className="kancha-hero-cancha__cabecera">
@@ -446,6 +487,35 @@ export default async function Inicio() {
               </div>
             </Link>
           </div>
+        </div>
+      ) : (
+        <div className="kancha-bento" style={{ maxWidth: '56rem', margin: '0 auto' }}>
+          <div className="kancha-tile kancha-tile--span2" style={{ cursor: 'default' }}>
+            <div className="kancha-tile__cuerpo" style={{ width: '100%' }}>
+              <span className="kancha-tile__sub">VINCULARSE A UN EQUIPO</span>
+              <strong className="kancha-titulo-equipo kancha-tile__titulo">
+                TENGO UN CÓDIGO DE CLUB
+              </strong>
+              <UnirseClubCodigo />
+            </div>
+          </div>
+
+          <Link href="/perfil" className="kancha-tile kancha-tile--imagen kancha-tile--span2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={fotoPerfil.src}
+              alt=""
+              className="kancha-tile__foto"
+              style={{ objectPosition: fotoPerfil.pos }}
+            />
+            <div className="kancha-tile__cuerpo">
+              <span className="kancha-tile__sub">MI PERFIL</span>
+              <strong className="kancha-titulo-equipo kancha-tile__titulo">{perfil.nombres}</strong>
+              <p className="kancha-tile__desc-linea">
+                {verificado ? 'Identidad verificada' : 'Carnet QR digital'} · #{perfil.codigoPublico}
+              </p>
+            </div>
+          </Link>
         </div>
       )}
     </main>

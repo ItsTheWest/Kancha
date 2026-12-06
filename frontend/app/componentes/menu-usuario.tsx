@@ -14,9 +14,10 @@ import {
 
 interface Props {
   perfil: Perfil;
+  puedeGestionar?: boolean;
 }
 
-export function MenuUsuario({ perfil }: Props) {
+export function MenuUsuario({ perfil, puedeGestionar = true }: Props) {
   const [abierto, setAbierto] = useState(false);
   const contenedorRef = useRef<HTMLDivElement>(null);
 
@@ -121,20 +122,22 @@ export function MenuUsuario({ perfil }: Props) {
               <span className="kancha-popover__icono-caja">
                 <IconoPerfil width={15} height={15} />
               </span>
-              <span>Mi Perfil y Carnet QR</span>
+              <span>Mi Perfil y Clubes</span>
             </Link>
 
-            <Link
-              href="/clubes"
-              role="menuitem"
-              onClick={() => setAbierto(false)}
-              className="kancha-popover__enlace"
-            >
-              <span className="kancha-popover__icono-caja">
-                <IconoClub width={15} height={15} />
-              </span>
-              <span>Mis Clubes</span>
-            </Link>
+            {puedeGestionar && (
+              <Link
+                href="/clubes"
+                role="menuitem"
+                onClick={() => setAbierto(false)}
+                className="kancha-popover__enlace"
+              >
+                <span className="kancha-popover__icono-caja">
+                  <IconoClub width={15} height={15} />
+                </span>
+                <span>Gestionar club</span>
+              </Link>
+            )}
           </div>
 
           <div className="kancha-popover__divisor" />

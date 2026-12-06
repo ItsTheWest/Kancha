@@ -10,7 +10,13 @@ import {
 } from '../../../acciones/clubes';
 import { BotonDeportivo } from '../../../componentes/boton-deportivo';
 import { IconoJugadorCancha } from '../../../componentes/cancha-deporte';
-import { IconoBuscar, IconoEditar, IconoEliminar } from '../../../componentes/iconos-deporte';
+import {
+  IconoBuscar,
+  IconoEditar,
+  IconoEliminar,
+  IconoVincular,
+} from '../../../componentes/iconos-deporte';
+import { ModalConfirmacion } from '../../../componentes/modal-confirmacion';
 import { ModalKancha } from '../../../componentes/modal-kancha';
 import { PaginacionTabla } from '../../../componentes/paginacion-tabla';
 import { SelectorFecha } from '../../../componentes/selector-fecha';
@@ -79,6 +85,7 @@ export function GestorPlantilla({
 
   const [guardando, setGuardando] = useState(false);
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
+  const [miembroPorEliminar, setMiembroPorEliminar] = useState<MiembroPlantilla | null>(null);
   const [codigoCopiadoId, setCodigoCopiadoId] = useState<string | null>(null);
   const [pagina, setPagina] = useState(1);
 
@@ -128,6 +135,25 @@ export function GestorPlantilla({
     setFechaNacimiento('');
     setTelefonoContacto('');
     setRolNombre('Jugador');
+    setEstadoJugador('activo');
+    setModalAbierto(true);
+  }
+
+  function abrirModalVincular(m?: MiembroPlantilla) {
+    setMiembroEditando(null);
+    setModoAlta('usuario');
+    setNombres('');
+    setApellidos('');
+    setIdentificadorUsuario('');
+    setMiembroManualParaVincular(m?.id ?? fichasManualesSinVincular[0]?.id ?? '');
+    setCategoriaId(
+      m?.categoriaId ?? (filtroCategoria !== 'todas' ? filtroCategoria : categorias[0]?.id ?? ''),
+    );
+    setNumeroCamiseta(m?.numeroCamiseta !== null && m?.numeroCamiseta !== undefined ? String(m.numeroCamiseta) : '');
+    setPosicion(m?.posicion ?? '');
+    setFechaNacimiento('');
+    setTelefonoContacto('');
+    setRolNombre(m?.roles[0] ?? 'Jugador');
     setEstadoJugador('activo');
     setModalAbierto(true);
   }
@@ -285,7 +311,9 @@ export function GestorPlantilla({
     }
   }
 
-  async function manejarEliminar(m: MiembroPlantilla) {
+  async function confirmarEliminar() {
+    const m = miembroPorEliminar;
+    if (!m) return;
     setEliminandoId(m.id);
     try {
       const res = await eliminarMiembroAction(clubId, m.id);
@@ -297,6 +325,7 @@ export function GestorPlantilla({
         });
       } else {
         setMiembros((prev) => prev.filter((x) => x.id !== m.id));
+        setMiembroPorEliminar(null);
         mostrarToast({
           tipo: 'exito',
           titulo: 'JUGADOR RETIRADO',
@@ -382,13 +411,22 @@ export function GestorPlantilla({
         </div>
 
         {puedeGestionar && (
-          <BotonDeportivo
-            type="button"
-            onClick={abrirModalCrear}
-            cargando={false}
-            texto="+ Agregar jugador"
-            className="boton boton-chico kancha-btn-crear-rapido"
-          />
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => abrirModalVincular()}
+              className="boton boton-secundario boton-chico"
+            >
+              Vincular real
+            </button>
+            <BotonDeportivo
+              type="button"
+              onClick={abrirModalCrear}
+              cargando={false}
+              texto="+ Agregar jugador"
+              className="boton boton-chico kancha-btn-crear-rapido"
+            />
+          </div>
         )}
       </div>
 
@@ -470,6 +508,18 @@ export function GestorPlantilla({
                     {puedeGestionar && (
                       <td style={{ textAlign: 'right' }}>
                         <div className="kancha-tabla__acciones">
+                          {!m.vinculado && (
+                            <button
+                              type="button"
+                              onClick={() => abrirModalVincular(m)}
+                              className="kancha-btn-icono"
+                              title={`Vincular a ${m.nombres} ${m.apellidos} con cuenta real`}
+                              aria-label={`Vincular a ${m.nombres} ${m.apellidos} con cuenta real`}
+                              disabled={ocupado}
+                            >
+                              <IconoVincular />
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => abrirModalEditar(m)}
@@ -483,7 +533,7 @@ export function GestorPlantilla({
                           {!protegido && (
                             <button
                               type="button"
-                              onClick={() => manejarEliminar(m)}
+                              onClick={() => setMiembroPorEliminar(m)}
                               className="kancha-btn-icono peligro"
                               title={`Retirar a ${m.nombres} ${m.apellidos}`}
                               aria-label={`Retirar a ${m.nombres} ${m.apellidos}`}
@@ -526,6 +576,10 @@ export function GestorPlantilla({
       >
         {!miembroEditando && (
           <div className="kancha-tabs-modo">
+            <span
+              aria-hidden="true"
+              className={`kancha-tabs-modo__indicador${modoAlta === 'usuario' ? ' derecha' : ''}`}
+            />
             <button
               type="button"
               onClick={() => setModoAlta('manual')}
@@ -538,7 +592,7 @@ export function GestorPlantilla({
               onClick={() => setModoAlta('usuario')}
               className={`kancha-tabs-modo__btn${modoAlta === 'usuario' ? ' activo' : ''}`}
             >
-              Vincular cuenta
+              Vincular cuenta real
             </button>
           </div>
         )}
@@ -730,6 +784,33 @@ export function GestorPlantilla({
           </div>
         </form>
       </ModalKancha>
+
+      <ModalConfirmacion
+        abierto={Boolean(miembroPorEliminar)}
+        alCerrar={() => {
+          if (!eliminandoId) setMiembroPorEliminar(null);
+        }}
+        alConfirmar={confirmarEliminar}
+        etiqueta="RETIRAR DE PLANTILLA"
+        titulo="Confirmar retiro"
+        mensaje={
+          miembroPorEliminar ? (
+            <>
+              ¿Seguro que deseas retirar a{' '}
+              <strong>
+                {miembroPorEliminar.nombres} {miembroPorEliminar.apellidos}
+              </strong>{' '}
+              de la plantilla del club?
+            </>
+          ) : (
+            ''
+          )
+        }
+        detalle="El jugador dejará de estar disponible en las convocatorias y alineaciones del club."
+        textoConfirmar="Retirar jugador"
+        textoCargando="Retirando"
+        cargando={Boolean(eliminandoId)}
+      />
     </section>
   );
 }

@@ -11,9 +11,13 @@ import {
 
 interface NavegacionInferiorProps {
   tieneClub?: boolean;
+  puedeGestionar?: boolean;
 }
 
-export function NavegacionInferior({ tieneClub = false }: NavegacionInferiorProps) {
+export function NavegacionInferior({
+  tieneClub = false,
+  puedeGestionar = true,
+}: NavegacionInferiorProps) {
   const ruta = usePathname();
 
   const items = [
@@ -23,18 +27,22 @@ export function NavegacionInferior({ tieneClub = false }: NavegacionInferiorProp
       Icono: IconoInicio,
       activo: ruta === '/',
     },
-    {
-      href: tieneClub ? '/clubes/categorias' : '/clubes/nuevo',
-      etiqueta: 'MI CLUB',
-      Icono: IconoClub,
-      activo: ruta.startsWith('/clubes'),
-    },
-    {
-      href: '/torneos',
-      etiqueta: 'TORNEO',
-      Icono: IconoTrofeo,
-      activo: ruta.startsWith('/torneos'),
-    },
+    ...(puedeGestionar
+      ? [
+          {
+            href: tieneClub ? '/clubes/categorias' : '/clubes/nuevo',
+            etiqueta: 'MI CLUB',
+            Icono: IconoClub,
+            activo: ruta.startsWith('/clubes'),
+          },
+          {
+            href: '/torneos',
+            etiqueta: 'TORNEO',
+            Icono: IconoTrofeo,
+            activo: ruta.startsWith('/torneos'),
+          },
+        ]
+      : []),
     {
       href: '/perfil',
       etiqueta: 'PERFIL',

@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function PaginaEditarClub() {
-  await requerirSesion();
+  const perfil = await requerirSesion();
   const misClubes = await obtenerMisClubes();
 
   const cookieStore = await cookies();
@@ -27,12 +27,19 @@ export default async function PaginaEditarClub() {
     null;
 
   if (!clubActivo) {
+    if (perfil.rol !== 'propietario') {
+      redirect('/perfil');
+    }
     redirect('/clubes/nuevo');
+  }
+
+  if (!clubActivo.esPropietario) {
+    redirect('/perfil');
   }
 
   return (
     <main className="kancha-hub kancha-form-recto">
-      <FormularioEditarClub club={clubActivo} clubes={misClubes} />
+      <FormularioEditarClub club={clubActivo} />
     </main>
   );
 }

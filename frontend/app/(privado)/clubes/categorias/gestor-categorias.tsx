@@ -10,6 +10,7 @@ import {
 } from '../../../acciones/clubes';
 import { BotonDeportivo } from '../../../componentes/boton-deportivo';
 import { IconoBuscar, IconoEditar, IconoEliminar } from '../../../componentes/iconos-deporte';
+import { ModalConfirmacion } from '../../../componentes/modal-confirmacion';
 import { ModalKancha } from '../../../componentes/modal-kancha';
 import { PaginacionTabla } from '../../../componentes/paginacion-tabla';
 import { SelectorPersonalizado } from '../../../componentes/selector-personalizado';
@@ -43,6 +44,7 @@ export function GestorCategorias({
   const [descripcion, setDescripcion] = useState('');
   const [guardando, setGuardando] = useState(false);
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
+  const [categoriaPorEliminar, setCategoriaPorEliminar] = useState<CategoriaClub | null>(null);
   const [pagina, setPagina] = useState(1);
 
   const conteoPorCategoria = useMemo(() => {
@@ -190,7 +192,9 @@ export function GestorCategorias({
     }
   }
 
-  async function manejarEliminar(cat: CategoriaClub) {
+  async function confirmarEliminar() {
+    const cat = categoriaPorEliminar;
+    if (!cat) return;
     setEliminandoId(cat.id);
     try {
       const res = await eliminarCategoriaAction(clubId, cat.id);
@@ -202,6 +206,7 @@ export function GestorCategorias({
         });
       } else {
         setCategorias((prev) => prev.filter((c) => c.id !== cat.id));
+        setCategoriaPorEliminar(null);
         mostrarToast({
           tipo: 'exito',
           titulo: 'CATEGORÍA ELIMINADA',
@@ -326,7 +331,7 @@ export function GestorCategorias({
                             {!cat.esGeneral && (
                               <button
                                 type="button"
-                                onClick={() => manejarEliminar(cat)}
+                                onClick={() => setCategoriaPorEliminar(cat)}
                                 className="kancha-btn-icono peligro"
                                 title={`Eliminar ${cat.nombre}`}
                                 aria-label={`Eliminar ${cat.nombre}`}
@@ -430,6 +435,30 @@ export function GestorCategorias({
           </div>
         </form>
       </ModalKancha>
+
+      <ModalConfirmacion
+        abierto={Boolean(categoriaPorEliminar)}
+        alCerrar={() => {
+          if (!eliminandoId) setCategoriaPorEliminar(null);
+        }}
+        alConfirmar={confirmarEliminar}
+        etiqueta="ELIMINAR DIVISIÓN"
+        titulo="Confirmar eliminación"
+        mensaje={
+          categoriaPorEliminar ? (
+            <>
+              ¿Seguro que deseas eliminar la categoría{' '}
+              <strong>{categoriaPorEliminar.nombre}</strong>?
+            </>
+          ) : (
+            ''
+          )
+        }
+        detalle="Los jugadores asignados a esta división conservarán su historial en el club."
+        textoConfirmar="Eliminar categoría"
+        textoCargando="Eliminando"
+        cargando={Boolean(eliminandoId)}
+      />
     </section>
   );
 }

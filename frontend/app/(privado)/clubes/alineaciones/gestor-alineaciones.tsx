@@ -25,10 +25,12 @@ import {
   IconoJugadorCancha,
 } from '../../../componentes/cancha-deporte';
 import { IconoEliminar } from '../../../componentes/iconos-deporte';
+import { ModalConfirmacion } from '../../../componentes/modal-confirmacion';
 import { ModalKancha } from '../../../componentes/modal-kancha';
 import { PaginacionTabla } from '../../../componentes/paginacion-tabla';
 import { SelectorPersonalizado } from '../../../componentes/selector-personalizado';
 import { useToast } from '../../../componentes/toast-deportivo';
+import { TourGuiado, type PasoTour } from '../../../componentes/tour-guiado';
 
 interface Props {
   clubId: string;
@@ -60,7 +62,19 @@ interface EstadoArrastre {
   targetIndice: number | null;
 }
 
+interface EstadoArrastreLista {
+  miembroId: string;
+  startClientX: number;
+  startClientY: number;
+  clientX: number;
+  clientY: number;
+  activo: boolean;
+  targetSlotIndice: number | null;
+  targetSuplentes: boolean;
+}
+
 const RADIO_IMAN_PCT = 14;
+const RADIO_IMAN_LISTA_PCT = 24;
 
 function construirSlotsDesdeEsquema(esquemaNombre: string, deporte: string): SlotEnCancha[] {
   const disponibles = esquemasParaDeporte(deporte);
@@ -198,39 +212,30 @@ export function GestorAlineaciones({
 
   const [slotSeleccionado, setSlotSeleccionado] = useState<number | null>(0);
   const [tabLateral, setTabLateral] = useState<'titulares' | 'suplentes'>('titulares');
-  const [mostrarTodaPlantilla, setMostrarTodaPlantilla] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [fijandoId, setFijandoId] = useState<string | null>(null);
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
+  const [alineacionPorEliminar, setAlineacionPorEliminar] = useState<AlineacionClub | null>(null);
+  const [slotPorVaciar, setSlotPorVaciar] = useState<SlotEnCancha | null>(null);
   const [paginaAlineaciones, setPaginaAlineaciones] = useState(1);
-  const [tooltipAyudaAbierto, setTooltipAyudaAbierto] = useState(false);
+  const [tourAbierto, setTourAbierto] = useState(false);
 
-  // Drag & Drop magnetizado en la cancha
+  // Drag & Drop magnetizado en la cancha y desde la lista de jugadores + refs de tour guiado
+  const canchaPanelRef = useRef<HTMLElement>(null);
+  const accionesBarraRef = useRef<HTMLDivElement>(null);
+  const listaPanelRef = useRef<HTMLElement>(null);
+  const lateralPanelRef = useRef<HTMLElement>(null);
   const canchaRef = useRef<HTMLDivElement>(null);
-  const tooltipRef = useRef<HTMLDivElement>(null);
   const arrastreRef = useRef<EstadoArrastre | null>(null);
+  const arrastreListaRef = useRef<EstadoArrastreLista | null>(null);
   const suprimirClickRef = useRef(false);
-
-  useEffect(() => {
-    if (!tooltipAyudaAbierto) return;
-    const alCerrar = (e: MouseEvent) => {
-      if (tooltipRef.current && !tooltipRef.current.contains(e.target as Node)) {
-        setTooltipAyudaAbierto(false);
-      }
-    };
-    const alEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setTooltipAyudaAbierto(false);
-    };
-    document.addEventListener('mousedown', alCerrar);
-    window.addEventListener('keydown', alEsc);
-    return () => {
-      document.removeEventListener('mousedown', alCerrar);
-      window.removeEventListener('keydown', alEsc);
-    };
-  }, [tooltipAyudaAbierto]);
+  const titularRowRefs = useRef<Record<number, HTMLTableRowElement | null>>({});
+  const tabSuplentesRef = useRef<HTMLButtonElement | null>(null);
+  const zonaSuplentesRef = useRef<HTMLDivElement | null>(null);
   const slotsRef = useRef(slots);
   slotsRef.current = slots;
   const [arrastre, setArrastre] = useState<EstadoArrastre | null>(null);
+  const [arrastreLista, setArrastreLista] = useState<EstadoArrastreLista | null>(null);
 
   const snapshotActual = useMemo(
     () =>
@@ -343,6 +348,114 @@ export function GestorAlineaciones({
     };
   }, []);
 
+  useEffect(() => {
+    function puntoDentro(rect: DOMRect | undefined, x: number, y: number, pad = 0): boolean {
+      if (!rect) return false;
+      return x >= rect.left - pad && x <= rect.right + pad && y >= rect.top - pad && y <= rect.bottom + pad;
+    }
+
+    function manejarMoveLista(e: PointerEvent) {
+      const actual = arrastreListaRef.current;
+      if (!actual) return;
+
+      const distPx = Math.hypot(e.clientX - actual.startClientX, e.clientY - actual.startClientY);
+      if (!actual.activo && distPx < 6) return;
+
+      let targetSlotIndice: number | null = null;
+      let targetSuplentes = false;
+
+      // 1) Posición de titular sobre la cancha (con imán)
+      const canchaRect = canchaRef.current?.getBoundingClientRect();
+      if (canchaRect && canchaRect.width > 0 && canchaRect.height > 0 && puntoDentro(canchaRect, e.clientX, e.clientY, 10)) {
+        const px = Math.max(0, Math.min(100, ((e.clientX - canchaRect.left) / canchaRect.width) * 100));
+        const py = Math.max(0, Math.min(100, ((e.clientY - canchaRect.top) / canchaRect.height) * 100));
+        let mejorDist = RADIO_IMAN_LISTA_PCT;
+        for (const s of slotsRef.current) {
+          const d = Math.hypot(px - s.x, py - s.y);
+          if (d <= mejorDist) {
+            mejorDist = d;
+            targetSlotIndice = s.indice;
+          }
+        }
+      }
+
+      // 2) Fila en tabla de Titulares
+      if (targetSlotIndice === null) {
+        for (const s of slotsRef.current) {
+          const rowEl = titularRowRefs.current[s.indice];
+          if (rowEl && puntoDentro(rowEl.getBoundingClientRect(), e.clientX, e.clientY, 2)) {
+            targetSlotIndice = s.indice;
+            break;
+          }
+        }
+      }
+
+      // 3) Botón de pestaña Suplentes o zona de Suplentes
+      if (targetSlotIndice === null) {
+        if (
+          puntoDentro(tabSuplentesRef.current?.getBoundingClientRect(), e.clientX, e.clientY, 4) ||
+          puntoDentro(zonaSuplentesRef.current?.getBoundingClientRect(), e.clientX, e.clientY, 4)
+        ) {
+          targetSuplentes = true;
+        }
+      }
+
+      const proximo: EstadoArrastreLista = {
+        ...actual,
+        activo: true,
+        clientX: e.clientX,
+        clientY: e.clientY,
+        targetSlotIndice,
+        targetSuplentes,
+      };
+      arrastreListaRef.current = proximo;
+      setArrastreLista(proximo);
+    }
+
+    function manejarUpLista() {
+      const actual = arrastreListaRef.current;
+      if (!actual) return;
+      arrastreListaRef.current = null;
+      setArrastreLista(null);
+
+      if (!actual.activo) return;
+
+      suprimirClickRef.current = true;
+      window.setTimeout(() => {
+        suprimirClickRef.current = false;
+      }, 60);
+
+      if (actual.targetSlotIndice !== null) {
+        const idx = actual.targetSlotIndice;
+        setSlots((prev) =>
+          prev.map((s) => {
+            if (s.indice === idx) return { ...s, miembroId: actual.miembroId };
+            if (s.miembroId === actual.miembroId) return { ...s, miembroId: null, esCapitan: false };
+            return s;
+          }),
+        );
+        setSuplentes((prev) => prev.filter((id) => id !== actual.miembroId));
+        setSlotSeleccionado(idx);
+      } else if (actual.targetSuplentes) {
+        setSlots((prev) =>
+          prev.map((s) =>
+            s.miembroId === actual.miembroId ? { ...s, miembroId: null, esCapitan: false } : s,
+          ),
+        );
+        setSuplentes((prev) => (prev.includes(actual.miembroId) ? prev : [...prev, actual.miembroId]));
+      }
+    }
+
+    window.addEventListener('pointermove', manejarMoveLista);
+    window.addEventListener('pointerup', manejarUpLista);
+    window.addEventListener('pointercancel', manejarUpLista);
+    return () => {
+      window.removeEventListener('pointermove', manejarMoveLista);
+      window.removeEventListener('pointerup', manejarUpLista);
+      window.removeEventListener('pointercancel', manejarUpLista);
+    };
+  }, []);
+
   const mapaMiembros = useMemo(() => {
     const m = new Map<string, MiembroPlantilla>();
     for (const item of miembros) m.set(item.id, item);
@@ -365,10 +478,10 @@ export function GestorAlineaciones({
   const jugadoresElegibles = useMemo(() => {
     return miembros.filter((m) => {
       if (m.estado !== 'activo') return false;
-      if (mostrarTodaPlantilla || !categoriaId) return true;
+      if (!categoriaId) return true;
       return m.categoriaId === categoriaId;
     });
-  }, [miembros, mostrarTodaPlantilla, categoriaId]);
+  }, [miembros, categoriaId]);
 
   const opcionesSuplentes = useMemo(
     () =>
@@ -655,6 +768,24 @@ export function GestorAlineaciones({
     );
   }
 
+  function iniciarArrastreLista(e: React.PointerEvent, miembroId: string, permitirTouch: boolean) {
+    if (!puedeGestionar) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (!permitirTouch && e.pointerType === 'touch') return;
+    if (permitirTouch) e.stopPropagation();
+
+    arrastreListaRef.current = {
+      miembroId,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      clientX: e.clientX,
+      clientY: e.clientY,
+      activo: false,
+      targetSlotIndice: null,
+      targetSuplentes: false,
+    };
+  }
+
   function agregarSuplente(miembroId: string) {
     if (!miembroId) return;
     if (idsEnUso.has(miembroId)) return;
@@ -776,7 +907,9 @@ export function GestorAlineaciones({
     }
   }
 
-  async function manejarEliminar(idObjetivo: string) {
+  async function confirmarEliminarAlineacion() {
+    if (!alineacionPorEliminar) return;
+    const idObjetivo = alineacionPorEliminar.id;
     setEliminandoId(idObjetivo);
     try {
       const res = await eliminarAlineacionAction(clubId, idObjetivo);
@@ -822,6 +955,7 @@ export function GestorAlineaciones({
           }
         }
 
+        setAlineacionPorEliminar(null);
         mostrarToast({
           tipo: 'exito',
           titulo: 'ALINEACIÓN ELIMINADA',
@@ -845,38 +979,71 @@ export function GestorAlineaciones({
     arrastre?.activo && slots[arrastre.origenIndice]?.miembroId
       ? mapaMiembros.get(slots[arrastre.origenIndice].miembroId as string) ?? null
       : null;
+  const jugadorListaArrastrado = arrastreLista?.activo
+    ? mapaMiembros.get(arrastreLista.miembroId) ?? null
+    : null;
+
+  const pasosTour = useMemo<PasoTour[]>(
+    () => [
+      {
+        id: 'cancha',
+        etiqueta: 'ALINEACIÓN INICIAL',
+        titulo: 'Pizarra y formación titular',
+        descripcion:
+          'Aquí ves la distribución inicial de tu equipo. Toca cualquier dorsal para seleccionarlo, arrastra un jugador de una posición a otra para intercambiarlos con imán automático, o pulsa «Configurar» abajo para cambiar el esquema.',
+        obtenerElemento: () => canchaPanelRef.current,
+        preferenciaPosicion: 'derecha',
+      },
+      {
+        id: 'acciones',
+        etiqueta: 'PLANTILLAS TÁCTICAS',
+        titulo: 'Seleccionar o crear alineación',
+        descripcion:
+          'Con «Seleccionar alineación» alternas entre tus formaciones guardadas o marcas la principal para el Inicio. Con «+ Nueva» creas otra alineación para cualquier categoría del club.',
+        obtenerElemento: () => accionesBarraRef.current,
+        preferenciaPosicion: 'abajo',
+      },
+      {
+        id: 'lista',
+        etiqueta: 'ASIGNACIÓN RÁPIDA',
+        titulo: 'Lista de jugadores disponibles',
+        descripcion:
+          'Toca un jugador para asignarlo directamente a la posición seleccionada, o mantenlo presionado y arrástralo (con el ratón o desde ⋮⋮) hacia una posición en la cancha, a la tabla de titulares o a Suplentes.',
+        obtenerElemento: () => listaPanelRef.current,
+        preferenciaPosicion: 'izquierda',
+      },
+      {
+        id: 'titulares',
+        etiqueta: 'CUADRO TITULAR',
+        titulo: 'Titulares y capitán del equipo',
+        descripcion:
+          'En Titulares revisas todas las posiciones del esquema, sus dorsales y designas al capitán. También puedes soltar jugadores arrastrados directamente sobre cualquier fila para colocarlos en ese puesto.',
+        obtenerElemento: () => lateralPanelRef.current,
+        alEntrar: () => setTabLateral('titulares'),
+        preferenciaPosicion: 'izquierda',
+      },
+      {
+        id: 'suplentes',
+        etiqueta: 'BANQUILLO',
+        titulo: 'Convocatoria de suplentes',
+        descripcion:
+          'En Suplentes agregas jugadores desde el selector o soltándolos desde la lista sobre la pestaña o esta zona. Cuando realices cambios, el botón «Guardar» aparecerá abajo a la izquierda.',
+        obtenerElemento: () => lateralPanelRef.current,
+        alEntrar: () => setTabLateral('suplentes'),
+        preferenciaPosicion: 'izquierda',
+      },
+    ],
+    [],
+  );
 
   return (
     <div className="kancha-alineaciones-viewport">
-      {/* IZQUIERDA (ARRIBA A LA IZQUIERDA): CANCHA CON DRAG MAGNETIZADO + PIE CON CONFIGURAR (IZQ) Y GUARDAR (DER) */}
-      <section className="kancha-panel kancha-cancha-columna">
-        <div className="kancha-panel__cabecera--fila relative z-20 mb-2 shrink-0 items-center">
-          <div className="min-w-0">
-            <h2 className="kancha-titulo-equipo kancha-panel__titulo truncate text-[1.18rem]">
-              {nombre.trim() || 'Alineación'} · {esquema}
-            </h2>
-          </div>
-
-          {puedeGestionar && (
-            <div ref={tooltipRef} className="kancha-tooltip-ancla">
-              <button
-                type="button"
-                className={`kancha-tooltip-btn${tooltipAyudaAbierto ? ' activo' : ''}`}
-                onClick={() => setTooltipAyudaAbierto((v) => !v)}
-                aria-label="Recomendación de uso en cancha"
-                aria-expanded={tooltipAyudaAbierto}
-              >
-                ?
-              </button>
-              <div
-                role="tooltip"
-                className={`kancha-tooltip-globo${tooltipAyudaAbierto ? ' abierto' : ''}`}
-              >
-                Arrastra un jugador sobre otra posición para intercambiarlos en la cancha, o toca un
-                dorsal para asignarlo desde la lista.
-              </div>
-            </div>
-          )}
+      {/* IZQUIERDA (ARRIBA A LA IZQUIERDA): CANCHA CON TÍTULO CENTRADO, DRAG MAGNETIZADO Y PIE */}
+      <section ref={canchaPanelRef} className="kancha-panel kancha-cancha-columna">
+        <div className="mb-2 shrink-0 text-center">
+          <h2 className="kancha-titulo-equipo kancha-panel__titulo truncate text-[1.18rem]">
+            {nombre.trim() || 'Alineación'} · {esquema}
+          </h2>
         </div>
 
         <div className="kancha-cancha-ajustada">
@@ -890,7 +1057,10 @@ export function GestorAlineaciones({
               const jugador = slot.miembroId ? mapaMiembros.get(slot.miembroId) : null;
               const seleccionado = slotSeleccionado === slot.indice;
               const esOrigenArrastre = Boolean(arrastre?.activo && arrastre.origenIndice === slot.indice);
-              const esImanDestino = Boolean(arrastre?.activo && arrastre.targetIndice === slot.indice);
+              const esImanDestino = Boolean(
+                (arrastre?.activo && arrastre.targetIndice === slot.indice) ||
+                  (arrastreLista?.activo && arrastreLista.targetSlotIndice === slot.indice),
+              );
               const nombreSolo = jugador ? jugador.nombres.trim().split(/\s+/)[0] : '';
 
               return (
@@ -1021,47 +1191,53 @@ export function GestorAlineaciones({
         )}
       </section>
 
-      {/* DERECHA: ACCIONES COMPACTAS SIN CONTENEDOR + DOS CONTENEDORES */}
+      {/* DERECHA: BOTÓN DE GUÍA AFUERA + ACCIONES COMPACTAS + DOS CONTENEDORES */}
       <div className="kancha-alineaciones-der">
         <div className="kancha-alineacion-hud-botones">
-          <button
-            type="button"
-            onClick={() => setModalSelectorAbierto(true)}
-            className="boton boton-secundario boton-chico"
-          >
-            Seleccionar alineación
-          </button>
-
-          {puedeGestionar && (
-            <BotonDeportivo
+          <div className="kancha-tooltip-ancla">
+            <button
               type="button"
-              onClick={abrirModalNueva}
-              cargando={false}
-              texto="+ Nueva"
-              className="boton boton-chico kancha-btn-crear-rapido"
-            />
-          )}
+              className={`kancha-tooltip-btn${tourAbierto ? ' activo' : ''}`}
+              onClick={() => setTourAbierto(true)}
+              aria-label="Iniciar guía paso a paso de la pizarra"
+              title="Guía interactiva paso a paso"
+            >
+              ?
+            </button>
+            <div role="tooltip" className="kancha-tooltip-globo kancha-tooltip-globo--corto">
+              Ver guía interactiva paso a paso
+            </div>
+          </div>
+
+          <div ref={accionesBarraRef} className="kancha-alineacion-hud-botones__grupo">
+            <button
+              type="button"
+              onClick={() => setModalSelectorAbierto(true)}
+              className="boton boton-secundario boton-chico"
+            >
+              Seleccionar alineación
+            </button>
+
+            {puedeGestionar && (
+              <BotonDeportivo
+                type="button"
+                onClick={abrirModalNueva}
+                cargando={false}
+                texto="+ Nueva"
+                className="boton boton-chico kancha-btn-crear-rapido"
+              />
+            )}
+          </div>
         </div>
 
         {/* Bloque 2 (2 columnas con scroll interno): Asignación | Titulares XI & Suplentes */}
         <div className="kancha-alineaciones-subgrid">
-          <section className="kancha-panel kancha-panel--scroll-interno">
-            <div className="kancha-panel__cabecera--fila mb-2 shrink-0">
-              <div>
-                <span className="kancha-panel__etiqueta">ASIGNACIÓN EN CANCHA</span>
-                <h3 className="kancha-titulo-equipo kancha-panel__titulo text-[1.1rem]">
-                  {slotActivo ? `Posición: ${slotActivo.etiqueta}` : 'Selecciona un dorsal'}
-                </h3>
-              </div>
-
-              <label className="kancha-check-compacto">
-                <input
-                  type="checkbox"
-                  checked={mostrarTodaPlantilla}
-                  onChange={(e) => setMostrarTodaPlantilla(e.target.checked)}
-                />
-                <span>Todo el club</span>
-              </label>
+          <section ref={listaPanelRef} className="kancha-panel kancha-panel--scroll-interno">
+            <div className="mb-2 shrink-0">
+              <span className="kancha-panel__etiqueta">ASIGNACIÓN EN CANCHA</span>
+              <h3 className="kancha-titulo-equipo kancha-panel__titulo text-[1.1rem]">
+                {slotActivo ? `Posición: ${slotActivo.etiqueta}` : 'Selecciona un dorsal'}
+              </h3>
             </div>
 
             {slotActivo?.miembroId && puedeGestionar && (
@@ -1075,7 +1251,7 @@ export function GestorAlineaciones({
                 </button>
                 <button
                   type="button"
-                  onClick={() => limpiarSlot(slotActivo.indice)}
+                  onClick={() => setSlotPorVaciar(slotActivo)}
                   className="kancha-btn-inline peligro"
                 >
                   Vaciar
@@ -1095,26 +1271,33 @@ export function GestorAlineaciones({
                 </div>
               ) : jugadoresElegibles.length === 0 ? (
                 <div className="kancha-vacio">
-                  Sin atletas activos en esta categoría. Marca &quot;Todo el club&quot;.
+                  Sin atletas activos en esta categoría.
                 </div>
               ) : (
                 <div className="kancha-elegibles-lista">
                   {jugadoresElegibles.map((j) => {
                     const asignadoAqui = slotActivo.miembroId === j.id;
                     const asignadoOtro = idsEnUso.has(j.id) && !asignadoAqui;
+                    const estaArrastrando = Boolean(
+                      arrastreLista?.activo && arrastreLista.miembroId === j.id,
+                    );
 
                     return (
                       <button
                         key={j.id}
                         type="button"
                         disabled={!puedeGestionar}
-                        onClick={() => puedeGestionar && asignarJugadorASlot(slotActivo.indice, j.id)}
-                        className={`kancha-elegible-card${asignadoAqui ? ' activo' : ''}`}
+                        onPointerDown={(e) => iniciarArrastreLista(e, j.id, false)}
+                        onClick={() => {
+                          if (suprimirClickRef.current) return;
+                          if (puedeGestionar) asignarJugadorASlot(slotActivo.indice, j.id);
+                        }}
+                        className={`kancha-elegible-card${asignadoAqui ? ' activo' : ''}${estaArrastrando ? ' arrastrando' : ''}`}
                       >
                         <span className="kancha-elegible-card__dorsal">
                           {j.numeroCamiseta !== null ? `#${j.numeroCamiseta}` : '—'}
                         </span>
-                        <span className="kancha-elegible-card__datos">
+                        <span className="kancha-elegible-card__datos flex-1">
                           <strong>
                             {j.nombres} {j.apellidos}
                           </strong>
@@ -1126,6 +1309,16 @@ export function GestorAlineaciones({
                                 : j.posicion || j.categoriaNombre}
                           </small>
                         </span>
+                        {puedeGestionar && (
+                          <span
+                            className="kancha-elegible-card__grip"
+                            onPointerDown={(e) => iniciarArrastreLista(e, j.id, true)}
+                            title="Arrastrar a cancha o suplentes"
+                            aria-hidden="true"
+                          >
+                            ⋮⋮
+                          </span>
+                        )}
                       </button>
                     );
                   })}
@@ -1134,8 +1327,12 @@ export function GestorAlineaciones({
             </div>
           </section>
 
-          <section className="kancha-panel kancha-panel--scroll-interno">
+          <section ref={lateralPanelRef} className="kancha-panel kancha-panel--scroll-interno">
             <div className="kancha-tabs-modo mb-2 shrink-0">
+              <span
+                aria-hidden="true"
+                className={`kancha-tabs-modo__indicador${tabLateral === 'suplentes' ? ' derecha' : ''}`}
+              />
               <button
                 type="button"
                 onClick={() => setTabLateral('titulares')}
@@ -1144,14 +1341,19 @@ export function GestorAlineaciones({
                 TITULARES ({titularesAsignados}/{slots.length})
               </button>
               <button
+                ref={tabSuplentesRef}
                 type="button"
                 onClick={() => setTabLateral('suplentes')}
-                className={`kancha-tabs-modo__btn${tabLateral === 'suplentes' ? ' activo' : ''}`}
+                className={`kancha-tabs-modo__btn${tabLateral === 'suplentes' ? ' activo' : ''}${arrastreLista?.activo ? ' drop-disponible' : ''}${arrastreLista?.activo && arrastreLista.targetSuplentes ? ' drop-destino' : ''}`}
               >
                 SUPLENTES ({suplentes.length})
               </button>
             </div>
 
+            <div
+              key={tabLateral}
+              className={`kancha-tab-panel ${tabLateral === 'suplentes' ? 'hacia-der' : 'hacia-izq'}`}
+            >
             {tabLateral === 'titulares' ? (
               <div className="kancha-scroll-interno">
                 <div className="kancha-tabla-wrap">
@@ -1168,11 +1370,17 @@ export function GestorAlineaciones({
                       {slots.map((slot) => {
                         const jugador = slot.miembroId ? mapaMiembros.get(slot.miembroId) : null;
                         const seleccionado = slotSeleccionado === slot.indice;
+                        const esDropFila = Boolean(
+                          arrastreLista?.activo && arrastreLista.targetSlotIndice === slot.indice,
+                        );
                         return (
                           <tr
                             key={`row-${slot.indice}-${slot.etiqueta}`}
+                            ref={(el) => {
+                              titularRowRefs.current[slot.indice] = el;
+                            }}
                             onClick={() => puedeGestionar && setSlotSeleccionado(slot.indice)}
-                            className={seleccionado ? 'activa' : undefined}
+                            className={`${seleccionado ? 'activa' : ''}${esDropFila ? ' drop-destino' : ''}`.trim() || undefined}
                           >
                             <td>
                               <span className={`kancha-pos-tag${jugador ? ' asignado' : ''}`}>
@@ -1215,11 +1423,11 @@ export function GestorAlineaciones({
               </div>
             ) : (
               <div
-                className="kancha-scroll-interno"
-                style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}
+                ref={zonaSuplentesRef}
+                className={`kancha-scroll-interno kancha-zona-suplentes flex flex-col gap-2${arrastreLista?.activo ? ' drop-disponible' : ''}${arrastreLista?.activo && arrastreLista.targetSuplentes ? ' drop-destino' : ''}`}
               >
                 {puedeGestionar && opcionesSuplentes.length > 0 && (
-                  <div style={{ flexShrink: 0 }}>
+                  <div className="shrink-0">
                     <SelectorPersonalizado
                       ariaLabel="Convocar suplente al banquillo"
                       placeholder="+ Convocar suplente al banquillo…"
@@ -1232,7 +1440,11 @@ export function GestorAlineaciones({
                 )}
 
                 {suplentes.length === 0 ? (
-                  <div className="kancha-vacio">Sin suplentes convocados todavía.</div>
+                  <div className="kancha-vacio">
+                    {arrastreLista?.activo
+                      ? 'Suelta el jugador aquí para convocarlo como suplente.'
+                      : 'Sin suplentes convocados todavía.'}
+                  </div>
                 ) : (
                   <div className="kancha-suplentes-grid">
                     {suplentes.map((id) => {
@@ -1261,9 +1473,43 @@ export function GestorAlineaciones({
                 )}
               </div>
             )}
+            </div>
           </section>
         </div>
       </div>
+
+      {jugadorListaArrastrado && arrastreLista?.activo && (
+        <div
+          className={`kancha-drag-nodo${arrastreLista.targetSlotIndice !== null || arrastreLista.targetSuplentes ? ' imantado' : ''}`}
+          style={{
+            left: `${arrastreLista.clientX}px`,
+            top: `${arrastreLista.clientY}px`,
+          }}
+          aria-hidden="true"
+        >
+          <span className="pizarra-slot__icono">
+            <IconoJugadorCancha
+              asignado
+              dorsal={
+                jugadorListaArrastrado.numeroCamiseta !== null
+                  ? String(jugadorListaArrastrado.numeroCamiseta)
+                  : jugadorListaArrastrado.nombres[0]?.toUpperCase()
+              }
+              size={36}
+            />
+          </span>
+          <span className="kancha-nodo-jugador__nombre">
+            {jugadorListaArrastrado.nombres.trim().split(/\s+/)[0]}
+          </span>
+          {(arrastreLista.targetSlotIndice !== null || arrastreLista.targetSuplentes) && (
+            <span className="kancha-nodo-jugador__pos">
+              {arrastreLista.targetSlotIndice !== null
+                ? slots[arrastreLista.targetSlotIndice]?.etiqueta
+                : 'SUP'}
+            </span>
+          )}
+        </div>
+      )}
 
       {/* MODAL 1: SELECCIONAR ALINEACIÓN GUARDADA */}
       <ModalKancha
@@ -1330,7 +1576,7 @@ export function GestorAlineaciones({
                       {puedeGestionar && (
                         <button
                           type="button"
-                          onClick={() => manejarEliminar(a.id)}
+                          onClick={() => setAlineacionPorEliminar(a)}
                           className="kancha-btn-icono peligro"
                           title={`Eliminar ${a.nombre}`}
                           aria-label={`Eliminar ${a.nombre}`}
@@ -1465,6 +1711,62 @@ export function GestorAlineaciones({
           </div>
         </form>
       </ModalKancha>
+      <ModalConfirmacion
+        abierto={Boolean(slotPorVaciar)}
+        alCerrar={() => setSlotPorVaciar(null)}
+        alConfirmar={() => {
+          if (slotPorVaciar) {
+            limpiarSlot(slotPorVaciar.indice);
+          }
+          setSlotPorVaciar(null);
+        }}
+        etiqueta="VACIAR POSICIÓN"
+        titulo="Confirmar vaciado"
+        mensaje={
+          slotPorVaciar ? (
+            <>
+              ¿Quieres vaciar la posición <strong>{slotPorVaciar.etiqueta}</strong>
+              {slotPorVaciar.miembroId && mapaMiembros.get(slotPorVaciar.miembroId)
+                ? ` y quitar a ${mapaMiembros.get(slotPorVaciar.miembroId)?.nombres} ${mapaMiembros.get(slotPorVaciar.miembroId)?.apellidos}`
+                : ''}
+              ?
+            </>
+          ) : (
+            ''
+          )
+        }
+        textoConfirmar="Vaciar posición"
+      />
+
+      <ModalConfirmacion
+        abierto={Boolean(alineacionPorEliminar)}
+        alCerrar={() => {
+          if (!eliminandoId) setAlineacionPorEliminar(null);
+        }}
+        alConfirmar={confirmarEliminarAlineacion}
+        etiqueta="ELIMINAR ALINEACIÓN"
+        titulo="Confirmar eliminación"
+        mensaje={
+          alineacionPorEliminar ? (
+            <>
+              ¿Seguro que deseas eliminar la alineación{' '}
+              <strong>{alineacionPorEliminar.nombre}</strong>?
+            </>
+          ) : (
+            ''
+          )
+        }
+        detalle="Esta acción no se puede deshacer."
+        textoConfirmar="Eliminar alineación"
+        textoCargando="Eliminando"
+        cargando={Boolean(eliminandoId)}
+      />
+
+      <TourGuiado
+        abierto={tourAbierto}
+        pasos={pasosTour}
+        alCerrar={() => setTourAbierto(false)}
+      />
     </div>
   );
 }

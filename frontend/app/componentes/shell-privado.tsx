@@ -120,54 +120,32 @@ export function ShellPrivado({
 
   const esOnboarding = ruta.startsWith('/completar-perfil') || ruta.startsWith('/verificar-correo');
 
-  if (esOnboarding) {
-    return (
-      <div
-        className="kancha-onboarding"
-        data-tema-privado={modoEfectivo === 'claro' ? 'claro' : 'oscuro'}
-      >
-        <FondoRegistro />
-
-        <header className="kancha-onboarding__barra">
-          <div className="kancha-onboarding__acciones">
-            <form action={cerrarSesion}>
-              <button type="submit" className="kancha-onboarding__salir">
-                <IconoSalir width={16} height={16} />
-                <span>Salir</span>
-              </button>
-            </form>
-          </div>
-        </header>
-
-        <div className="kancha-onboarding__centro">
-          <div className="kancha-onboarding__marco">
-            <div className="kancha-onboarding__logo">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={modoEfectivo === 'claro' ? '/kancha-wordmark-oscuro.png' : '/kancha-wordmark-claro.png'}
-                alt="Kancha"
-                className="kancha-onboarding__wordmark"
-              />
-            </div>
-            {children}
-          </div>
-        </div>
-      </div>
+  const esPropietarioCuenta =
+    perfil.rol === 'propietario' || clubes.some((c) => c.esPropietario);
+  const esGestorOPropietario =
+    perfil.rol === 'propietario' ||
+    Boolean(
+      clubActivo?.esPropietario ||
+        clubActivo?.roles.includes('Administrador') ||
+        clubActivo?.roles.includes('Entrenador'),
     );
-  }
 
   const seccionActiva = detectarSeccion(ruta);
   const tituloHeader = tituloPorSeccion(seccionActiva, clubActivo);
 
   const menuPrincipal = [
     { id: 'inicio' as const, href: '/', etiqueta: 'INICIO', Icono: IconoInicio },
-    {
-      id: 'club' as const,
-      href: clubActivo ? '/clubes/categorias' : '/clubes/nuevo',
-      etiqueta: 'MI CLUB',
-      Icono: IconoClub,
-    },
-    { id: 'torneo' as const, href: '/torneos', etiqueta: 'TORNEO', Icono: IconoTrofeo },
+    ...(esGestorOPropietario
+      ? [
+          {
+            id: 'club' as const,
+            href: clubActivo ? '/clubes/categorias' : '/clubes/nuevo',
+            etiqueta: 'MI CLUB',
+            Icono: IconoClub,
+          },
+          { id: 'torneo' as const, href: '/torneos', etiqueta: 'TORNEO', Icono: IconoTrofeo },
+        ]
+      : []),
     { id: 'perfil' as const, href: '/perfil', etiqueta: 'PERFIL', Icono: IconoPerfil },
   ];
 
@@ -177,12 +155,14 @@ export function ShellPrivado({
   > = {
     inicio: [
       { href: '/', etiqueta: 'CENTRAL', activo: ruta === '/' },
-      ...(clubActivo
+      ...(esGestorOPropietario && clubActivo
         ? [
             { href: '/clubes/alineaciones', etiqueta: 'PIZARRA', activo: false },
             { href: '/clubes/plantilla', etiqueta: 'PLANTILLA', activo: false },
           ]
-        : [{ href: '/clubes/nuevo', etiqueta: 'CREAR MI CLUB', activo: false }]),
+        : esPropietarioCuenta
+          ? [{ href: '/clubes/nuevo', etiqueta: 'CREAR MI CLUB', activo: false }]
+          : []),
     ],
     club: clubActivo
       ? [
@@ -206,7 +186,7 @@ export function ShellPrivado({
   };
 
   const subopcionesActivas = subopcionesPorSeccion[seccionActiva];
-  const mostrarSubheader = seccionActiva !== 'inicio';
+  const mostrarSubheader = !esOnboarding && seccionActiva !== 'inicio';
   const indiceActivo = subopcionesActivas.findIndex((s) => s.activo);
 
   const recalcularIndicador = useCallback(() => {
@@ -255,6 +235,42 @@ export function ShellPrivado({
     };
   }, [mostrarSubheader, recalcularIndicador]);
 
+  if (esOnboarding) {
+    return (
+      <div
+        className="kancha-onboarding"
+        data-tema-privado={modoEfectivo === 'claro' ? 'claro' : 'oscuro'}
+      >
+        <FondoRegistro />
+
+        <header className="kancha-onboarding__barra">
+          <div className="kancha-onboarding__acciones">
+            <form action={cerrarSesion}>
+              <button type="submit" className="kancha-onboarding__salir">
+                <IconoSalir width={16} height={16} />
+                <span>Salir</span>
+              </button>
+            </form>
+          </div>
+        </header>
+
+        <div className="kancha-onboarding__centro">
+          <div className="kancha-onboarding__marco">
+            <div className="kancha-onboarding__logo">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={modoEfectivo === 'claro' ? '/kancha-wordmark-oscuro.png' : '/kancha-wordmark-claro.png'}
+                alt="Kancha"
+                className="kancha-onboarding__wordmark"
+              />
+            </div>
+            {children}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       className={`kancha-shell kancha-shell--tablero${mostrarSubheader ? '' : ' kancha-shell--sin-subnav'}`}
@@ -300,7 +316,11 @@ export function ShellPrivado({
         </div>
 
         <div className="kancha-header__der">
-          <SelectorClub clubes={clubes} clubActivoId={clubActivo?.id} />
+          <SelectorClub
+            clubes={clubes}
+            clubActivoId={clubActivo?.id}
+            puedeCrearClub={esPropietarioCuenta}
+          />
 
           {/* 3 Modos de apariencia: Claro, Oscuro y Personalizado */}
           <div className="kancha-modos-tema" role="group" aria-label="Modo de color">
@@ -338,7 +358,7 @@ export function ShellPrivado({
             )}
           </div>
 
-          <MenuUsuario perfil={perfil} />
+          <MenuUsuario perfil={perfil} puedeGestionar={esGestorOPropietario} />
         </div>
       </header>
 
@@ -422,7 +442,10 @@ export function ShellPrivado({
         </div>
       </div>
 
-      <NavegacionInferior tieneClub={Boolean(clubActivo)} />
+      <NavegacionInferior
+        tieneClub={Boolean(clubActivo)}
+        puedeGestionar={esGestorOPropietario}
+      />
     </div>
   );
 }

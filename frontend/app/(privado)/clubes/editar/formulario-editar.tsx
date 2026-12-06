@@ -1,7 +1,5 @@
 'use client';
 
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useActionState, useEffect, useRef, useState } from 'react';
 import type { ClubItem } from '../../../../lib/api';
 import {
@@ -11,7 +9,7 @@ import {
   limpiarTemaDinamico,
   type OpcionPaleta,
 } from '../../../../lib/tema';
-import { actualizarClubAction, cambiarClubActivo } from '../../../acciones/clubes';
+import { actualizarClubAction } from '../../../acciones/clubes';
 import {
   resumirErroresFormulario,
   useToast,
@@ -24,16 +22,12 @@ import { analizarYProcesarLogo } from '../../../lib/extractor-logo';
 
 interface FormularioEditarClubProps {
   club: ClubItem;
-  clubes: ClubItem[];
 }
 
-export function FormularioEditarClub({ club, clubes }: FormularioEditarClubProps) {
-  const router = useRouter();
+export function FormularioEditarClub({ club }: FormularioEditarClubProps) {
   const { mostrarToast } = useToast();
   const formRef = useRef<HTMLFormElement>(null);
   const [estado, accion, pendiente] = useActionState(actualizarClubAction, undefined);
-  const [cambiandoId, setCambiandoId] = useState<string | null>(null);
-  const tieneClubPropio = clubes.some((c) => c.esPropietario);
 
   useEffect(() => {
     if (!estado) return;
@@ -147,25 +141,6 @@ export function FormularioEditarClub({ club, clubes }: FormularioEditarClubProps
   };
 
   const textoBotonPrimario = calcularContrasteTexto(colores[0]);
-
-  const alCambiarClubLista = async (id: string) => {
-    if (id === club.id) return;
-    setCambiandoId(id);
-    try {
-      const elegido = clubes.find((c) => c.id === id);
-      await cambiarClubActivo(id);
-      if (elegido) {
-        mostrarToast({
-          tipo: 'info',
-          titulo: 'CLUB ACTIVO',
-          mensaje: `Cambiaste a ${elegido.nombre}.`,
-        });
-      }
-      router.refresh();
-    } finally {
-      setCambiandoId(null);
-    }
-  };
 
   return (
     <form ref={formRef} action={accion} className="kancha-split-derecha" noValidate>
@@ -353,55 +328,6 @@ export function FormularioEditarClub({ club, clubes }: FormularioEditarClubProps
           >
             Abrir personalizador en vivo
           </button>
-        </div>
-
-        {/* CRUD rápido de clubes del usuario */}
-        <div className="kancha-clubes-crud">
-          <div className="kancha-panel__cabecera--fila" style={{ marginBottom: '0.5rem' }}>
-            <span className="kancha-chips-label">MIS CLUBES ({clubes.length})</span>
-            {!tieneClubPropio && (
-              <Link href="/clubes/nuevo" className="kancha-enlace-tactico">
-                + Crear club
-              </Link>
-            )}
-          </div>
-
-          <div className="kancha-clubes-lista">
-            {clubes.map((item) => {
-              const esActual = item.id === club.id;
-              return (
-                <div
-                  key={item.id}
-                  className={`kancha-club-mini${esActual ? ' activo' : ''}`}
-                >
-                  <div className="kancha-club-mini__info">
-                    <span
-                      className="kancha-club-mini__color"
-                      style={{ backgroundColor: item.colorPrimario || 'var(--ok)' }}
-                    />
-                    <div style={{ minWidth: 0 }}>
-                      <strong className="kancha-titulo-equipo">{item.nombre}</strong>
-                      <small>
-                        {item.deporte.toUpperCase()} · {item.esPropietario ? 'PROPIETARIO' : 'MIEMBRO'}
-                      </small>
-                    </div>
-                  </div>
-                  {esActual ? (
-                    <span className="kancha-badge base">ACTIVO</span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => alCambiarClubLista(item.id)}
-                      className="kancha-btn-inline"
-                      disabled={cambiandoId === item.id}
-                    >
-                      {cambiandoId === item.id ? '…' : 'Activar'}
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
         </div>
       </aside>
 
