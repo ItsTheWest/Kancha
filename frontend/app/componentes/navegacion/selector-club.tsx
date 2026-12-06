@@ -3,12 +3,12 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import type { ClubItem } from '../../lib/api';
-import { calcularContrasteTexto } from '../../lib/tema';
-import { cambiarClubActivo } from '../acciones/clubes';
+import type { ClubItem } from '../../../lib/api';
+import { calcularContrasteTexto } from '../../../lib/tema';
+import { cambiarClubActivo } from '../../acciones/clubes';
 import { AnimacionTema } from './animacion-tema';
-import { IconoAjustes, IconoCheck } from './iconos-deporte';
-import { ModalKancha } from './modal-kancha';
+import { IconoAjustes, IconoCheck } from '../deporte/iconos-deporte';
+import { ModalKancha } from '../ui/modal-kancha';
 
 interface SelectorClubProps {
   clubes: ClubItem[];

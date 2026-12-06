@@ -3,10 +3,10 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import type { ClubItem, DetallePerfilCompleto } from '../../lib/api';
-import { cambiarClubActivo } from '../acciones/clubes';
-import { IconoBalon } from './iconos-deporte';
-import { useToast } from './toast-deportivo';
+import type { ClubItem, DetallePerfilCompleto } from '../../../lib/api';
+import { cambiarClubActivo } from '../../acciones/clubes';
+import { IconoBalon } from '../deporte/iconos-deporte';
+import { useToast } from '../ui/toast-deportivo';
 import { UnirseClubCodigo } from './unirse-club-codigo';
 
 interface MisClubesPerfilProps {

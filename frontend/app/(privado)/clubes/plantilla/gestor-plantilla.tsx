@@ -8,20 +8,20 @@ import {
   eliminarMiembroAction,
   vincularUsuarioClubAction,
 } from '../../../acciones/clubes';
-import { BotonDeportivo } from '../../../componentes/boton-deportivo';
-import { IconoJugadorCancha } from '../../../componentes/cancha-deporte';
+import { BotonDeportivo } from '../../../componentes/ui/boton-deportivo';
+import { IconoJugadorCancha } from '../../../componentes/deporte/cancha-deporte';
 import {
   IconoBuscar,
   IconoEditar,
   IconoEliminar,
   IconoVer,
-} from '../../../componentes/iconos-deporte';
-import { ModalConfirmacion } from '../../../componentes/modal-confirmacion';
-import { ModalKancha } from '../../../componentes/modal-kancha';
-import { PaginacionTabla } from '../../../componentes/paginacion-tabla';
-import { SelectorFecha } from '../../../componentes/selector-fecha';
-import { SelectorPersonalizado } from '../../../componentes/selector-personalizado';
-import { useToast } from '../../../componentes/toast-deportivo';
+} from '../../../componentes/deporte/iconos-deporte';
+import { ModalConfirmacion } from '../../../componentes/ui/modal-confirmacion';
+import { ModalKancha } from '../../../componentes/ui/modal-kancha';
+import { PaginacionTabla } from '../../../componentes/ui/paginacion-tabla';
+import { SelectorFecha } from '../../../componentes/ui/selector-fecha';
+import { SelectorPersonalizado } from '../../../componentes/ui/selector-personalizado';
+import { useToast } from '../../../componentes/ui/toast-deportivo';
 
 interface Props {
   clubId: string;

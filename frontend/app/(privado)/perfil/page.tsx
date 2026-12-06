@@ -4,8 +4,8 @@ import { COOKIE_CLUB_ACTIVO } from '../../../lib/cookies';
 import { requerirSesion } from '../../../lib/sesion';
 import { obtenerMisClubes } from '../../acciones/clubes';
 import { obtenerPerfilCompleto } from '../../acciones/perfil';
-import { CarnetDigital } from '../../componentes/carnet-digital';
-import { MisClubesPerfil } from '../../componentes/mis-clubes-perfil';
+import { CarnetDigital } from '../../componentes/perfil/carnet-digital';
+import { MisClubesPerfil } from '../../componentes/clubes/mis-clubes-perfil';
 
 export const dynamic = 'force-dynamic';
 

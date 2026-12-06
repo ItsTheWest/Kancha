@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import type { ClubItem, Perfil } from '../../lib/api';
-import { clubTieneTemaPersonalizado, type ModoTemaPrivado } from '../../lib/tema';
-import { cerrarSesion } from '../acciones/auth';
+import type { ClubItem, Perfil } from '../../../lib/api';
+import { clubTieneTemaPersonalizado, type ModoTemaPrivado } from '../../../lib/tema';
+import { cerrarSesion } from '../../acciones/auth';
 import {
   IconoBalon,
   IconoClub,
@@ -17,8 +17,8 @@ import {
   IconoSalir,
   IconoSol,
   IconoTrofeo,
-} from './iconos-deporte';
-import { FondoRegistro } from './fondo-registro';
+} from '../deporte/iconos-deporte';
+import { FondoRegistro } from '../acceso/fondo-registro';
 import { MenuUsuario } from './menu-usuario';
 import { NavegacionInferior } from './navegacion-inferior';
 import { SelectorClub } from './selector-club';

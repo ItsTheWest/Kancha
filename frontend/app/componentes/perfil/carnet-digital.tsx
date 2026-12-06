@@ -3,16 +3,16 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import QRCode from 'qrcode';
-import type { DetallePerfilCompleto } from '../../lib/api';
-import { formatearTelefono, telefonoInternacional } from '../../lib/datos-personales';
+import type { DetallePerfilCompleto } from '../../../lib/api';
+import { formatearTelefono, telefonoInternacional } from '../../../lib/datos-personales';
 import {
   IconoAlerta,
   IconoBalon,
   IconoGirar,
   IconoImprimir,
   IconoVerificacion,
-} from './iconos-deporte';
-import { etiquetaDeporte, PelotaDeporteSVG } from './pelota-deporte';
+} from '../deporte/iconos-deporte';
+import { etiquetaDeporte, PelotaDeporteSVG } from '../deporte/pelota-deporte';
 
 interface Props {
   perfilCompleto: DetallePerfilCompleto;

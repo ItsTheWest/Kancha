@@ -2,14 +2,14 @@
 
 import { useActionState, useEffect, useState } from 'react';
 import { crearClubAction } from '../../../acciones/clubes';
-import { BotonDeportivo } from '../../../componentes/boton-deportivo';
-import { IconoClub } from '../../../componentes/iconos-deporte';
-import { ModalPaletaClub } from '../../../componentes/modal-paleta-club';
-import { SelectorPersonalizado } from '../../../componentes/selector-personalizado';
+import { BotonDeportivo } from '../../../componentes/ui/boton-deportivo';
+import { IconoClub } from '../../../componentes/deporte/iconos-deporte';
+import { ModalPaletaClub } from '../../../componentes/clubes/modal-paleta-club';
+import { SelectorPersonalizado } from '../../../componentes/ui/selector-personalizado';
 import {
   resumirErroresFormulario,
   useToast,
-} from '../../../componentes/toast-deportivo';
+} from '../../../componentes/ui/toast-deportivo';
 import { analizarYProcesarLogo } from '../../../lib/extractor-logo';
 import { calcularContrasteTexto, type OpcionPaleta } from '../../../../lib/tema';
 

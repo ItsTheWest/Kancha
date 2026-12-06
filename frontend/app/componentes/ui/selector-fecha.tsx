@@ -6,7 +6,7 @@ import {
   generarOpcionesAnios,
   generarOpcionesDias,
   OPCIONES_MESES,
-} from '../../lib/datos-personales';
+} from '../../../lib/datos-personales';
 import { SelectorPersonalizado, type OpcionSelector } from './selector-personalizado';
 
 interface SelectorFechaProps {

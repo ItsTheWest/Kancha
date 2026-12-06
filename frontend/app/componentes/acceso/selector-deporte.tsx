@@ -1,15 +1,15 @@
 'use client';
 
 import type { CSSProperties } from 'react';
-import { IconoCheck } from './iconos-deporte';
+import { IconoCheck } from '../deporte/iconos-deporte';
 import {
   OPCIONES_DEPORTES,
   PelotaDeporteSVG,
   type DeporteOpcion,
-} from './pelota-deporte';
+} from '../deporte/pelota-deporte';
 
-export { etiquetaDeporte, OPCIONES_DEPORTES, PelotaDeporteSVG } from './pelota-deporte';
-export type { DeporteOpcion, InfoDeporte } from './pelota-deporte';
+export { etiquetaDeporte, OPCIONES_DEPORTES, PelotaDeporteSVG } from '../deporte/pelota-deporte';
+export type { DeporteOpcion, InfoDeporte } from '../deporte/pelota-deporte';
 
 interface SelectorDeporteProps {
   name?: string;

@@ -2,8 +2,8 @@
 
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { CarruselMarca } from './carrusel-marca';
-import { FondoRegistro } from './fondo-registro';
+import { CarruselMarca } from '../acceso/carrusel-marca';
+import { FondoRegistro } from '../acceso/fondo-registro';
 import { BotonTema, PaginaAcceso } from './tema-acceso';
 
 // En /login se muestran dos paneles (formulario + carrusel).

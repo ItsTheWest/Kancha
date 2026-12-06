@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import { useActionState, useEffect, useRef } from 'react';
 import { iniciarSesion } from '../../../acciones/auth';
-import { BotonDeportivo } from '../../../componentes/boton-deportivo';
-import { CampoPassword } from '../../../componentes/campo-password';
-import { resumirErroresFormulario, useToast } from '../../../componentes/toast-deportivo';
+import { BotonDeportivo } from '../../../componentes/ui/boton-deportivo';
+import { CampoPassword } from '../../../componentes/ui/campo-password';
+import { resumirErroresFormulario, useToast } from '../../../componentes/ui/toast-deportivo';
 
 export function FormularioLogin({ siguiente }: { siguiente: string }) {
   const [estado, accion, pendiente] = useActionState(iniciarSesion, undefined);

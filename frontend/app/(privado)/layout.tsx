@@ -9,7 +9,7 @@ import {
   type ModoTemaPrivado,
 } from '../../lib/tema';
 import { obtenerMisClubes } from '../acciones/clubes';
-import { ShellPrivado } from '../componentes/shell-privado';
+import { ShellPrivado } from '../componentes/navegacion/shell-privado';
 
 export const dynamic = 'force-dynamic';
 const COOKIE_MODO_TEMA = 'kancha_modo_tema';

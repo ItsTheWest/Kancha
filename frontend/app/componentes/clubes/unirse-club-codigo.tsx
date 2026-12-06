@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { unirseConCodigoAction } from '../acciones/clubes';
+import { unirseConCodigoAction } from '../../acciones/clubes';
 
 export function UnirseClubCodigo() {
   const router = useRouter();

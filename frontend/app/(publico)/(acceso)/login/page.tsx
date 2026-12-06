@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { rutaSegura } from '../../../../lib/cookies';
-import { DisparadorToast } from '../../../componentes/toast-deportivo';
+import { DisparadorToast } from '../../../componentes/ui/toast-deportivo';
 import { BotonGoogle } from '../../boton-google';
 import { FormularioLogin } from './formulario';
 

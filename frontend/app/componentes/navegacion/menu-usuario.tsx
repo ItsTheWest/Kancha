@@ -2,15 +2,15 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import type { Perfil } from '../../lib/api';
-import { cerrarSesion } from '../acciones/auth';
+import type { Perfil } from '../../../lib/api';
+import { cerrarSesion } from '../../acciones/auth';
 import {
   IconoAlerta,
   IconoCheck,
   IconoClub,
   IconoPerfil,
   IconoSalir,
-} from './iconos-deporte';
+} from '../deporte/iconos-deporte';
 
 interface Props {
   perfil: Perfil;

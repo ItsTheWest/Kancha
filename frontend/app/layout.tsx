@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Barlow_Condensed } from 'next/font/google';
 import type { ReactNode } from 'react';
-import { ProveedorToast } from './componentes/toast-deportivo';
+import { ProveedorToast } from './componentes/ui/toast-deportivo';
 import './globals.css';
 
 const barlowCondensed = Barlow_Condensed({

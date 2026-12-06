@@ -6,9 +6,9 @@ import {
   restablecerPasswordAction,
   validarCodigoRecuperacionAction,
 } from '../../../../acciones/auth';
-import { BotonDeportivo } from '../../../../componentes/boton-deportivo';
-import { CampoPassword } from '../../../../componentes/campo-password';
-import { resumirErroresFormulario, useToast } from '../../../../componentes/toast-deportivo';
+import { BotonDeportivo } from '../../../../componentes/ui/boton-deportivo';
+import { CampoPassword } from '../../../../componentes/ui/campo-password';
+import { resumirErroresFormulario, useToast } from '../../../../componentes/ui/toast-deportivo';
 
 export function FormularioConfirmarRecuperacion({ correoInicial }: { correoInicial: string }) {
   const [estadoValidar, accionValidar, pendienteValidar] = useActionState(

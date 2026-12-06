@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ShellAcceso } from '../../componentes/shell-acceso';
+import { ShellAcceso } from '../../componentes/navegacion/shell-acceso';
 import './acceso.css';
 
 // Agrupa login y registro: comparten el carrusel y el marco de dos paneles.

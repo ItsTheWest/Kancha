@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { DisparadorToast } from '../../../componentes/toast-deportivo';
+import { DisparadorToast } from '../../../componentes/ui/toast-deportivo';
 import { BotonGoogle } from '../../boton-google';
 import { FormularioRegistro } from './formulario';
 

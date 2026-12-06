@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 import { COOKIE_CLUB_ACTIVO } from '../../../lib/cookies';
 import { requerirSesion } from '../../../lib/sesion';
 import { obtenerCategoriasClub, obtenerMisClubes, obtenerPlantillaClub } from '../../acciones/clubes';
-import { IconoCategorias, IconoPlantilla, IconoTrofeo } from '../../componentes/iconos-deporte';
+import { IconoCategorias, IconoPlantilla, IconoTrofeo } from '../../componentes/deporte/iconos-deporte';
 
 export const metadata: Metadata = {
   title: 'Torneo | Kancha',

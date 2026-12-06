@@ -10,14 +10,14 @@ import {
   OPCIONES_MESES,
   OPCIONES_TELEFONO,
 } from '../../../../lib/datos-personales';
-import { BotonDeportivo } from '../../../componentes/boton-deportivo';
-import { CampoPassword } from '../../../componentes/campo-password';
+import { BotonDeportivo } from '../../../componentes/ui/boton-deportivo';
+import { CampoPassword } from '../../../componentes/ui/campo-password';
 import {
   SelectorPersonalizado,
   type OpcionSelector,
-} from '../../../componentes/selector-personalizado';
-import { SelectorRol } from '../../../componentes/selector-rol';
-import { resumirErroresFormulario, useToast } from '../../../componentes/toast-deportivo';
+} from '../../../componentes/ui/selector-personalizado';
+import { SelectorRol } from '../../../componentes/acceso/selector-rol';
+import { resumirErroresFormulario, useToast } from '../../../componentes/ui/toast-deportivo';
 
 export function FormularioRegistro() {
   const [estado, accion, pendiente] = useActionState(registrarse, undefined);

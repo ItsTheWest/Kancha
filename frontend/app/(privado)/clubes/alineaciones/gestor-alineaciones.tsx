@@ -18,19 +18,19 @@ import {
   esquemasParaDeporte,
   type SlotFormacion,
 } from './esquemas-tacticos';
-import { BotonDeportivo } from '../../../componentes/boton-deportivo';
+import { BotonDeportivo } from '../../../componentes/ui/boton-deportivo';
 import {
   CanchaDeporteSVG,
   claseCanchaDeporte,
   IconoJugadorCancha,
-} from '../../../componentes/cancha-deporte';
-import { IconoEliminar } from '../../../componentes/iconos-deporte';
-import { ModalConfirmacion } from '../../../componentes/modal-confirmacion';
-import { ModalKancha } from '../../../componentes/modal-kancha';
-import { PaginacionTabla } from '../../../componentes/paginacion-tabla';
-import { SelectorPersonalizado } from '../../../componentes/selector-personalizado';
-import { useToast } from '../../../componentes/toast-deportivo';
-import { TourGuiado, type PasoTour } from '../../../componentes/tour-guiado';
+} from '../../../componentes/deporte/cancha-deporte';
+import { IconoEliminar } from '../../../componentes/deporte/iconos-deporte';
+import { ModalConfirmacion } from '../../../componentes/ui/modal-confirmacion';
+import { ModalKancha } from '../../../componentes/ui/modal-kancha';
+import { PaginacionTabla } from '../../../componentes/ui/paginacion-tabla';
+import { SelectorPersonalizado } from '../../../componentes/ui/selector-personalizado';
+import { useToast } from '../../../componentes/ui/toast-deportivo';
+import { TourGuiado, type PasoTour } from '../../../componentes/ui/tour-guiado';
 
 interface Props {
   clubId: string;

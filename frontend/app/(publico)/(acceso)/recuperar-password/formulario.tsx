@@ -2,8 +2,8 @@
 
 import { useActionState, useEffect, useRef } from 'react';
 import { solicitarRecuperacionAction } from '../../../acciones/auth';
-import { BotonDeportivo } from '../../../componentes/boton-deportivo';
-import { resumirErroresFormulario, useToast } from '../../../componentes/toast-deportivo';
+import { BotonDeportivo } from '../../../componentes/ui/boton-deportivo';
+import { resumirErroresFormulario, useToast } from '../../../componentes/ui/toast-deportivo';
 
 export function FormularioSolicitarRecuperacion() {
   const [estado, accion, pendiente] = useActionState(solicitarRecuperacionAction, undefined);

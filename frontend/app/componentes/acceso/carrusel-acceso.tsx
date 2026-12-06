@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import './carrusel-acceso.css';
-import { DURACION_SLIDE_MS, SLIDES } from '../../lib/carrusel-acceso';
+import { DURACION_SLIDE_MS, SLIDES } from '../../../lib/carrusel-acceso';
 
 function usaMovimientoReducido() {
   return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

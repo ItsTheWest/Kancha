@@ -14,9 +14,9 @@ import {
   formatearFecha,
   formatearTelefono,
 } from '../../../../lib/datos-personales';
-import { SelectorPersonalizado } from '../../../componentes/selector-personalizado';
-import { SubidorDocumento } from '../../../componentes/subidor-documento';
-import { IconoCheck, IconoVerificacion } from '../../../componentes/iconos-deporte';
+import { SelectorPersonalizado } from '../../../componentes/ui/selector-personalizado';
+import { SubidorDocumento } from '../../../componentes/ui/subidor-documento';
+import { IconoCheck, IconoVerificacion } from '../../../componentes/deporte/iconos-deporte';
 import { verificarIdentidadAdulto, verificarIdentidadMenor } from '../../../acciones/perfil';
 
 interface Props {

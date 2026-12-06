@@ -7,7 +7,7 @@ import {
   IconoInicio,
   IconoPerfil,
   IconoTrofeo,
-} from './iconos-deporte';
+} from '../deporte/iconos-deporte';
 
 interface NavegacionInferiorProps {
   tieneClub?: boolean;

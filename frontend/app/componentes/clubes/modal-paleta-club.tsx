@@ -8,8 +8,8 @@ import {
   calcularVariablesTema,
   type OpcionPaleta,
   type VariablesTema,
-} from '../../lib/tema';
-import { AnimacionTema } from './animacion-tema';
+} from '../../../lib/tema';
+import { AnimacionTema } from '../navegacion/animacion-tema';
 
 interface ModalPaletaClubProps {
   abierto: boolean;

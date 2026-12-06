@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { BotonDeportivo } from '../../componentes/boton-deportivo';
-import { FondoRegistro } from '../../componentes/fondo-registro';
+import { BotonDeportivo } from '../../componentes/ui/boton-deportivo';
+import { FondoRegistro } from '../../componentes/acceso/fondo-registro';
 
 export default function PreviewBotonPage() {
   const [activo, setActivo] = useState(true);

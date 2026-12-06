@@ -9,13 +9,13 @@ import {
   obtenerMisClubes,
   obtenerPlantillaClub,
 } from '../acciones/clubes';
-import { IconoClub } from '../componentes/iconos-deporte';
+import { IconoClub } from '../componentes/deporte/iconos-deporte';
 import {
   CanchaDeporteSVG,
   claseCanchaDeporte,
   IconoJugadorCancha,
-} from '../componentes/cancha-deporte';
-import { UnirseClubCodigo } from '../componentes/unirse-club-codigo';
+} from '../componentes/deporte/cancha-deporte';
+import { UnirseClubCodigo } from '../componentes/clubes/unirse-club-codigo';
 import {
   emparejarTitularesConFormacion,
   esquemasParaDeporte,

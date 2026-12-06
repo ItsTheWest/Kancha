@@ -1,6 +1,6 @@
 'use client';
 
-import { IconoBalon, IconoCheck, IconoClub } from './iconos-deporte';
+import { IconoBalon, IconoCheck, IconoClub } from '../deporte/iconos-deporte';
 
 export type RolUsuario = 'jugador' | 'propietario';
 

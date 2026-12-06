@@ -13,11 +13,11 @@ import { actualizarClubAction } from '../../../acciones/clubes';
 import {
   resumirErroresFormulario,
   useToast,
-} from '../../../componentes/toast-deportivo';
-import { BotonDeportivo } from '../../../componentes/boton-deportivo';
-import { ModalPaletaClub } from '../../../componentes/modal-paleta-club';
-import { IconoClub } from '../../../componentes/iconos-deporte';
-import { etiquetaDeporte, PelotaDeporteSVG } from '../../../componentes/pelota-deporte';
+} from '../../../componentes/ui/toast-deportivo';
+import { BotonDeportivo } from '../../../componentes/ui/boton-deportivo';
+import { ModalPaletaClub } from '../../../componentes/clubes/modal-paleta-club';
+import { IconoClub } from '../../../componentes/deporte/iconos-deporte';
+import { etiquetaDeporte, PelotaDeporteSVG } from '../../../componentes/deporte/pelota-deporte';
 import { analizarYProcesarLogo } from '../../../lib/extractor-logo';
 
 interface FormularioEditarClubProps {

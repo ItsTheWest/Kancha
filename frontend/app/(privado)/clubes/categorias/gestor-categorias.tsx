@@ -8,13 +8,13 @@ import {
   crearCategoriaAction,
   eliminarCategoriaAction,
 } from '../../../acciones/clubes';
-import { BotonDeportivo } from '../../../componentes/boton-deportivo';
-import { IconoBuscar, IconoEditar, IconoEliminar } from '../../../componentes/iconos-deporte';
-import { ModalConfirmacion } from '../../../componentes/modal-confirmacion';
-import { ModalKancha } from '../../../componentes/modal-kancha';
-import { PaginacionTabla } from '../../../componentes/paginacion-tabla';
-import { SelectorPersonalizado } from '../../../componentes/selector-personalizado';
-import { useToast } from '../../../componentes/toast-deportivo';
+import { BotonDeportivo } from '../../../componentes/ui/boton-deportivo';
+import { IconoBuscar, IconoEditar, IconoEliminar } from '../../../componentes/deporte/iconos-deporte';
+import { ModalConfirmacion } from '../../../componentes/ui/modal-confirmacion';
+import { ModalKancha } from '../../../componentes/ui/modal-kancha';
+import { PaginacionTabla } from '../../../componentes/ui/paginacion-tabla';
+import { SelectorPersonalizado } from '../../../componentes/ui/selector-personalizado';
+import { useToast } from '../../../componentes/ui/toast-deportivo';
 
 interface Props {
   clubId: string;

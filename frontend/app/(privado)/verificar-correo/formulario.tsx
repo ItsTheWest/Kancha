@@ -5,8 +5,8 @@ import {
   confirmarVerificacionAction,
   solicitarVerificacionAction,
 } from '../../acciones/auth';
-import { BotonDeportivo } from '../../componentes/boton-deportivo';
-import { resumirErroresFormulario, useToast } from '../../componentes/toast-deportivo';
+import { BotonDeportivo } from '../../componentes/ui/boton-deportivo';
+import { resumirErroresFormulario, useToast } from '../../componentes/ui/toast-deportivo';
 
 export function FormularioVerificarCorreo({ correo }: { correo: string }) {
   const [estadoConf, accionConf, pendienteConf] = useActionState(

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useRef } from 'react';
-import { subirDocumento } from '../acciones/perfil';
+import { subirDocumento } from '../../acciones/perfil';
 
 interface Props {
   etiqueta: string;
