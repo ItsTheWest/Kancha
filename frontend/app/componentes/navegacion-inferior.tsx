@@ -30,7 +30,7 @@ export function NavegacionInferior({
     ...(puedeGestionar
       ? [
           {
-            href: tieneClub ? '/clubes/categorias' : '/clubes/nuevo',
+            href: tieneClub ? '/clubes/plantilla' : '/clubes/nuevo',
             etiqueta: 'MI CLUB',
             Icono: IconoClub,
             activo: ruta.startsWith('/clubes'),

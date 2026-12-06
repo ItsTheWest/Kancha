@@ -3888,6 +3888,7 @@ a {
 }
 
 .kancha-btn-inline.peligro:hover {
+  color: var(--error);
   background: rgba(255, 74, 66, 0.12);
   border-color: var(--error);
 }
@@ -4894,6 +4895,7 @@ input[type='month'] {
 }
 
 .kancha-btn-icono.peligro:hover:not(:disabled) {
+  color: var(--error);
   background: rgba(255, 74, 66, 0.14);
   border-color: var(--error);
 }
@@ -5168,6 +5170,27 @@ input[type='month'] {
 
 .kancha-modal-caja--ancha {
   width: min(40rem, 100%);
+}
+
+.kancha-modal-caja--peligro {
+  border-top-color: #e10600;
+}
+
+.kancha-modal-caja--peligro .kancha-panel__etiqueta {
+  color: #ff4a42;
+}
+
+/* Botones de acciones semánticas específicas (independientes del color general del club) */
+.boton.boton-peligro:not(.boton-secundario),
+.kancha-form-recto .boton.boton-peligro:not(.boton-secundario) {
+  border-color: #dc2626;
+  background: linear-gradient(135deg, #e10600 0%, #991b1b 100%);
+  color: #ffffff;
+}
+
+.boton.boton-peligro:not(.boton-secundario):hover:not(:disabled),
+.kancha-form-recto .boton.boton-peligro:not(.boton-secundario):hover:not(:disabled) {
+  filter: brightness(1.08);
 }
 
 .kancha-modal-cabecera {

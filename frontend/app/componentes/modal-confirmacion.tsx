@@ -15,6 +15,7 @@ interface ModalConfirmacionProps {
   textoConfirmar?: string;
   textoCargando?: string;
   cargando?: boolean;
+  variante?: 'normal' | 'peligro';
 }
 
 export function ModalConfirmacion({
@@ -28,6 +29,7 @@ export function ModalConfirmacion({
   textoConfirmar = 'Confirmar',
   textoCargando = 'Procesando',
   cargando = false,
+  variante = 'peligro',
 }: ModalConfirmacionProps) {
   return (
     <ModalKancha
@@ -36,6 +38,7 @@ export function ModalConfirmacion({
       etiqueta={etiqueta}
       titulo={titulo}
       ariaLabel={titulo}
+      variante={variante}
       deshabilitarCerrar={cargando}
     >
       <div className="flex flex-col gap-3">
@@ -62,7 +65,7 @@ export function ModalConfirmacion({
             cargando={cargando}
             texto={textoConfirmar}
             textoCargando={textoCargando}
-            className="boton boton-chico"
+            className={`boton boton-chico${variante === 'peligro' ? ' boton-peligro' : ''}`}
           />
         </div>
       </div>

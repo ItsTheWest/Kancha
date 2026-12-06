@@ -14,7 +14,7 @@ import {
   IconoBuscar,
   IconoEditar,
   IconoEliminar,
-  IconoVincular,
+  IconoVer,
 } from '../../../componentes/iconos-deporte';
 import { ModalConfirmacion } from '../../../componentes/modal-confirmacion';
 import { ModalKancha } from '../../../componentes/modal-kancha';
@@ -66,10 +66,11 @@ export function GestorPlantilla({
   const [filtroEstado, setFiltroEstado] = useState<string>('todos');
   const [filtroVinculacion, setFiltroVinculacion] = useState<string>('todos');
 
-  // Modal Agregar / Editar
+  // Modales: 1) Agregar / Editar ficha  2) Vincular cuenta real  3) Ver detalles
   const [modalAbierto, setModalAbierto] = useState(false);
+  const [modalVincularAbierto, setModalVincularAbierto] = useState(false);
+  const [miembroDetalle, setMiembroDetalle] = useState<MiembroPlantilla | null>(null);
   const [miembroEditando, setMiembroEditando] = useState<MiembroPlantilla | null>(null);
-  const [modoAlta, setModoAlta] = useState<'manual' | 'usuario'>('manual');
 
   const [nombres, setNombres] = useState('');
   const [apellidos, setApellidos] = useState('');
@@ -104,8 +105,7 @@ export function GestorPlantilla({
     return miembros.filter((m) => {
       if (filtroCategoria !== 'todas' && m.categoriaId !== filtroCategoria) return false;
       if (filtroEstado !== 'todos' && m.estado !== filtroEstado) return false;
-      if (filtroVinculacion === 'verificados' && !m.verificado) return false;
-      if (filtroVinculacion === 'vinculados' && (!m.vinculado || m.verificado)) return false;
+      if (filtroVinculacion === 'vinculados' && !m.vinculado) return false;
       if (filtroVinculacion === 'locales' && m.vinculado) return false;
       if (!q) return true;
       const texto = `${m.nombres} ${m.apellidos} ${m.posicion ?? ''} ${m.numeroCamiseta ?? ''} ${m.codigoVinculacion ?? ''}`.toLowerCase();
@@ -122,11 +122,8 @@ export function GestorPlantilla({
 
   function abrirModalCrear() {
     setMiembroEditando(null);
-    setModoAlta('manual');
     setNombres('');
     setApellidos('');
-    setIdentificadorUsuario('');
-    setMiembroManualParaVincular('');
     setCategoriaId(
       filtroCategoria !== 'todas' ? filtroCategoria : categorias[0]?.id ?? '',
     );
@@ -140,22 +137,17 @@ export function GestorPlantilla({
   }
 
   function abrirModalVincular(m?: MiembroPlantilla) {
-    setMiembroEditando(null);
-    setModoAlta('usuario');
-    setNombres('');
-    setApellidos('');
     setIdentificadorUsuario('');
     setMiembroManualParaVincular(m?.id ?? fichasManualesSinVincular[0]?.id ?? '');
     setCategoriaId(
       m?.categoriaId ?? (filtroCategoria !== 'todas' ? filtroCategoria : categorias[0]?.id ?? ''),
     );
-    setNumeroCamiseta(m?.numeroCamiseta !== null && m?.numeroCamiseta !== undefined ? String(m.numeroCamiseta) : '');
+    setNumeroCamiseta(
+      m?.numeroCamiseta !== null && m?.numeroCamiseta !== undefined ? String(m.numeroCamiseta) : '',
+    );
     setPosicion(m?.posicion ?? '');
-    setFechaNacimiento('');
-    setTelefonoContacto('');
     setRolNombre(m?.roles[0] ?? 'Jugador');
-    setEstadoJugador('activo');
-    setModalAbierto(true);
+    setModalVincularAbierto(true);
   }
 
   function abrirModalEditar(m: MiembroPlantilla) {
@@ -173,6 +165,11 @@ export function GestorPlantilla({
   function cerrarModal() {
     if (guardando) return;
     setModalAbierto(false);
+  }
+
+  function cerrarModalVincular() {
+    if (guardando) return;
+    setModalVincularAbierto(false);
   }
 
   async function manejarGuardarModal(e: React.FormEvent) {
@@ -223,49 +220,49 @@ export function GestorPlantilla({
       return;
     }
 
-    if (modoAlta === 'manual') {
-      if (!nombres.trim() || !apellidos.trim()) {
-        mostrarToast({
-          tipo: 'error',
-          titulo: 'CAMPOS OBLIGATORIOS',
-          mensaje: 'Ingresa nombres y apellidos del jugador.',
-        });
-        return;
-      }
-
-      setGuardando(true);
-      try {
-        const res = await crearMiembroManualAction(clubId, {
-          nombres: nombres.trim(),
-          apellidos: apellidos.trim(),
-          categoriaId: categoriaId || undefined,
-          numeroCamiseta: dorsalNum,
-          posicion: posicion.trim() || undefined,
-          fechaNacimiento: fechaNacimiento || undefined,
-          telefonoContacto: telefonoContacto.trim() || undefined,
-          rolNombre,
-        });
-        if (!res.ok) {
-          mostrarToast({
-            tipo: 'error',
-            titulo: 'NO SE PUDO AGREGAR',
-            mensaje: res.error,
-          });
-        } else {
-          setMiembros((prev) => [...prev, res.miembro]);
-          setModalAbierto(false);
-          mostrarToast({
-            tipo: 'exito',
-            titulo: 'JUGADOR INCORPORADO',
-            mensaje: `${res.miembro.nombres} ${res.miembro.apellidos} agregado · Código: ${res.miembro.codigoVinculacion ?? '—'}`,
-          });
-        }
-      } finally {
-        setGuardando(false);
-      }
+    if (!nombres.trim() || !apellidos.trim()) {
+      mostrarToast({
+        tipo: 'error',
+        titulo: 'CAMPOS OBLIGATORIOS',
+        mensaje: 'Ingresa nombres y apellidos del jugador.',
+      });
       return;
     }
 
+    setGuardando(true);
+    try {
+      const res = await crearMiembroManualAction(clubId, {
+        nombres: nombres.trim(),
+        apellidos: apellidos.trim(),
+        categoriaId: categoriaId || undefined,
+        numeroCamiseta: dorsalNum,
+        posicion: posicion.trim() || undefined,
+        fechaNacimiento: fechaNacimiento || undefined,
+        telefonoContacto: telefonoContacto.trim() || undefined,
+        rolNombre,
+      });
+      if (!res.ok) {
+        mostrarToast({
+          tipo: 'error',
+          titulo: 'NO SE PUDO AGREGAR',
+          mensaje: res.error,
+        });
+      } else {
+        setMiembros((prev) => [...prev, res.miembro]);
+        setModalAbierto(false);
+        mostrarToast({
+          tipo: 'exito',
+          titulo: 'JUGADOR INCORPORADO',
+          mensaje: `${res.miembro.nombres} ${res.miembro.apellidos} agregado · Código: ${res.miembro.codigoVinculacion ?? '—'}`,
+        });
+      }
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  async function manejarVincularSubmit(e: React.FormEvent) {
+    e.preventDefault();
     if (!identificadorUsuario.trim()) {
       mostrarToast({
         tipo: 'error',
@@ -275,6 +272,7 @@ export function GestorPlantilla({
       return;
     }
 
+    const dorsalNum = numeroCamiseta !== '' ? Number(numeroCamiseta) : undefined;
     setGuardando(true);
     try {
       const res = await vincularUsuarioClubAction(clubId, {
@@ -299,7 +297,7 @@ export function GestorPlantilla({
             ? prev.map((m) => (m.id === res.miembro.id ? res.miembro : m))
             : [...prev, res.miembro];
         });
-        setModalAbierto(false);
+        setModalVincularAbierto(false);
         mostrarToast({
           tipo: 'exito',
           titulo: 'CUENTA VINCULADA',
@@ -403,8 +401,7 @@ export function GestorPlantilla({
             alCambiar={setFiltroVinculacion}
             opciones={[
               { valor: 'todos', etiqueta: 'Toda vinculación' },
-              { valor: 'verificados', etiqueta: 'Verificados' },
-              { valor: 'vinculados', etiqueta: 'Sin verificar' },
+              { valor: 'vinculados', etiqueta: 'Vinculados' },
               { valor: 'locales', etiqueta: 'Locales' },
             ]}
           />
@@ -447,7 +444,7 @@ export function GestorPlantilla({
                 <th>ROL</th>
                 <th>ESTADO</th>
                 <th>VINCULACIÓN</th>
-                {puedeGestionar && <th style={{ textAlign: 'right' }}>ACCIONES</th>}
+                <th className="text-right">ACCIONES</th>
               </tr>
             </thead>
             <tbody>
@@ -487,10 +484,8 @@ export function GestorPlantilla({
                       </span>
                     </td>
                     <td>
-                      {m.verificado ? (
-                        <span className="kancha-badge ok">VERIFICADO</span>
-                      ) : m.vinculado ? (
-                        <span className="kancha-badge alerta">SIN VERIFICAR</span>
+                      {m.vinculado ? (
+                        <span className="kancha-badge ok">VINCULADO</span>
                       ) : (
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
                           <span className="kancha-badge base">LOCAL</span>
@@ -505,21 +500,19 @@ export function GestorPlantilla({
                         </div>
                       )}
                     </td>
-                    {puedeGestionar && (
-                      <td style={{ textAlign: 'right' }}>
-                        <div className="kancha-tabla__acciones">
-                          {!m.vinculado && (
-                            <button
-                              type="button"
-                              onClick={() => abrirModalVincular(m)}
-                              className="kancha-btn-icono"
-                              title={`Vincular a ${m.nombres} ${m.apellidos} con cuenta real`}
-                              aria-label={`Vincular a ${m.nombres} ${m.apellidos} con cuenta real`}
-                              disabled={ocupado}
-                            >
-                              <IconoVincular />
-                            </button>
-                          )}
+                    <td className="text-right">
+                      <div className="kancha-tabla__acciones">
+                        <button
+                          type="button"
+                          onClick={() => setMiembroDetalle(m)}
+                          className="kancha-btn-icono"
+                          title={`Ver detalles de ${m.nombres} ${m.apellidos}`}
+                          aria-label={`Ver detalles de ${m.nombres} ${m.apellidos}`}
+                          disabled={ocupado}
+                        >
+                          <IconoVer />
+                        </button>
+                        {puedeGestionar && (
                           <button
                             type="button"
                             onClick={() => abrirModalEditar(m)}
@@ -530,21 +523,21 @@ export function GestorPlantilla({
                           >
                             <IconoEditar />
                           </button>
-                          {!protegido && (
-                            <button
-                              type="button"
-                              onClick={() => setMiembroPorEliminar(m)}
-                              className="kancha-btn-icono peligro"
-                              title={`Retirar a ${m.nombres} ${m.apellidos}`}
-                              aria-label={`Retirar a ${m.nombres} ${m.apellidos}`}
-                              disabled={ocupado}
-                            >
-                              {ocupado ? '…' : <IconoEliminar />}
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    )}
+                        )}
+                        {puedeGestionar && !protegido && (
+                          <button
+                            type="button"
+                            onClick={() => setMiembroPorEliminar(m)}
+                            className="kancha-btn-icono peligro"
+                            title={`Retirar a ${m.nombres} ${m.apellidos}`}
+                            aria-label={`Retirar a ${m.nombres} ${m.apellidos}`}
+                            disabled={ocupado}
+                          >
+                            {ocupado ? '…' : <IconoEliminar />}
+                          </button>
+                        )}
+                      </div>
+                    </td>
                   </tr>
                 );
               })}
@@ -564,7 +557,7 @@ export function GestorPlantilla({
       <ModalKancha
         abierto={modalAbierto}
         alCerrar={cerrarModal}
-        etiqueta={miembroEditando ? 'FICHA DE ATLETA' : 'SCOUTING Y ALTAS'}
+        etiqueta={miembroEditando ? 'FICHA DE ATLETA' : 'PLANTILLA LOCAL'}
         titulo={
           miembroEditando
             ? `Editar: ${miembroEditando.nombres} ${miembroEditando.apellidos}`
@@ -574,31 +567,8 @@ export function GestorPlantilla({
         ancho="ancha"
         deshabilitarCerrar={guardando}
       >
-        {!miembroEditando && (
-          <div className="kancha-tabs-modo">
-            <span
-              aria-hidden="true"
-              className={`kancha-tabs-modo__indicador${modoAlta === 'usuario' ? ' derecha' : ''}`}
-            />
-            <button
-              type="button"
-              onClick={() => setModoAlta('manual')}
-              className={`kancha-tabs-modo__btn${modoAlta === 'manual' ? ' activo' : ''}`}
-            >
-              Registro rápido
-            </button>
-            <button
-              type="button"
-              onClick={() => setModoAlta('usuario')}
-              className={`kancha-tabs-modo__btn${modoAlta === 'usuario' ? ' activo' : ''}`}
-            >
-              Vincular cuenta real
-            </button>
-          </div>
-        )}
-
         <form onSubmit={manejarGuardarModal} className="formulario" noValidate>
-          {(miembroEditando ? !miembroEditando.vinculado : modoAlta === 'manual') && (
+          {(!miembroEditando || !miembroEditando.vinculado) && (
             <div className="par">
               <label>
                 Nombres *
@@ -619,36 +589,6 @@ export function GestorPlantilla({
                   onChange={(e) => setApellidos(e.target.value)}
                   placeholder="Ej: Rojas"
                   maxLength={100}
-                />
-              </label>
-            </div>
-          )}
-
-          {!miembroEditando && modoAlta === 'usuario' && (
-            <div className="par">
-              <label>
-                Correo o Código Público *
-                <input
-                  type="text"
-                  value={identificadorUsuario}
-                  onChange={(e) => setIdentificadorUsuario(e.target.value)}
-                  placeholder="correo@ejemplo.com o #ABC123"
-                  autoFocus
-                />
-              </label>
-              <label>
-                Reclamar ficha local (opcional)
-                <SelectorPersonalizado
-                  ariaLabel="Reclamar ficha local"
-                  valor={miembroManualParaVincular}
-                  alCambiar={setMiembroManualParaVincular}
-                  opciones={[
-                    { valor: '', etiqueta: 'Crear ficha nueva' },
-                    ...fichasManualesSinVincular.map((fm) => ({
-                      valor: fm.id,
-                      etiqueta: `#${fm.numeroCamiseta ?? '—'} ${fm.nombres} ${fm.apellidos} (${fm.categoriaNombre})`,
-                    })),
-                  ]}
                 />
               </label>
             </div>
@@ -686,40 +626,33 @@ export function GestorPlantilla({
             </label>
           </div>
 
-          {(miembroEditando || !miembroManualParaVincular) && (
-            <div className="par">
-              <label>
-                Dorsal / Camiseta
-                <input
-                  type="number"
-                  min={0}
-                  max={999}
-                  value={numeroCamiseta}
-                  onChange={(e) => setNumeroCamiseta(e.target.value)}
-                  placeholder="Ej: 10"
-                />
-              </label>
+          <div className="par">
+            <label>
+              Dorsal / Camiseta (opcional)
+              <input
+                type="number"
+                min={0}
+                max={999}
+                value={numeroCamiseta}
+                onChange={(e) => setNumeroCamiseta(e.target.value)}
+                placeholder="Ej: 10"
+              />
+            </label>
 
-              <label>
-                Posición
-                <input
-                  type="text"
-                  list="kancha-posiciones-sugeridas"
-                  value={posicion}
-                  onChange={(e) => setPosicion(e.target.value)}
-                  placeholder="Ej: Delantero / Base"
-                  maxLength={60}
-                />
-                <datalist id="kancha-posiciones-sugeridas">
-                  {posicionesSugeridas.map((p) => (
-                    <option key={p} value={p} />
-                  ))}
-                </datalist>
-              </label>
-            </div>
-          )}
+            <label>
+              Posición (opcional)
+              <input
+                type="text"
+                list="kancha-posiciones-sugeridas"
+                value={posicion}
+                onChange={(e) => setPosicion(e.target.value)}
+                placeholder="Ej: Delantero / Base"
+                maxLength={60}
+              />
+            </label>
+          </div>
 
-          {!miembroEditando && modoAlta === 'manual' && (
+          {!miembroEditando && (
             <div className="par">
               <label>
                 Nacimiento (opcional)
@@ -771,19 +704,285 @@ export function GestorPlantilla({
             <BotonDeportivo
               type="submit"
               cargando={guardando}
-              texto={
-                miembroEditando
-                  ? 'Guardar cambios'
-                  : modoAlta === 'manual'
-                    ? '+ Incorporar jugador'
-                    : 'Vincular usuario'
-              }
+              texto={miembroEditando ? 'Guardar cambios' : '+ Incorporar jugador'}
               textoCargando="Guardando"
               className="boton boton-chico"
             />
           </div>
         </form>
       </ModalKancha>
+
+      {/* MODAL APARTE: VINCULAR CON CUENTA REAL */}
+      <ModalKancha
+        abierto={modalVincularAbierto}
+        alCerrar={cerrarModalVincular}
+        etiqueta="CONEXIÓN CON KANCHA"
+        titulo="Vincular Cuenta Real"
+        ariaLabel="Vincular cuenta real de Kancha"
+        ancho="ancha"
+        deshabilitarCerrar={guardando}
+      >
+        <form onSubmit={manejarVincularSubmit} className="formulario" noValidate>
+          <div className="par">
+            <label>
+              Correo o Código Público del usuario *
+              <input
+                type="text"
+                value={identificadorUsuario}
+                onChange={(e) => setIdentificadorUsuario(e.target.value)}
+                placeholder="correo@ejemplo.com o #ABC123"
+                autoFocus
+              />
+            </label>
+
+            <label>
+              Ficha de plantilla a vincular (opcional)
+              <SelectorPersonalizado
+                ariaLabel="Ficha local a vincular"
+                valor={miembroManualParaVincular}
+                alCambiar={setMiembroManualParaVincular}
+                opciones={[
+                  { valor: '', etiqueta: 'Crear ficha nueva para este usuario' },
+                  ...fichasManualesSinVincular.map((fm) => ({
+                    valor: fm.id,
+                    etiqueta: `#${fm.numeroCamiseta ?? '—'} ${fm.nombres} ${fm.apellidos} (${fm.categoriaNombre})`,
+                  })),
+                ]}
+              />
+            </label>
+          </div>
+
+          {!miembroManualParaVincular && (
+            <>
+              <div className="par">
+                <label>
+                  División / Equipo
+                  <SelectorPersonalizado
+                    ariaLabel="División o equipo"
+                    valor={categoriaId}
+                    alCambiar={setCategoriaId}
+                    opciones={categorias.map((c) => ({ valor: c.id, etiqueta: c.nombre }))}
+                  />
+                </label>
+
+                <label>
+                  Rol en el club
+                  <SelectorPersonalizado
+                    ariaLabel="Rol en el club"
+                    valor={rolNombre}
+                    alCambiar={setRolNombre}
+                    opciones={
+                      rolesDisponibles.length > 0
+                        ? rolesDisponibles.map((r) => ({ valor: r.nombre, etiqueta: r.nombre }))
+                        : [{ valor: 'Jugador', etiqueta: 'Jugador' }]
+                    }
+                  />
+                </label>
+              </div>
+
+              <div className="par">
+                <label>
+                  Dorsal / Camiseta (opcional)
+                  <input
+                    type="number"
+                    min={0}
+                    max={999}
+                    value={numeroCamiseta}
+                    onChange={(e) => setNumeroCamiseta(e.target.value)}
+                    placeholder="Ej: 10"
+                  />
+                </label>
+
+                <label>
+                  Posición (opcional)
+                  <input
+                    type="text"
+                    list="kancha-posiciones-sugeridas"
+                    value={posicion}
+                    onChange={(e) => setPosicion(e.target.value)}
+                    placeholder="Ej: Delantero / Base"
+                    maxLength={60}
+                  />
+                </label>
+              </div>
+            </>
+          )}
+
+          <div className="kancha-modal-pie">
+            <button
+              type="button"
+              onClick={cerrarModalVincular}
+              className="boton boton-secundario boton-chico"
+              disabled={guardando}
+            >
+              Cancelar
+            </button>
+            <BotonDeportivo
+              type="submit"
+              cargando={guardando}
+              texto="Vincular jugador"
+              textoCargando="Vinculando"
+              className="boton boton-chico"
+            />
+          </div>
+        </form>
+      </ModalKancha>
+
+      {/* MODAL DETALLES DEL JUGADOR */}
+      <ModalKancha
+        abierto={Boolean(miembroDetalle)}
+        alCerrar={() => setMiembroDetalle(null)}
+        etiqueta={
+          miembroDetalle?.vinculado ? 'USUARIO REAL VINCULADO' : 'JUGADOR DE PLANTILLA LOCAL'
+        }
+        titulo={
+          miembroDetalle ? `${miembroDetalle.nombres} ${miembroDetalle.apellidos}` : 'Detalles'
+        }
+        ariaLabel="Detalles del jugador"
+        ancho="ancha"
+      >
+        {miembroDetalle && (
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 border border-[var(--borde)] bg-[var(--fondo)] px-3.5 py-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                {miembroDetalle.vinculado ? (
+                  <>
+                    <span className={`kancha-badge ${miembroDetalle.verificado ? 'ok' : 'alerta'}`}>
+                      {miembroDetalle.verificado
+                        ? 'VINCULADO · VERIFICADO'
+                        : 'VINCULADO · SIN VERIFICAR'}
+                    </span>
+                    <span className="text-xs text-[var(--texto-suave)]">
+                      Conectado a una cuenta real registrada en Kancha.
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <span className="kancha-badge base">JUGADOR DE PLANTILLA</span>
+                    <span className="text-xs text-[var(--texto-suave)]">
+                      Registro local del club sin cuenta de Kancha vinculada todavía.
+                    </span>
+                  </>
+                )}
+              </div>
+              <span className={`kancha-badge ${miembroDetalle.estado === 'activo' ? 'ok' : 'alerta'}`}>
+                {miembroDetalle.estado.toUpperCase()}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <div className="border border-[var(--borde)] bg-[var(--fondo)] px-3 py-2">
+                <span className="kancha-panel__etiqueta">DIVISIÓN</span>
+                <div className="mt-0.5 text-sm font-bold text-[var(--texto)]">
+                  {miembroDetalle.categoriaNombre}
+                </div>
+              </div>
+
+              <div className="border border-[var(--borde)] bg-[var(--fondo)] px-3 py-2">
+                <span className="kancha-panel__etiqueta">ROL EN EL CLUB</span>
+                <div className="mt-0.5 text-sm font-bold text-[var(--texto)]">
+                  {miembroDetalle.roles.join(', ') || 'Jugador'}
+                </div>
+              </div>
+
+              <div className="border border-[var(--borde)] bg-[var(--fondo)] px-3 py-2">
+                <span className="kancha-panel__etiqueta">DORSAL / CAMISETA</span>
+                <div className="mt-0.5 text-sm font-bold text-[var(--texto)]">
+                  {miembroDetalle.numeroCamiseta !== null
+                    ? `#${miembroDetalle.numeroCamiseta}`
+                    : 'Sin dorsal asignado'}
+                </div>
+              </div>
+
+              <div className="border border-[var(--borde)] bg-[var(--fondo)] px-3 py-2">
+                <span className="kancha-panel__etiqueta">POSICIÓN</span>
+                <div className="mt-0.5 text-sm font-bold text-[var(--texto)]">
+                  {miembroDetalle.posicion || 'Sin posición asignada'}
+                </div>
+              </div>
+
+              <div className="border border-[var(--borde)] bg-[var(--fondo)] px-3 py-2">
+                <span className="kancha-panel__etiqueta">FECHA DE NACIMIENTO</span>
+                <div className="mt-0.5 text-sm font-semibold text-[var(--texto)]">
+                  {miembroDetalle.fechaNacimiento || 'Sin registrar'}
+                </div>
+              </div>
+
+              <div className="border border-[var(--borde)] bg-[var(--fondo)] px-3 py-2">
+                <span className="kancha-panel__etiqueta">TELÉFONO</span>
+                <div className="mt-0.5 text-sm font-semibold text-[var(--texto)]">
+                  {miembroDetalle.telefono || 'Sin registrar'}
+                </div>
+              </div>
+
+              {miembroDetalle.vinculado ? (
+                <>
+                  <div className="border border-[var(--borde)] bg-[var(--fondo)] px-3 py-2">
+                    <span className="kancha-panel__etiqueta">CÓDIGO PÚBLICO KANCHA</span>
+                    <div className="mt-0.5 text-sm font-bold text-[var(--ok)]">
+                      {miembroDetalle.codigoPublico ? `#${miembroDetalle.codigoPublico}` : '—'}
+                    </div>
+                  </div>
+
+                  <div className="border border-[var(--borde)] bg-[var(--fondo)] px-3 py-2">
+                    <span className="kancha-panel__etiqueta">CÉDULA / DOCUMENTO</span>
+                    <div className="mt-0.5 text-sm font-semibold text-[var(--texto)]">
+                      {miembroDetalle.cedula || 'Sin registrar'}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="border border-[var(--borde)] bg-[var(--fondo)] px-3 py-2 sm:col-span-2">
+                  <span className="kancha-panel__etiqueta">CÓDIGO DE VINCULACIÓN PARA EL ATLETA</span>
+                  <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
+                    <code className="text-sm font-bold text-[var(--ok)]">
+                      {miembroDetalle.codigoVinculacion || 'No disponible'}
+                    </code>
+                    {miembroDetalle.codigoVinculacion && (
+                      <button
+                        type="button"
+                        onClick={() => copiarCodigo(miembroDetalle)}
+                        className="kancha-btn-inline"
+                      >
+                        {codigoCopiadoId === miembroDetalle.id ? 'COPIADO' : 'COPIAR CÓDIGO'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="kancha-modal-pie">
+              <button
+                type="button"
+                onClick={() => setMiembroDetalle(null)}
+                className="boton boton-secundario boton-chico"
+              >
+                Cerrar
+              </button>
+              {puedeGestionar && !miembroDetalle.vinculado && (
+                <BotonDeportivo
+                  type="button"
+                  onClick={() => {
+                    const objetivo = miembroDetalle;
+                    setMiembroDetalle(null);
+                    abrirModalVincular(objetivo);
+                  }}
+                  cargando={false}
+                  texto="Vincular cuenta real"
+                  className="boton boton-chico"
+                />
+              )}
+            </div>
+          </div>
+        )}
+      </ModalKancha>
+
+      <datalist id="kancha-posiciones-sugeridas">
+        {posicionesSugeridas.map((p) => (
+          <option key={p} value={p} />
+        ))}
+      </datalist>
 
       <ModalConfirmacion
         abierto={Boolean(miembroPorEliminar)}

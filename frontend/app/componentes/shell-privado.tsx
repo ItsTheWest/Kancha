@@ -139,7 +139,7 @@ export function ShellPrivado({
       ? [
           {
             id: 'club' as const,
-            href: clubActivo ? '/clubes/categorias' : '/clubes/nuevo',
+            href: clubActivo ? '/clubes/plantilla' : '/clubes/nuevo',
             etiqueta: 'MI CLUB',
             Icono: IconoClub,
           },
@@ -166,8 +166,8 @@ export function ShellPrivado({
     ],
     club: clubActivo
       ? [
-          { href: '/clubes/categorias', etiqueta: 'CATEGORÍAS', activo: ruta.startsWith('/clubes/categorias') },
           { href: '/clubes/plantilla', etiqueta: 'PLANTILLA', activo: ruta.startsWith('/clubes/plantilla') },
+          { href: '/clubes/categorias', etiqueta: 'CATEGORÍAS', activo: ruta.startsWith('/clubes/categorias') },
           { href: '/clubes/alineaciones', etiqueta: 'ALINEACIONES', activo: ruta.startsWith('/clubes/alineaciones') },
           ...(clubActivo.esPropietario
             ? [{ href: '/clubes/editar', etiqueta: 'CLUB Y COLORES', activo: ruta.startsWith('/clubes/editar') }]

@@ -9,6 +9,7 @@ interface ModalKanchaProps {
   titulo: string;
   ariaLabel?: string;
   ancho?: 'normal' | 'ancha';
+  variante?: 'normal' | 'peligro';
   deshabilitarCerrar?: boolean;
   children: ReactNode;
 }
@@ -22,6 +23,7 @@ export function ModalKancha({
   titulo,
   ariaLabel,
   ancho = 'normal',
+  variante = 'normal',
   deshabilitarCerrar = false,
   children,
 }: ModalKanchaProps) {
@@ -71,7 +73,7 @@ export function ModalKancha({
       aria-label={ariaLabel || titulo}
     >
       <div
-        className={`kancha-modal-caja${ancho === 'ancha' ? ' kancha-modal-caja--ancha' : ''}${saliendo ? ' saliendo' : ' entrando'}`}
+        className={`kancha-modal-caja${ancho === 'ancha' ? ' kancha-modal-caja--ancha' : ''}${variante === 'peligro' ? ' kancha-modal-caja--peligro' : ''}${saliendo ? ' saliendo' : ' entrando'}`}
       >
         <div className="kancha-modal-cabecera">
           <div>
