@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { ClubItem, Perfil } from '../../lib/api';
 import { clubTieneTemaPersonalizado, type ModoTemaPrivado } from '../../lib/tema';
 import { cerrarSesion } from '../acciones/auth';
@@ -34,16 +34,16 @@ interface ShellPrivadoProps {
 
 const CLAVE_TEMA_MODO = 'kancha-tema-sistema';
 
-type SeccionFifa = 'inicio' | 'club' | 'torneo' | 'perfil';
+type SeccionTablero = 'inicio' | 'club' | 'torneo' | 'perfil';
 
-function detectarSeccion(ruta: string): SeccionFifa {
+function detectarSeccion(ruta: string): SeccionTablero {
   if (ruta.startsWith('/clubes')) return 'club';
   if (ruta.startsWith('/torneos')) return 'torneo';
   if (ruta.startsWith('/perfil')) return 'perfil';
   return 'inicio';
 }
 
-function tituloPorSeccion(seccion: SeccionFifa, clubActivo: ClubItem | null): string {
+function tituloPorSeccion(seccion: SeccionTablero, clubActivo: ClubItem | null): string {
   switch (seccion) {
     case 'club':
       return clubActivo ? clubActivo.nombre.toUpperCase() : 'MI CLUB';
@@ -66,6 +66,19 @@ export function ShellPrivado({
 }: ShellPrivadoProps) {
   const ruta = usePathname();
   const [modoTema, setModoTema] = useState<ModoTemaPrivado>(temaInicialModo);
+  const [rutaPendiente, setRutaPendiente] = useState<string | null>(null);
+  const pistaRef = useRef<HTMLDivElement | null>(null);
+  const tabsRef = useRef<Array<HTMLAnchorElement | null>>([]);
+  const [indicador, setIndicador] = useState<{ izq: number; ancho: number; visible: boolean }>({
+    izq: 0,
+    ancho: 0,
+    visible: false,
+  });
+  const [indicadorAnimado, setIndicadorAnimado] = useState(false);
+
+  useEffect(() => {
+    setRutaPendiente(null);
+  }, [ruta]);
 
   const tienePersonalizado = clubTieneTemaPersonalizado(clubActivo);
 
@@ -163,12 +176,14 @@ export function ShellPrivado({
     { id: 'perfil' as const, href: '/perfil', etiqueta: 'PERFIL', Icono: IconoPerfil },
   ];
 
+  const rutaActiva = rutaPendiente ?? ruta;
+
   const subopcionesPorSeccion: Record<
-    SeccionFifa,
+    SeccionTablero,
     Array<{ href: string; etiqueta: string; activo: boolean }>
   > = {
     inicio: [
-      { href: '/', etiqueta: 'CENTRAL', activo: ruta === '/' },
+      { href: '/', etiqueta: 'CENTRAL', activo: rutaActiva === '/' },
       ...(clubActivo
         ? [
             { href: '/clubes/alineaciones', etiqueta: 'PIZARRA', activo: false },
@@ -178,31 +193,78 @@ export function ShellPrivado({
     ],
     club: clubActivo
       ? [
-          { href: '/clubes/categorias', etiqueta: 'CATEGORÍAS', activo: ruta.startsWith('/clubes/categorias') },
-          { href: '/clubes/plantilla', etiqueta: 'PLANTILLA', activo: ruta.startsWith('/clubes/plantilla') },
-          { href: '/clubes/alineaciones', etiqueta: 'ALINEACIONES', activo: ruta.startsWith('/clubes/alineaciones') },
+          { href: '/clubes/categorias', etiqueta: 'CATEGORÍAS', activo: rutaActiva.startsWith('/clubes/categorias') },
+          { href: '/clubes/plantilla', etiqueta: 'PLANTILLA', activo: rutaActiva.startsWith('/clubes/plantilla') },
+          { href: '/clubes/alineaciones', etiqueta: 'ALINEACIONES', activo: rutaActiva.startsWith('/clubes/alineaciones') },
           ...(clubActivo.esPropietario
-            ? [{ href: '/clubes/editar', etiqueta: 'CLUB Y COLORES', activo: ruta.startsWith('/clubes/editar') }]
+            ? [{ href: '/clubes/editar', etiqueta: 'CLUB Y COLORES', activo: rutaActiva.startsWith('/clubes/editar') }]
             : []),
         ]
-      : [{ href: '/clubes/nuevo', etiqueta: 'CREAR MI CLUB', activo: ruta.startsWith('/clubes/nuevo') }],
+      : [{ href: '/clubes/nuevo', etiqueta: 'CREAR MI CLUB', activo: rutaActiva.startsWith('/clubes/nuevo') }],
     torneo: [
-      { href: '/torneos', etiqueta: 'COMPETENCIAS', activo: ruta === '/torneos' },
-      { href: '/torneos?tab=fixture', etiqueta: 'FIXTURE', activo: false },
-      { href: '/torneos?tab=tabla', etiqueta: 'TABLA', activo: false },
+      { href: '/torneos', etiqueta: 'COMPETENCIAS', activo: rutaActiva === '/torneos' },
+      { href: '/torneos?tab=fixture', etiqueta: 'FIXTURE', activo: rutaActiva === '/torneos?tab=fixture' },
+      { href: '/torneos?tab=tabla', etiqueta: 'TABLA', activo: rutaActiva === '/torneos?tab=tabla' },
     ],
     perfil: [
-      { href: '/perfil', etiqueta: 'MI CARNET QR', activo: ruta === '/perfil' },
-      { href: '/perfil/verificacion', etiqueta: 'VERIFICACIÓN', activo: ruta.startsWith('/perfil/verificacion') },
+      { href: '/perfil', etiqueta: 'MI CARNET QR', activo: rutaActiva === '/perfil' },
+      { href: '/perfil/verificacion', etiqueta: 'VERIFICACIÓN', activo: rutaActiva.startsWith('/perfil/verificacion') },
     ],
   };
 
   const subopcionesActivas = subopcionesPorSeccion[seccionActiva];
   const mostrarSubheader = seccionActiva !== 'inicio';
+  const indiceActivo = subopcionesActivas.findIndex((s) => s.activo);
+
+  const recalcularIndicador = useCallback(() => {
+    const el = indiceActivo >= 0 ? tabsRef.current[indiceActivo] : null;
+    if (!el || !mostrarSubheader) {
+      setIndicador((prev) => (prev.visible ? { ...prev, visible: false } : prev));
+      return;
+    }
+    const margen = 7;
+    const izq = el.offsetLeft + margen;
+    const ancho = Math.max(16, el.offsetWidth - margen * 2);
+    setIndicador({ izq, ancho, visible: true });
+  }, [indiceActivo, mostrarSubheader]);
+
+  useLayoutEffect(() => {
+    recalcularIndicador();
+    if (indicadorAnimado && indiceActivo >= 0) {
+      tabsRef.current[indiceActivo]?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'nearest',
+        inline: 'nearest',
+      });
+    }
+    if (!indicadorAnimado && mostrarSubheader && indiceActivo >= 0) {
+      const frameId = requestAnimationFrame(() => setIndicadorAnimado(true));
+      return () => cancelAnimationFrame(frameId);
+    }
+  }, [recalcularIndicador, indicadorAnimado, indiceActivo, mostrarSubheader]);
+
+  useEffect(() => {
+    if (!mostrarSubheader) {
+      setIndicadorAnimado(false);
+      return;
+    }
+    const pista = pistaRef.current;
+    if (!pista || typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', recalcularIndicador);
+      return () => window.removeEventListener('resize', recalcularIndicador);
+    }
+    const ro = new ResizeObserver(recalcularIndicador);
+    ro.observe(pista);
+    window.addEventListener('resize', recalcularIndicador);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', recalcularIndicador);
+    };
+  }, [mostrarSubheader, recalcularIndicador]);
 
   return (
     <div
-      className={`kancha-shell kancha-shell--fifa${mostrarSubheader ? '' : ' kancha-shell--sin-subnav'}`}
+      className={`kancha-shell kancha-shell--tablero${mostrarSubheader ? '' : ' kancha-shell--sin-subnav'}`}
       data-tema-privado={modoEfectivo}
     >
       {/* HEADER DE ANCHO COMPLETO ARRIBA: Logo/Escudo + Nombre del Club/Kancha */}
@@ -287,7 +349,7 @@ export function ShellPrivado({
         </div>
       </header>
 
-      {/* RAIL VERTICAL FIJO TIPO FIFA DEBAJO DEL HEADER (sin fondo personalizado ni logo) */}
+      {/* RAIL VERTICAL FIJO DEBAJO DEL HEADER (sin fondo personalizado ni logo) */}
       <aside className="kancha-rail" aria-label="Menú principal">
         <nav className="kancha-rail__nav">
           {menuPrincipal.map(({ id, href, etiqueta, Icono }) => {
@@ -322,16 +384,29 @@ export function ShellPrivado({
       <div className="kancha-shell__cuerpo">
         {mostrarSubheader && (
           <nav className="kancha-subnav" aria-label="Subopciones de sección">
-            <div className="kancha-subnav__pista">
-              {subopcionesActivas.map((sub) => (
+            <div ref={pistaRef} className="kancha-subnav__pista">
+              {subopcionesActivas.map((sub, i) => (
                 <Link
                   key={`${sub.href}-${sub.etiqueta}`}
+                  ref={(el) => {
+                    tabsRef.current[i] = el;
+                  }}
                   href={sub.href}
+                  onClick={() => setRutaPendiente(sub.href)}
                   className={`kancha-subnav__tab${sub.activo ? ' activo' : ''}`}
                 >
                   {sub.etiqueta}
                 </Link>
               ))}
+              <span
+                aria-hidden="true"
+                className={`kancha-subnav__indicador${indicadorAnimado ? '' : ' sin-transicion'}`}
+                style={{
+                  transform: `translate3d(${indicador.izq}px, 0, 0)`,
+                  width: `${indicador.ancho}px`,
+                  opacity: indicador.visible ? 1 : 0,
+                }}
+              />
             </div>
 
             <div className="kancha-marca-agua" aria-hidden="true">
@@ -349,7 +424,9 @@ export function ShellPrivado({
             </div>
           )}
 
-          {children}
+          <div key={ruta} className="kancha-vista-transicion">
+            {children}
+          </div>
         </div>
       </div>
 

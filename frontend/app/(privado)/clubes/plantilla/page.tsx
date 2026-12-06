@@ -48,7 +48,7 @@ export default async function PaginaPlantillaClub({
     categoria && categorias.some((c) => c.id === categoria) ? categoria : undefined;
 
   return (
-    <main className="kancha-fifa-hub fifa-form-recto">
+    <main className="kancha-hub kancha-form-recto">
       <GestorPlantilla
         clubId={clubActivo.id}
         deporte={clubActivo.deporte}

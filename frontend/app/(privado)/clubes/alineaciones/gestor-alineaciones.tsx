@@ -827,32 +827,24 @@ export function GestorAlineaciones({
       : null;
 
   return (
-    <div className="fifa-alineaciones-viewport">
+    <div className="kancha-alineaciones-viewport">
       {/* IZQUIERDA (ARRIBA A LA IZQUIERDA): CANCHA CON DRAG MAGNETIZADO + PIE CON CONFIGURAR (IZQ) Y GUARDAR (DER) */}
-      <section className="fifa-panel fifa-cancha-columna">
-        <div className="fifa-panel__cabecera--fila" style={{ marginBottom: '0.45rem', flexShrink: 0 }}>
-          <div style={{ minWidth: 0 }}>
-            <span className="fifa-panel__etiqueta">
+      <section className="kancha-panel kancha-cancha-columna">
+        <div className="kancha-panel__cabecera--fila mb-2 shrink-0">
+          <div className="min-w-0">
+            <span className="kancha-panel__etiqueta">
               PIZARRA TÁCTICA{puedeGestionar ? ' · ARRASTRA PARA INTERCAMBIAR' : ''}
             </span>
-            <h2
-              className="kancha-titulo-equipo fifa-panel__titulo"
-              style={{
-                fontSize: '1.18rem',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-              }}
-            >
+            <h2 className="kancha-titulo-equipo kancha-panel__titulo truncate text-[1.18rem]">
               {nombre.trim() || 'Alineación'} · {esquema}
             </h2>
           </div>
-          <span className="fifa-pill-estado">
+          <span className="kancha-pill-estado">
             {titularesAsignados}/{slots.length} XI
           </span>
         </div>
 
-        <div className="fifa-cancha-ajustada">
+        <div className="kancha-cancha-ajustada">
           <div
             ref={canchaRef}
             className={`pizarra-cancha ${claseCanchaDeporte(deporte)}${arrastre?.activo ? ' arrastrando' : ''}`}
@@ -915,15 +907,15 @@ export function GestorAlineaciones({
                       size={32}
                     />
                     {slot.esCapitan && (
-                      <span title="Capitán" className="fifa-nodo-jugador__cap">
+                      <span title="Capitán" className="kancha-nodo-jugador__cap">
                         C
                       </span>
                     )}
                   </span>
 
-                  {nombreSolo && <span className="fifa-nodo-jugador__nombre">{nombreSolo}</span>}
+                  {nombreSolo && <span className="kancha-nodo-jugador__nombre">{nombreSolo}</span>}
                   <span
-                    className={`fifa-nodo-jugador__pos${jugador ? '' : ' fifa-nodo-jugador__pos--vacante'}`}
+                    className={`kancha-nodo-jugador__pos${jugador ? '' : ' kancha-nodo-jugador__pos--vacante'}`}
                   >
                     {slot.etiqueta}
                   </span>
@@ -952,13 +944,13 @@ export function GestorAlineaciones({
                     size={36}
                   />
                   {slots[arrastre.origenIndice]?.esCapitan && (
-                    <span className="fifa-nodo-jugador__cap">C</span>
+                    <span className="kancha-nodo-jugador__cap">C</span>
                   )}
                 </span>
-                <span className="fifa-nodo-jugador__nombre">
+                <span className="kancha-nodo-jugador__nombre">
                   {jugadorArrastrado.nombres.trim().split(/\s+/)[0]}
                 </span>
-                <span className="fifa-nodo-jugador__pos">
+                <span className="kancha-nodo-jugador__pos">
                   {arrastre.targetIndice !== null
                     ? slots[arrastre.targetIndice]?.etiqueta
                     : slots[arrastre.origenIndice]?.etiqueta}
@@ -970,11 +962,11 @@ export function GestorAlineaciones({
 
         {/* Pie del contenedor de la cancha: Configurar abajo-izq | Guardar abajo-der solo si hay cambios */}
         {puedeGestionar && (
-          <div className="fifa-cancha-pie-acciones">
+          <div className="kancha-cancha-pie-acciones">
             <button
               type="button"
               onClick={abrirModalConfigurar}
-              className="fifa-btn-inline"
+              className="kancha-btn-inline"
               disabled={guardando}
             >
               Configurar
@@ -987,7 +979,7 @@ export function GestorAlineaciones({
                 cargando={guardando}
                 texto="Guardar"
                 textoCargando="Guardando"
-                className="boton boton-chico fifa-btn-crear-rapido"
+                className="boton boton-chico kancha-btn-crear-rapido"
               />
             )}
           </div>
@@ -995,8 +987,8 @@ export function GestorAlineaciones({
       </section>
 
       {/* DERECHA: ACCIONES COMPACTAS SIN CONTENEDOR + DOS CONTENEDORES */}
-      <div className="fifa-alineaciones-der">
-        <div className="fifa-alineacion-hud-botones">
+      <div className="kancha-alineaciones-der">
+        <div className="kancha-alineacion-hud-botones">
           <button
             type="button"
             onClick={() => setModalSelectorAbierto(true)}
@@ -1011,23 +1003,23 @@ export function GestorAlineaciones({
               onClick={abrirModalNueva}
               cargando={false}
               texto="+ Nueva"
-              className="boton boton-chico fifa-btn-crear-rapido"
+              className="boton boton-chico kancha-btn-crear-rapido"
             />
           )}
         </div>
 
         {/* Bloque 2 (2 columnas con scroll interno): Asignación | Titulares XI & Suplentes */}
-        <div className="fifa-alineaciones-subgrid">
-          <section className="fifa-panel fifa-panel--scroll-interno">
-            <div className="fifa-panel__cabecera--fila" style={{ marginBottom: '0.45rem', flexShrink: 0 }}>
+        <div className="kancha-alineaciones-subgrid">
+          <section className="kancha-panel kancha-panel--scroll-interno">
+            <div className="kancha-panel__cabecera--fila mb-2 shrink-0">
               <div>
-                <span className="fifa-panel__etiqueta">ASIGNACIÓN EN CANCHA</span>
-                <h3 className="kancha-titulo-equipo fifa-panel__titulo" style={{ fontSize: '1.1rem' }}>
+                <span className="kancha-panel__etiqueta">ASIGNACIÓN EN CANCHA</span>
+                <h3 className="kancha-titulo-equipo kancha-panel__titulo text-[1.1rem]">
                   {slotActivo ? `Posición: ${slotActivo.etiqueta}` : 'Selecciona un dorsal'}
                 </h3>
               </div>
 
-              <label className="fifa-check-compacto">
+              <label className="kancha-check-compacto">
                 <input
                   type="checkbox"
                   checked={mostrarTodaPlantilla}
@@ -1038,41 +1030,40 @@ export function GestorAlineaciones({
             </div>
 
             {slotActivo?.miembroId && puedeGestionar && (
-              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.45rem', flexShrink: 0 }}>
+              <div className="mb-2 flex shrink-0 flex-wrap gap-1.5">
                 <button
                   type="button"
                   onClick={() => alternarCapitan(slotActivo.indice)}
-                  className={`boton boton-chico ${slotActivo.esCapitan ? '' : 'boton-secundario'}`}
-                  style={{ width: 'auto', minHeight: '2rem', padding: '0.32rem 1.05rem', fontSize: '0.78rem' }}
+                  className={`boton boton-chico w-auto min-h-8 px-4 py-1 text-xs ${slotActivo.esCapitan ? '' : 'boton-secundario'}`}
                 >
                   {slotActivo.esCapitan ? '★ Capitán (C)' : 'Designar Capitán'}
                 </button>
                 <button
                   type="button"
                   onClick={() => limpiarSlot(slotActivo.indice)}
-                  className="fifa-btn-inline peligro"
+                  className="kancha-btn-inline peligro"
                 >
                   Vaciar
                 </button>
               </div>
             )}
 
-            <div className="fifa-scroll-interno">
+            <div className="kancha-scroll-interno">
               {miembros.length === 0 ? (
-                <div className="fifa-vacio">
+                <div className="kancha-vacio">
                   Sin jugadores en plantilla.{' '}
                   <Link href="/clubes/plantilla">Agregar aquí</Link>.
                 </div>
               ) : !slotActivo ? (
-                <div className="fifa-vacio">
+                <div className="kancha-vacio">
                   Toca una posición en la cancha o en la tabla de titulares.
                 </div>
               ) : jugadoresElegibles.length === 0 ? (
-                <div className="fifa-vacio">
+                <div className="kancha-vacio">
                   Sin atletas activos en esta categoría. Marca &quot;Todo el club&quot;.
                 </div>
               ) : (
-                <div className="fifa-elegibles-lista">
+                <div className="kancha-elegibles-lista">
                   {jugadoresElegibles.map((j) => {
                     const asignadoAqui = slotActivo.miembroId === j.id;
                     const asignadoOtro = idsEnUso.has(j.id) && !asignadoAqui;
@@ -1083,12 +1074,12 @@ export function GestorAlineaciones({
                         type="button"
                         disabled={!puedeGestionar}
                         onClick={() => puedeGestionar && asignarJugadorASlot(slotActivo.indice, j.id)}
-                        className={`fifa-elegible-card${asignadoAqui ? ' activo' : ''}`}
+                        className={`kancha-elegible-card${asignadoAqui ? ' activo' : ''}`}
                       >
-                        <span className="fifa-elegible-card__dorsal">
+                        <span className="kancha-elegible-card__dorsal">
                           {j.numeroCamiseta !== null ? `#${j.numeroCamiseta}` : '—'}
                         </span>
-                        <span className="fifa-elegible-card__datos">
+                        <span className="kancha-elegible-card__datos">
                           <strong>
                             {j.nombres} {j.apellidos}
                           </strong>
@@ -1108,28 +1099,28 @@ export function GestorAlineaciones({
             </div>
           </section>
 
-          <section className="fifa-panel fifa-panel--scroll-interno">
-            <div className="fifa-tabs-modo" style={{ marginBottom: '0.5rem', flexShrink: 0 }}>
+          <section className="kancha-panel kancha-panel--scroll-interno">
+            <div className="kancha-tabs-modo mb-2 shrink-0">
               <button
                 type="button"
                 onClick={() => setTabLateral('titulares')}
-                className={`fifa-tabs-modo__btn${tabLateral === 'titulares' ? ' activo' : ''}`}
+                className={`kancha-tabs-modo__btn${tabLateral === 'titulares' ? ' activo' : ''}`}
               >
                 TITULARES ({titularesAsignados}/{slots.length})
               </button>
               <button
                 type="button"
                 onClick={() => setTabLateral('suplentes')}
-                className={`fifa-tabs-modo__btn${tabLateral === 'suplentes' ? ' activo' : ''}`}
+                className={`kancha-tabs-modo__btn${tabLateral === 'suplentes' ? ' activo' : ''}`}
               >
                 SUPLENTES ({suplentes.length})
               </button>
             </div>
 
             {tabLateral === 'titulares' ? (
-              <div className="fifa-scroll-interno">
-                <div className="fifa-tabla-wrap">
-                  <table className="fifa-tabla fifa-tabla--compacta">
+              <div className="kancha-scroll-interno">
+                <div className="kancha-tabla-wrap">
+                  <table className="kancha-tabla kancha-tabla--compacta">
                     <thead>
                       <tr>
                         <th>POS</th>
@@ -1149,11 +1140,11 @@ export function GestorAlineaciones({
                             className={seleccionado ? 'activa' : undefined}
                           >
                             <td>
-                              <span className={`fifa-pos-tag${jugador ? ' asignado' : ''}`}>
+                              <span className={`kancha-pos-tag${jugador ? ' asignado' : ''}`}>
                                 {slot.etiqueta}
                               </span>
                             </td>
-                            <td className="fifa-tabla__num">
+                            <td className="kancha-tabla__num">
                               {jugador
                                 ? jugador.numeroCamiseta !== null
                                   ? jugador.numeroCamiseta
@@ -1162,7 +1153,7 @@ export function GestorAlineaciones({
                             </td>
                             <td>
                               {jugador ? (
-                                <span className="fifa-tabla__jugador">
+                                <span className="kancha-tabla__jugador">
                                   {jugador.nombres} {jugador.apellidos}
                                 </span>
                               ) : (
@@ -1173,11 +1164,11 @@ export function GestorAlineaciones({
                             </td>
                             <td style={{ textAlign: 'right' }}>
                               {slot.esCapitan ? (
-                                <span className="fifa-cap-pill">CAP</span>
+                                <span className="kancha-cap-pill">CAP</span>
                               ) : jugador ? (
-                                <span className="fifa-badge ok">XI</span>
+                                <span className="kancha-badge ok">XI</span>
                               ) : (
-                                <span className="fifa-badge">—</span>
+                                <span className="kancha-badge">—</span>
                               )}
                             </td>
                           </tr>
@@ -1189,7 +1180,7 @@ export function GestorAlineaciones({
               </div>
             ) : (
               <div
-                className="fifa-scroll-interno"
+                className="kancha-scroll-interno"
                 style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}
               >
                 {puedeGestionar && opcionesSuplentes.length > 0 && (
@@ -1206,14 +1197,14 @@ export function GestorAlineaciones({
                 )}
 
                 {suplentes.length === 0 ? (
-                  <div className="fifa-vacio">Sin suplentes convocados todavía.</div>
+                  <div className="kancha-vacio">Sin suplentes convocados todavía.</div>
                 ) : (
-                  <div className="fifa-suplentes-grid">
+                  <div className="kancha-suplentes-grid">
                     {suplentes.map((id) => {
                       const j = mapaMiembros.get(id);
                       if (!j) return null;
                       return (
-                        <div key={id} className="fifa-suplente-chip">
+                        <div key={id} className="kancha-suplente-chip">
                           <span>
                             <strong>{j.numeroCamiseta !== null ? `#${j.numeroCamiseta}` : '—'}</strong>{' '}
                             {j.nombres} {j.apellidos}
@@ -1249,12 +1240,12 @@ export function GestorAlineaciones({
         ancho="ancha"
       >
         {alineaciones.length === 0 ? (
-          <div className="fifa-vacio" style={{ marginBottom: '0.85rem' }}>
+          <div className="kancha-vacio" style={{ marginBottom: '0.85rem' }}>
             Todavía no has guardado alineaciones en este club. Crea una nueva para empezar.
           </div>
         ) : (
           <>
-            <div className="fifa-lista-alineaciones-modal">
+            <div className="kancha-lista-alineaciones-modal">
               {alineacionesPaginadas.map((a) => {
                 const esActiva = a.id === alineacionActivaId;
                 const titularesCount = a.jugadores.filter((j) => j.rolConvocatoria === 'titular').length;
@@ -1264,17 +1255,17 @@ export function GestorAlineaciones({
                 return (
                   <div
                     key={a.id}
-                    className={`fifa-alineacion-item${esActiva ? ' activa' : ''}`}
+                    className={`kancha-alineacion-item${esActiva ? ' activa' : ''}`}
                   >
-                    <div className="fifa-alineacion-item__datos">
-                      <div className="fifa-alineacion-item__top">
+                    <div className="kancha-alineacion-item__datos">
+                      <div className="kancha-alineacion-item__top">
                         <strong className="kancha-titulo-equipo">
-                          {a.esPrincipal && <span className="fifa-tactica-chip__estrella">★ </span>}
+                          {a.esPrincipal && <span className="kancha-tactica-chip__estrella">★ </span>}
                           {a.nombre}
                         </strong>
-                        <span className="fifa-badge base">{a.esquema}</span>
-                        <span className="fifa-badge">{a.categoriaNombre.toUpperCase()}</span>
-                        {esActiva && <span className="fifa-badge ok">EN PIZARRA</span>}
+                        <span className="kancha-badge base">{a.esquema}</span>
+                        <span className="kancha-badge">{a.categoriaNombre.toUpperCase()}</span>
+                        {esActiva && <span className="kancha-badge ok">EN PIZARRA</span>}
                       </div>
                       <small className="suave">
                         {titularesCount} titulares · {suplentesCount} suplentes
@@ -1282,11 +1273,11 @@ export function GestorAlineaciones({
                       </small>
                     </div>
 
-                    <div className="fifa-alineacion-item__acciones">
+                    <div className="kancha-alineacion-item__acciones">
                       <button
                         type="button"
                         onClick={() => cargarAlineacion(a)}
-                        className="fifa-btn-inline"
+                        className="kancha-btn-inline"
                         disabled={ocupada}
                       >
                         {esActiva ? 'Activa' : 'Cargar'}
@@ -1295,7 +1286,7 @@ export function GestorAlineaciones({
                         <button
                           type="button"
                           onClick={() => manejarFijarPrincipal(a.id)}
-                          className="fifa-btn-inline"
+                          className="kancha-btn-inline"
                           disabled={ocupada}
                         >
                           {fijandoId === a.id ? '…' : '★ Principal'}
@@ -1305,7 +1296,7 @@ export function GestorAlineaciones({
                         <button
                           type="button"
                           onClick={() => manejarEliminar(a.id)}
-                          className="fifa-btn-icono peligro"
+                          className="kancha-btn-icono peligro"
                           title={`Eliminar ${a.nombre}`}
                           aria-label={`Eliminar ${a.nombre}`}
                           disabled={ocupada}
@@ -1330,7 +1321,7 @@ export function GestorAlineaciones({
           </>
         )}
 
-        <div className="fifa-modal-pie">
+        <div className="kancha-modal-pie">
           <button
             type="button"
             onClick={() => setModalSelectorAbierto(false)}
@@ -1411,7 +1402,7 @@ export function GestorAlineaciones({
             </label>
           </div>
 
-          <label className="fifa-check-compacto">
+          <label className="kancha-check-compacto">
             <input
               type="checkbox"
               checked={modalPrincipal}
@@ -1420,7 +1411,7 @@ export function GestorAlineaciones({
             <span>Mostrar esta alineación como principal en la cancha de Inicio</span>
           </label>
 
-          <div className="fifa-modal-pie">
+          <div className="kancha-modal-pie">
             <button
               type="button"
               onClick={cerrarModal}

@@ -40,7 +40,7 @@ export default async function PaginaCategoriasClub() {
     clubActivo.roles.includes('Entrenador');
 
   return (
-    <main className="kancha-fifa-hub fifa-form-recto">
+    <main className="kancha-hub kancha-form-recto">
       <GestorCategorias
         clubId={clubActivo.id}
         categoriasIniciales={categorias}

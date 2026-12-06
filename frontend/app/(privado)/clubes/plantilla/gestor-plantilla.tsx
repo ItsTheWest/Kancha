@@ -325,18 +325,18 @@ export function GestorPlantilla({
   }
 
   return (
-    <section className="fifa-panel fifa-crud-panel">
+    <section className="kancha-panel kancha-crud-panel">
       {/* BARRA SUPERIOR CRUD: Búsqueda + Filtros específicos | Botón Agregar jugador a la derecha */}
-      <div className="fifa-crud-barra">
-        <div className="fifa-crud-filtros">
-          <div className="fifa-buscador-wrap">
-            <IconoBuscar className="fifa-buscador-icono" />
+      <div className="kancha-crud-barra">
+        <div className="kancha-crud-filtros">
+          <div className="kancha-buscador-wrap">
+            <IconoBuscar className="kancha-buscador-icono" />
             <input
               type="search"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               placeholder="Buscar nombre, dorsal, posición o código…"
-              className="fifa-buscador"
+              className="kancha-buscador"
             />
           </div>
 
@@ -387,19 +387,19 @@ export function GestorPlantilla({
             onClick={abrirModalCrear}
             cargando={false}
             texto="+ Agregar jugador"
-            className="boton boton-chico fifa-btn-crear-rapido"
+            className="boton boton-chico kancha-btn-crear-rapido"
           />
         )}
       </div>
 
       {/* SOLO TABLA DE JUGADORES */}
       {miembrosFiltrados.length === 0 ? (
-        <div className="fifa-vacio">
+        <div className="kancha-vacio">
           No hay jugadores que coincidan con los filtros seleccionados.
         </div>
       ) : (
-        <div className="fifa-tabla-wrap">
-          <table className="fifa-tabla">
+        <div className="kancha-tabla-wrap">
+          <table className="kancha-tabla">
             <thead>
               <tr>
                 <th>DORSAL</th>
@@ -426,7 +426,7 @@ export function GestorPlantilla({
                     <td>
                       <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem' }}>
                         <IconoJugadorCancha asignado dorsal={dorsalTexto} size={28} />
-                        <strong className="fifa-tabla__num">
+                        <strong className="kancha-tabla__num">
                           {m.numeroCamiseta !== null ? `#${m.numeroCamiseta}` : '—'}
                         </strong>
                       </div>
@@ -437,27 +437,27 @@ export function GestorPlantilla({
                       </strong>
                     </td>
                     <td>
-                      <span className="fifa-badge">{m.categoriaNombre.toUpperCase()}</span>
+                      <span className="kancha-badge">{m.categoriaNombre.toUpperCase()}</span>
                     </td>
                     <td>{m.posicion || <span className="suave">Sin posición</span>}</td>
                     <td className="suave">{m.roles.join(', ') || 'Jugador'}</td>
                     <td>
                       <span
-                        className={`fifa-badge${m.estado === 'activo' ? ' ok' : ' alerta'}`}
+                        className={`kancha-badge${m.estado === 'activo' ? ' ok' : ' alerta'}`}
                       >
                         {m.estado.toUpperCase()}
                       </span>
                     </td>
                     <td>
                       {m.verificado ? (
-                        <span className="fifa-badge ok">VERIFICADO</span>
+                        <span className="kancha-badge ok">VERIFICADO</span>
                       ) : m.vinculado ? (
-                        <span className="fifa-badge alerta">SIN VERIFICAR</span>
+                        <span className="kancha-badge alerta">SIN VERIFICAR</span>
                       ) : (
                         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
-                          <span className="fifa-badge base">LOCAL</span>
+                          <span className="kancha-badge base">LOCAL</span>
                           {m.codigoVinculacion && (
-                            <span className="fifa-codigo-inline">
+                            <span className="kancha-codigo-inline">
                               <code>{m.codigoVinculacion}</code>
                               <button type="button" onClick={() => copiarCodigo(m)}>
                                 {codigoCopiadoId === m.id ? 'COPIADO' : 'COPIAR'}
@@ -469,11 +469,11 @@ export function GestorPlantilla({
                     </td>
                     {puedeGestionar && (
                       <td style={{ textAlign: 'right' }}>
-                        <div className="fifa-tabla__acciones">
+                        <div className="kancha-tabla__acciones">
                           <button
                             type="button"
                             onClick={() => abrirModalEditar(m)}
-                            className="fifa-btn-icono"
+                            className="kancha-btn-icono"
                             title={`Editar a ${m.nombres} ${m.apellidos}`}
                             aria-label={`Editar a ${m.nombres} ${m.apellidos}`}
                             disabled={ocupado}
@@ -484,7 +484,7 @@ export function GestorPlantilla({
                             <button
                               type="button"
                               onClick={() => manejarEliminar(m)}
-                              className="fifa-btn-icono peligro"
+                              className="kancha-btn-icono peligro"
                               title={`Retirar a ${m.nombres} ${m.apellidos}`}
                               aria-label={`Retirar a ${m.nombres} ${m.apellidos}`}
                               disabled={ocupado}
@@ -525,18 +525,18 @@ export function GestorPlantilla({
         deshabilitarCerrar={guardando}
       >
         {!miembroEditando && (
-          <div className="fifa-tabs-modo">
+          <div className="kancha-tabs-modo">
             <button
               type="button"
               onClick={() => setModoAlta('manual')}
-              className={`fifa-tabs-modo__btn${modoAlta === 'manual' ? ' activo' : ''}`}
+              className={`kancha-tabs-modo__btn${modoAlta === 'manual' ? ' activo' : ''}`}
             >
               Registro rápido
             </button>
             <button
               type="button"
               onClick={() => setModoAlta('usuario')}
-              className={`fifa-tabs-modo__btn${modoAlta === 'usuario' ? ' activo' : ''}`}
+              className={`kancha-tabs-modo__btn${modoAlta === 'usuario' ? ' activo' : ''}`}
             >
               Vincular cuenta
             </button>
@@ -705,7 +705,7 @@ export function GestorPlantilla({
             </label>
           )}
 
-          <div className="fifa-modal-pie">
+          <div className="kancha-modal-pie">
             <button
               type="button"
               onClick={cerrarModal}

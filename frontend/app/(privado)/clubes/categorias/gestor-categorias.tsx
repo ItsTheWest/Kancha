@@ -214,18 +214,18 @@ export function GestorCategorias({
   }
 
   return (
-    <section className="fifa-panel fifa-crud-panel">
+    <section className="kancha-panel kancha-crud-panel">
       {/* BARRA SUPERIOR CRUD: Búsqueda + Filtros a la izquierda | Botón Agregar a la derecha */}
-      <div className="fifa-crud-barra">
-        <div className="fifa-crud-filtros">
-          <div className="fifa-buscador-wrap">
-            <IconoBuscar className="fifa-buscador-icono" />
+      <div className="kancha-crud-barra">
+        <div className="kancha-crud-filtros">
+          <div className="kancha-buscador-wrap">
+            <IconoBuscar className="kancha-buscador-icono" />
             <input
               type="search"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               placeholder="Buscar categoría o descripción…"
-              className="fifa-buscador"
+              className="kancha-buscador"
             />
           </div>
 
@@ -250,19 +250,19 @@ export function GestorCategorias({
             onClick={abrirModalCrear}
             cargando={false}
             texto="+ Agregar categoría"
-            className="boton boton-chico fifa-btn-crear-rapido"
+            className="boton boton-chico kancha-btn-crear-rapido"
           />
         )}
       </div>
 
       {/* SOLO TABLA CRUD */}
       {categoriasFiltradas.length === 0 ? (
-        <div className="fifa-vacio">
+        <div className="kancha-vacio">
           No hay categorías que coincidan con los filtros actuales.
         </div>
       ) : (
-        <div className="fifa-tabla-wrap">
-          <table className="fifa-tabla">
+        <div className="kancha-tabla-wrap">
+          <table className="kancha-tabla">
             <thead>
               <tr>
                 <th>CATEGORÍA</th>
@@ -270,7 +270,7 @@ export function GestorCategorias({
                 <th>DESCRIPCIÓN</th>
                 <th>ATLETAS</th>
                 <th>OCUPACIÓN</th>
-                <th style={{ textAlign: 'right' }}>ACCIONES</th>
+                <th className="text-right">ACCIONES</th>
               </tr>
             </thead>
             <tbody>
@@ -280,35 +280,34 @@ export function GestorCategorias({
                 const ocupado = eliminandoId === cat.id;
 
                 return (
-                  <tr key={cat.id} style={{ cursor: 'default' }}>
+                  <tr key={cat.id} className="cursor-default">
                     <td>
-                      <strong className="kancha-titulo-equipo" style={{ fontSize: '1.08rem' }}>
+                      <strong className="kancha-titulo-equipo text-[1.08rem]">
                         {cat.nombre}
                       </strong>
                     </td>
                     <td>
-                      <span className={`fifa-badge${cat.esGeneral ? ' base' : ''}`}>
+                      <span className={`kancha-badge${cat.esGeneral ? ' base' : ''}`}>
                         {cat.esGeneral ? 'POR DEFECTO' : 'DIVISIÓN'}
                       </span>
                     </td>
                     <td className="suave">{cat.descripcion || '—'}</td>
                     <td>
-                      <strong className="fifa-tabla__num">{cantidad}</strong>
+                      <strong className="kancha-tabla__num">{cantidad}</strong>
                     </td>
                     <td>
-                      <div className="fifa-tabla__barra-celda">
-                        <div className="fifa-div-card__barra">
-                          <div className="fifa-div-card__barra-fill" style={{ width: `${pct}%` }} />
+                      <div className="kancha-tabla__barra-celda">
+                        <div className="kancha-div-card__barra">
+                          <div className="kancha-div-card__barra-fill" style={{ width: `${pct}%` }} />
                         </div>
                         <span>{pct}%</span>
                       </div>
                     </td>
-                    <td style={{ textAlign: 'right' }}>
-                      <div className="fifa-tabla__acciones">
+                    <td className="text-right">
+                      <div className="kancha-tabla__acciones">
                         <Link
                           href={`/clubes/plantilla?categoria=${cat.id}`}
-                          className="fifa-btn-inline"
-                          style={{ textDecoration: 'none' }}
+                          className="kancha-btn-inline no-underline"
                         >
                           Plantilla
                         </Link>
@@ -317,7 +316,7 @@ export function GestorCategorias({
                             <button
                               type="button"
                               onClick={() => abrirModalEditar(cat)}
-                              className="fifa-btn-icono"
+                              className="kancha-btn-icono"
                               title={`Editar ${cat.nombre}`}
                               aria-label={`Editar ${cat.nombre}`}
                               disabled={ocupado}
@@ -328,7 +327,7 @@ export function GestorCategorias({
                               <button
                                 type="button"
                                 onClick={() => manejarEliminar(cat)}
-                                className="fifa-btn-icono peligro"
+                                className="kancha-btn-icono peligro"
                                 title={`Eliminar ${cat.nombre}`}
                                 aria-label={`Eliminar ${cat.nombre}`}
                                 disabled={ocupado}
@@ -393,16 +392,16 @@ export function GestorCategorias({
           </label>
 
           {!categoriaEditando && (
-            <div className="fifa-chips-wrap">
-              <span className="fifa-chips-label">SUGERENCIAS RÁPIDAS</span>
-              <div className="fifa-chips-lista">
+            <div className="kancha-chips-wrap">
+              <span className="kancha-chips-label">SUGERENCIAS RÁPIDAS</span>
+              <div className="kancha-chips-lista">
                 {SUGERENCIAS_RAPIDAS.filter((s) => !nombresExistentes.has(s.toLowerCase())).map(
                   (s) => (
                     <button
                       key={s}
                       type="button"
                       onClick={() => setNombre(s)}
-                      className="fifa-chip-btn"
+                      className="kancha-chip-btn"
                     >
                       + {s}
                     </button>
@@ -412,7 +411,7 @@ export function GestorCategorias({
             </div>
           )}
 
-          <div className="fifa-modal-pie">
+          <div className="kancha-modal-pie">
             <button
               type="button"
               onClick={cerrarModal}

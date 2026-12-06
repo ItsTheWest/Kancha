@@ -262,7 +262,7 @@ export function SelectorClub({ clubes, clubActivoId }: SelectorClubProps) {
         >
           La gestión multiclub desde una misma cuenta estará disponible con los planes PRO. Para crear otro club sin costo puedes iniciar sesión con una cuenta adicional.
         </div>
-        <div className="fifa-modal-pie">
+        <div className="kancha-modal-pie">
           <button
             type="button"
             onClick={() => setModalProAbierto(false)}

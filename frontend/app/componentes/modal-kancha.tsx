@@ -60,7 +60,7 @@ export function ModalKancha({
 
   return (
     <div
-      className={`fifa-modal-backdrop${saliendo ? ' saliendo' : ' entrando'}`}
+      className={`kancha-modal-backdrop${saliendo ? ' saliendo' : ' entrando'}`}
       onClick={(e) => {
         if (e.target === e.currentTarget && !deshabilitarCerrar) {
           alCerrar();
@@ -71,17 +71,17 @@ export function ModalKancha({
       aria-label={ariaLabel || titulo}
     >
       <div
-        className={`fifa-modal-caja${ancho === 'ancha' ? ' fifa-modal-caja--ancha' : ''}${saliendo ? ' saliendo' : ' entrando'}`}
+        className={`kancha-modal-caja${ancho === 'ancha' ? ' kancha-modal-caja--ancha' : ''}${saliendo ? ' saliendo' : ' entrando'}`}
       >
-        <div className="fifa-modal-cabecera">
+        <div className="kancha-modal-cabecera">
           <div>
-            {etiqueta && <span className="fifa-panel__etiqueta">{etiqueta}</span>}
-            <h2 className="kancha-titulo-equipo fifa-panel__titulo">{titulo}</h2>
+            {etiqueta && <span className="kancha-panel__etiqueta">{etiqueta}</span>}
+            <h2 className="kancha-titulo-equipo kancha-panel__titulo">{titulo}</h2>
           </div>
           <button
             type="button"
             onClick={alCerrar}
-            className="fifa-modal-cerrar"
+            className="kancha-modal-cerrar"
             aria-label="Cerrar modal"
             disabled={deshabilitarCerrar}
           >

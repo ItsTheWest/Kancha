@@ -36,14 +36,14 @@ export default async function TorneosPage({
   const tabActual = tab === 'fixture' ? 'FIXTURE' : tab === 'tabla' ? 'TABLA DE POSICIONES' : 'COMPETENCIAS';
 
   return (
-    <main className="kancha-fifa-hub">
-      <div className="fifa-seccion-cabecera">
+    <main className="kancha-hub">
+      <div className="kancha-seccion-cabecera">
         <div>
-          <span className="fifa-etiqueta">MÓDULO DE COMPETENCIAS</span>
-          <h1 className="kancha-titulo-equipo" style={{ fontSize: '2.1rem', margin: '0.2rem 0 0' }}>
+          <span className="kancha-etiqueta">MÓDULO DE COMPETENCIAS</span>
+          <h1 className="kancha-titulo-equipo mt-1 mb-0 text-[2.1rem]">
             {tabActual}
           </h1>
-          <p className="sub" style={{ margin: '0.35rem 0 0' }}>
+          <p className="sub mt-1.5 mb-0">
             {clubActivo
               ? `Preparación competitiva de ${clubActivo.nombre.toUpperCase()} para ligas y copas oficiales.`
               : 'Crea o únete a un club para inscribir categorías en torneos oficiales.'}
@@ -51,14 +51,14 @@ export default async function TorneosPage({
         </div>
       </div>
 
-      <div className="fifa-bento-torneo">
-        <div className="fifa-tile fifa-tile--destacado" style={{ gridColumn: 'span 2' }}>
-          <div className="fifa-tile__cuerpo">
-            <span className="fifa-tile__sub">PRÓXIMA TEMPORADA</span>
-            <h2 className="kancha-titulo-equipo" style={{ margin: '0.25rem 0 0.45rem', fontSize: '1.65rem' }}>
+      <div className="kancha-bento-torneo">
+        <div className="kancha-tile kancha-tile--destacado col-span-2">
+          <div className="kancha-tile__cuerpo">
+            <span className="kancha-tile__sub">PRÓXIMA TEMPORADA</span>
+            <h2 className="kancha-titulo-equipo mt-1 mb-2 text-[1.65rem]">
               INSCRIPCIONES Y FIXTURES OFICIALES
             </h2>
-            <p style={{ margin: 0, fontSize: '0.88rem', opacity: 0.9, maxWidth: '38rem' }}>
+            <p className="m-0 max-w-[38rem] text-sm opacity-90">
               {tab === 'fixture'
                 ? 'Aquí verás el calendario de jornadas, canchas asignadas y convocatorias listas para saltar al campo.'
                 : tab === 'tabla'
@@ -66,29 +66,29 @@ export default async function TorneosPage({
                   : 'Deja listas tus categorías, plantilla y alineaciones titulares para entrar directo al cuadro oficial del torneo.'}
             </p>
           </div>
-          <div className="fifa-tile__arte">
+          <div className="kancha-tile__arte">
             <IconoTrofeo width={54} height={54} />
           </div>
         </div>
 
-        <Link href="/clubes/categorias" className="fifa-tile">
-          <div className="fifa-tile__cuerpo">
-            <span className="fifa-tile__sub">CATEGORÍAS LISTAS</span>
-            <strong className="fifa-tile__dato">{categorias.length}</strong>
-            <span className="fifa-tile__desc">Divisiones activas en tu club</span>
+        <Link href="/clubes/categorias" className="kancha-tile">
+          <div className="kancha-tile__cuerpo">
+            <span className="kancha-tile__sub">CATEGORÍAS LISTAS</span>
+            <strong className="kancha-tile__dato">{categorias.length}</strong>
+            <span className="kancha-tile__desc">Divisiones activas en tu club</span>
           </div>
-          <div className="fifa-tile__arte">
+          <div className="kancha-tile__arte">
             <IconoCategorias width={34} height={34} />
           </div>
         </Link>
 
-        <Link href="/clubes/plantilla" className="fifa-tile">
-          <div className="fifa-tile__cuerpo">
-            <span className="fifa-tile__sub">PLANTILLA REGISTRADA</span>
-            <strong className="fifa-tile__dato">{plantilla.miembros.length}</strong>
-            <span className="fifa-tile__desc">{jugadoresVerificados} verificados oficialmente</span>
+        <Link href="/clubes/plantilla" className="kancha-tile">
+          <div className="kancha-tile__cuerpo">
+            <span className="kancha-tile__sub">PLANTILLA REGISTRADA</span>
+            <strong className="kancha-tile__dato">{plantilla.miembros.length}</strong>
+            <span className="kancha-tile__desc">{jugadoresVerificados} verificados oficialmente</span>
           </div>
-          <div className="fifa-tile__arte">
+          <div className="kancha-tile__arte">
             <IconoPlantilla width={34} height={34} />
           </div>
         </Link>

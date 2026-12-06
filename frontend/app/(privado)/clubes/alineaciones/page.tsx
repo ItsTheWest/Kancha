@@ -50,7 +50,7 @@ export default async function PaginaAlineacionesClub({
     categoria && categorias.some((c) => c.id === categoria) ? categoria : undefined;
 
   return (
-    <main className="kancha-fifa-hub fifa-form-recto">
+    <main className="kancha-hub kancha-form-recto">
       <GestorAlineaciones
         clubId={clubActivo.id}
         deporte={clubActivo.deporte}

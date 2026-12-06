@@ -31,7 +31,7 @@ export default async function PaginaEditarClub() {
   }
 
   return (
-    <main className="kancha-fifa-hub fifa-form-recto">
+    <main className="kancha-hub kancha-form-recto">
       <FormularioEditarClub club={clubActivo} clubes={misClubes} />
     </main>
   );

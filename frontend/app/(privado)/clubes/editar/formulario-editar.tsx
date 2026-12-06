@@ -168,7 +168,7 @@ export function FormularioEditarClub({ club, clubes }: FormularioEditarClubProps
   };
 
   return (
-    <form ref={formRef} action={accion} className="fifa-split-derecha" noValidate>
+    <form ref={formRef} action={accion} className="kancha-split-derecha" noValidate>
       <input type="hidden" name="clubId" value={club.id} />
       <input type="hidden" name="colorPrimario" value={colores[0]} />
       <input type="hidden" name="colorSecundario" value={colores[1]} />
@@ -176,10 +176,10 @@ export function FormularioEditarClub({ club, clubes }: FormularioEditarClubProps
       <input type="hidden" name="colorFondo" value={colorFondo} />
       <input type="hidden" name="logoUrl" value={logoPreview} />
 
-      <section className="fifa-panel">
-        <div className="fifa-panel__cabecera">
-          <span className="fifa-panel__etiqueta">DATOS INSTITUCIONALES</span>
-          <h2 className="kancha-titulo-equipo fifa-panel__titulo">Información y Disciplina</h2>
+      <section className="kancha-panel">
+        <div className="kancha-panel__cabecera">
+          <span className="kancha-panel__etiqueta">DATOS INSTITUCIONALES</span>
+          <h2 className="kancha-titulo-equipo kancha-panel__titulo">Información y Disciplina</h2>
         </div>
 
         <div className="formulario">
@@ -216,23 +216,23 @@ export function FormularioEditarClub({ club, clubes }: FormularioEditarClubProps
 
           <div className="campo-grupo">
             <span className="campo-etiqueta">Disciplina del club</span>
-            <div className="fifa-deporte-fijo">
-              <div className="fifa-deporte-fijo__izq">
+            <div className="kancha-deporte-fijo">
+              <div className="kancha-deporte-fijo__izq">
                 <PelotaDeporteSVG deporte={deporte} size={24} />
                 <div>
                   <strong>{etiquetaDeporte(deporte)}</strong>
                   <small>Fijo desde la creación para proteger tus alineaciones</small>
                 </div>
               </div>
-              <span className="fifa-badge base">BLOQUEADO</span>
+              <span className="kancha-badge base">BLOQUEADO</span>
             </div>
           </div>
 
           <div className="campo-grupo">
             <span className="campo-etiqueta">Escudo o Logo del Club</span>
-            <div className="fifa-logo-compacta">
-              <div className="fifa-logo-compacta__izq">
-                <div className="fifa-logo-compacta__thumb">
+            <div className="kancha-logo-compacta">
+              <div className="kancha-logo-compacta__izq">
+                <div className="kancha-logo-compacta__thumb">
                   {logoPreview ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={logoPreview} alt="Logo del club" />
@@ -240,14 +240,14 @@ export function FormularioEditarClub({ club, clubes }: FormularioEditarClubProps
                     <IconoClub width={24} height={24} />
                   )}
                 </div>
-                <div className="fifa-logo-compacta__texto">
+                <div className="kancha-logo-compacta__texto">
                   <strong>{logoPreview ? 'Escudo cargado' : 'Sin escudo registrado'}</strong>
                   <small>PNG, JPG, SVG o WebP · Extrae tu paleta al instante</small>
                 </div>
               </div>
 
-              <div className="fifa-logo-compacta__acciones">
-                <label className="fifa-btn-inline" style={{ cursor: 'pointer' }}>
+              <div className="kancha-logo-compacta__acciones">
+                <label className="kancha-btn-inline" style={{ cursor: 'pointer' }}>
                   {logoPreview ? 'Cambiar logo' : 'Subir logo'}
                   <input
                     type="file"
@@ -260,7 +260,7 @@ export function FormularioEditarClub({ club, clubes }: FormularioEditarClubProps
                   <button
                     type="button"
                     onClick={() => setModalAbierto(true)}
-                    className="fifa-btn-inline"
+                    className="kancha-btn-inline"
                   >
                     Paleta en vivo
                   </button>
@@ -269,7 +269,7 @@ export function FormularioEditarClub({ club, clubes }: FormularioEditarClubProps
             </div>
           </div>
 
-          <div className="fifa-form-pie-compacto">
+          <div className="kancha-form-pie-compacto">
             <BotonDeportivo
               type="submit"
               cargando={pendiente}
@@ -281,36 +281,36 @@ export function FormularioEditarClub({ club, clubes }: FormularioEditarClubProps
         </div>
       </section>
 
-      {/* Columna derecha: Tarjeta FIFA en vivo + Paleta */}
-      <aside className="fifa-panel">
-        <div className="fifa-panel__cabecera">
-          <span className="fifa-panel__etiqueta">VISTA PREVIA EN INICIO</span>
-          <h2 className="kancha-titulo-equipo fifa-panel__titulo">Identidad Visual</h2>
+      {/* Columna derecha: Vista previa en vivo + Paleta */}
+      <aside className="kancha-panel">
+        <div className="kancha-panel__cabecera">
+          <span className="kancha-panel__etiqueta">VISTA PREVIA EN INICIO</span>
+          <h2 className="kancha-titulo-equipo kancha-panel__titulo">Identidad Visual</h2>
         </div>
 
-        <div className="fifa-club-preview" style={{ borderColor: colores[0] }}>
+        <div className="kancha-club-preview" style={{ borderColor: colores[0] }}>
           <div
-            className="fifa-club-preview__franja"
+            className="kancha-club-preview__franja"
             style={{ background: `linear-gradient(90deg, ${colores[0]}, ${colores[2]})` }}
           />
-          <div className="fifa-club-preview__contenido">
+          <div className="kancha-club-preview__contenido">
             <div>
-              <span className="fifa-tile__sub">MI CLUB</span>
-              <strong className="kancha-titulo-equipo fifa-club-preview__nombre">
+              <span className="kancha-tile__sub">MI CLUB</span>
+              <strong className="kancha-titulo-equipo kancha-club-preview__nombre">
                 {nombre.trim() || club.nombre}
               </strong>
-              <span className="fifa-club-preview__meta">
+              <span className="kancha-club-preview__meta">
                 {(ciudad.trim() || 'SEDE OFICIAL').toUpperCase()} · {deporte.toUpperCase()}
               </span>
             </div>
 
-            <div className="fifa-club-preview__arte">
+            <div className="kancha-club-preview__arte">
               {logoPreview ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={logoPreview} alt="" className="fifa-tile__escudo-img" />
+                <img src={logoPreview} alt="" className="kancha-tile__escudo-img" />
               ) : (
                 <div
-                  className="fifa-tile__escudo-inicial"
+                  className="kancha-tile__escudo-inicial"
                   style={{ background: colores[0], color: textoBotonPrimario }}
                 >
                   {(nombre.trim() || club.nombre).slice(0, 1).toUpperCase()}
@@ -318,28 +318,28 @@ export function FormularioEditarClub({ club, clubes }: FormularioEditarClubProps
               )}
             </div>
           </div>
-          <div className="fifa-club-preview__deporte">
+          <div className="kancha-club-preview__deporte">
             <PelotaDeporteSVG deporte={deporte} size={22} />
             <span>{deporte.toUpperCase()}</span>
           </div>
         </div>
 
-        <div className="fifa-paleta-resumen">
-          <span className="fifa-chips-label">PALETA ACTIVA</span>
-          <div className="fifa-paleta-muestras">
-            <div className="fifa-paleta-swatch">
+        <div className="kancha-paleta-resumen">
+          <span className="kancha-chips-label">PALETA ACTIVA</span>
+          <div className="kancha-paleta-muestras">
+            <div className="kancha-paleta-swatch">
               <span style={{ backgroundColor: colores[0] }} />
               <small>Primario</small>
             </div>
-            <div className="fifa-paleta-swatch">
+            <div className="kancha-paleta-swatch">
               <span style={{ backgroundColor: colores[1] }} />
               <small>Header</small>
             </div>
-            <div className="fifa-paleta-swatch">
+            <div className="kancha-paleta-swatch">
               <span style={{ backgroundColor: colores[2] }} />
               <small>Acento</small>
             </div>
-            <div className="fifa-paleta-swatch">
+            <div className="kancha-paleta-swatch">
               <span style={{ backgroundColor: colorFondo }} />
               <small>Fondo</small>
             </div>
@@ -356,27 +356,27 @@ export function FormularioEditarClub({ club, clubes }: FormularioEditarClubProps
         </div>
 
         {/* CRUD rápido de clubes del usuario */}
-        <div className="fifa-clubes-crud">
-          <div className="fifa-panel__cabecera--fila" style={{ marginBottom: '0.5rem' }}>
-            <span className="fifa-chips-label">MIS CLUBES ({clubes.length})</span>
+        <div className="kancha-clubes-crud">
+          <div className="kancha-panel__cabecera--fila" style={{ marginBottom: '0.5rem' }}>
+            <span className="kancha-chips-label">MIS CLUBES ({clubes.length})</span>
             {!tieneClubPropio && (
-              <Link href="/clubes/nuevo" className="fifa-enlace-tactico">
+              <Link href="/clubes/nuevo" className="kancha-enlace-tactico">
                 + Crear club
               </Link>
             )}
           </div>
 
-          <div className="fifa-clubes-lista">
+          <div className="kancha-clubes-lista">
             {clubes.map((item) => {
               const esActual = item.id === club.id;
               return (
                 <div
                   key={item.id}
-                  className={`fifa-club-mini${esActual ? ' activo' : ''}`}
+                  className={`kancha-club-mini${esActual ? ' activo' : ''}`}
                 >
-                  <div className="fifa-club-mini__info">
+                  <div className="kancha-club-mini__info">
                     <span
-                      className="fifa-club-mini__color"
+                      className="kancha-club-mini__color"
                       style={{ backgroundColor: item.colorPrimario || 'var(--ok)' }}
                     />
                     <div style={{ minWidth: 0 }}>
@@ -387,12 +387,12 @@ export function FormularioEditarClub({ club, clubes }: FormularioEditarClubProps
                     </div>
                   </div>
                   {esActual ? (
-                    <span className="fifa-badge base">ACTIVO</span>
+                    <span className="kancha-badge base">ACTIVO</span>
                   ) : (
                     <button
                       type="button"
                       onClick={() => alCambiarClubLista(item.id)}
-                      className="fifa-btn-inline"
+                      className="kancha-btn-inline"
                       disabled={cambiandoId === item.id}
                     >
                       {cambiandoId === item.id ? '…' : 'Activar'}

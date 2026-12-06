@@ -26,16 +26,16 @@ export function PaginacionTabla({
   }
 
   return (
-    <div className="fifa-paginacion" role="navigation" aria-label="Paginación de tabla">
-      <span className="fifa-paginacion__resumen">
+    <div className="kancha-paginacion" role="navigation" aria-label="Paginación de tabla">
+      <span className="kancha-paginacion__resumen">
         Mostrando <strong>{inicio}–{fin}</strong> de <strong>{totalItems}</strong>
       </span>
 
       {totalPaginas > 1 && (
-        <div className="fifa-paginacion__controles">
+        <div className="kancha-paginacion__controles">
           <button
             type="button"
-            className="fifa-paginacion__btn"
+            className="kancha-paginacion__btn"
             disabled={paginaSegura <= 1}
             onClick={() => alCambiarPagina(paginaSegura - 1)}
             aria-label="Página anterior"
@@ -43,12 +43,12 @@ export function PaginacionTabla({
             ‹ Anterior
           </button>
 
-          <div className="fifa-paginacion__numeros">
+          <div className="kancha-paginacion__numeros">
             {paginas.map((p) => (
               <button
                 key={p}
                 type="button"
-                className={`fifa-paginacion__num${p === paginaSegura ? ' activo' : ''}`}
+                className={`kancha-paginacion__num${p === paginaSegura ? ' activo' : ''}`}
                 onClick={() => alCambiarPagina(p)}
                 aria-current={p === paginaSegura ? 'page' : undefined}
               >
@@ -59,7 +59,7 @@ export function PaginacionTabla({
 
           <button
             type="button"
-            className="fifa-paginacion__btn"
+            className="kancha-paginacion__btn"
             disabled={paginaSegura >= totalPaginas}
             onClick={() => alCambiarPagina(paginaSegura + 1)}
             aria-label="Página siguiente"

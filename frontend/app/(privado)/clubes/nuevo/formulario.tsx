@@ -149,7 +149,7 @@ export function FormularioCrearClub() {
           Escudo o Logo del Club
         </span>
         <div
-          className="fifa-logo-dropzone"
+          className="kancha-logo-dropzone"
           style={{
             padding: '1rem',
             textAlign: 'center',
