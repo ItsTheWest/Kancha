@@ -203,11 +203,31 @@ export function GestorAlineaciones({
   const [fijandoId, setFijandoId] = useState<string | null>(null);
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
   const [paginaAlineaciones, setPaginaAlineaciones] = useState(1);
+  const [tooltipAyudaAbierto, setTooltipAyudaAbierto] = useState(false);
 
   // Drag & Drop magnetizado en la cancha
   const canchaRef = useRef<HTMLDivElement>(null);
+  const tooltipRef = useRef<HTMLDivElement>(null);
   const arrastreRef = useRef<EstadoArrastre | null>(null);
   const suprimirClickRef = useRef(false);
+
+  useEffect(() => {
+    if (!tooltipAyudaAbierto) return;
+    const alCerrar = (e: MouseEvent) => {
+      if (tooltipRef.current && !tooltipRef.current.contains(e.target as Node)) {
+        setTooltipAyudaAbierto(false);
+      }
+    };
+    const alEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTooltipAyudaAbierto(false);
+    };
+    document.addEventListener('mousedown', alCerrar);
+    window.addEventListener('keydown', alEsc);
+    return () => {
+      document.removeEventListener('mousedown', alCerrar);
+      window.removeEventListener('keydown', alEsc);
+    };
+  }, [tooltipAyudaAbierto]);
   const slotsRef = useRef(slots);
   slotsRef.current = slots;
   const [arrastre, setArrastre] = useState<EstadoArrastre | null>(null);
@@ -830,18 +850,33 @@ export function GestorAlineaciones({
     <div className="kancha-alineaciones-viewport">
       {/* IZQUIERDA (ARRIBA A LA IZQUIERDA): CANCHA CON DRAG MAGNETIZADO + PIE CON CONFIGURAR (IZQ) Y GUARDAR (DER) */}
       <section className="kancha-panel kancha-cancha-columna">
-        <div className="kancha-panel__cabecera--fila mb-2 shrink-0">
+        <div className="kancha-panel__cabecera--fila relative z-20 mb-2 shrink-0 items-center">
           <div className="min-w-0">
-            <span className="kancha-panel__etiqueta">
-              PIZARRA TÁCTICA{puedeGestionar ? ' · ARRASTRA PARA INTERCAMBIAR' : ''}
-            </span>
             <h2 className="kancha-titulo-equipo kancha-panel__titulo truncate text-[1.18rem]">
               {nombre.trim() || 'Alineación'} · {esquema}
             </h2>
           </div>
-          <span className="kancha-pill-estado">
-            {titularesAsignados}/{slots.length} XI
-          </span>
+
+          {puedeGestionar && (
+            <div ref={tooltipRef} className="kancha-tooltip-ancla">
+              <button
+                type="button"
+                className={`kancha-tooltip-btn${tooltipAyudaAbierto ? ' activo' : ''}`}
+                onClick={() => setTooltipAyudaAbierto((v) => !v)}
+                aria-label="Recomendación de uso en cancha"
+                aria-expanded={tooltipAyudaAbierto}
+              >
+                ?
+              </button>
+              <div
+                role="tooltip"
+                className={`kancha-tooltip-globo${tooltipAyudaAbierto ? ' abierto' : ''}`}
+              >
+                Arrastra un jugador sobre otra posición para intercambiarlos en la cancha, o toca un
+                dorsal para asignarlo desde la lista.
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="kancha-cancha-ajustada">

@@ -5139,6 +5139,69 @@ input[type='month'] {
   padding: 0.85rem 0.95rem;
 }
 
+.kancha-tooltip-ancla {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.kancha-tooltip-btn {
+  width: 1.55rem;
+  height: 1.55rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--borde);
+  background: var(--fondo);
+  color: var(--texto-suave);
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    border-color 0.16s ease,
+    color 0.16s ease,
+    background-color 0.16s ease;
+}
+
+.kancha-tooltip-btn:hover,
+.kancha-tooltip-btn.activo {
+  border-color: var(--color-club-primario, #e10600);
+  color: var(--texto);
+  background: color-mix(in srgb, var(--color-club-primario, #e10600) 14%, var(--fondo));
+}
+
+.kancha-tooltip-globo {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  width: min(17.5rem, 68vw);
+  padding: 0.55rem 0.7rem;
+  background: var(--superficie);
+  border: 1px solid var(--borde);
+  border-top: 2px solid var(--color-club-primario, #e10600);
+  color: var(--texto);
+  font-size: 0.76rem;
+  line-height: 1.4;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.42);
+  z-index: 40;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition:
+    opacity 0.18s ease,
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.18s ease;
+}
+
+.kancha-tooltip-ancla:hover .kancha-tooltip-globo,
+.kancha-tooltip-ancla:focus-within .kancha-tooltip-globo,
+.kancha-tooltip-globo.abierto {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
 .kancha-cancha-ajustada {
   flex: 1;
   min-height: 0;

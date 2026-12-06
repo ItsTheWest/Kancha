@@ -66,7 +66,6 @@ export function ShellPrivado({
 }: ShellPrivadoProps) {
   const ruta = usePathname();
   const [modoTema, setModoTema] = useState<ModoTemaPrivado>(temaInicialModo);
-  const [rutaPendiente, setRutaPendiente] = useState<string | null>(null);
   const pistaRef = useRef<HTMLDivElement | null>(null);
   const tabsRef = useRef<Array<HTMLAnchorElement | null>>([]);
   const [indicador, setIndicador] = useState<{ izq: number; ancho: number; visible: boolean }>({
@@ -75,10 +74,6 @@ export function ShellPrivado({
     visible: false,
   });
   const [indicadorAnimado, setIndicadorAnimado] = useState(false);
-
-  useEffect(() => {
-    setRutaPendiente(null);
-  }, [ruta]);
 
   const tienePersonalizado = clubTieneTemaPersonalizado(clubActivo);
 
@@ -176,14 +171,12 @@ export function ShellPrivado({
     { id: 'perfil' as const, href: '/perfil', etiqueta: 'PERFIL', Icono: IconoPerfil },
   ];
 
-  const rutaActiva = rutaPendiente ?? ruta;
-
   const subopcionesPorSeccion: Record<
     SeccionTablero,
     Array<{ href: string; etiqueta: string; activo: boolean }>
   > = {
     inicio: [
-      { href: '/', etiqueta: 'CENTRAL', activo: rutaActiva === '/' },
+      { href: '/', etiqueta: 'CENTRAL', activo: ruta === '/' },
       ...(clubActivo
         ? [
             { href: '/clubes/alineaciones', etiqueta: 'PIZARRA', activo: false },
@@ -193,22 +186,22 @@ export function ShellPrivado({
     ],
     club: clubActivo
       ? [
-          { href: '/clubes/categorias', etiqueta: 'CATEGORÍAS', activo: rutaActiva.startsWith('/clubes/categorias') },
-          { href: '/clubes/plantilla', etiqueta: 'PLANTILLA', activo: rutaActiva.startsWith('/clubes/plantilla') },
-          { href: '/clubes/alineaciones', etiqueta: 'ALINEACIONES', activo: rutaActiva.startsWith('/clubes/alineaciones') },
+          { href: '/clubes/categorias', etiqueta: 'CATEGORÍAS', activo: ruta.startsWith('/clubes/categorias') },
+          { href: '/clubes/plantilla', etiqueta: 'PLANTILLA', activo: ruta.startsWith('/clubes/plantilla') },
+          { href: '/clubes/alineaciones', etiqueta: 'ALINEACIONES', activo: ruta.startsWith('/clubes/alineaciones') },
           ...(clubActivo.esPropietario
-            ? [{ href: '/clubes/editar', etiqueta: 'CLUB Y COLORES', activo: rutaActiva.startsWith('/clubes/editar') }]
+            ? [{ href: '/clubes/editar', etiqueta: 'CLUB Y COLORES', activo: ruta.startsWith('/clubes/editar') }]
             : []),
         ]
-      : [{ href: '/clubes/nuevo', etiqueta: 'CREAR MI CLUB', activo: rutaActiva.startsWith('/clubes/nuevo') }],
+      : [{ href: '/clubes/nuevo', etiqueta: 'CREAR MI CLUB', activo: ruta.startsWith('/clubes/nuevo') }],
     torneo: [
-      { href: '/torneos', etiqueta: 'COMPETENCIAS', activo: rutaActiva === '/torneos' },
-      { href: '/torneos?tab=fixture', etiqueta: 'FIXTURE', activo: rutaActiva === '/torneos?tab=fixture' },
-      { href: '/torneos?tab=tabla', etiqueta: 'TABLA', activo: rutaActiva === '/torneos?tab=tabla' },
+      { href: '/torneos', etiqueta: 'COMPETENCIAS', activo: ruta === '/torneos' },
+      { href: '/torneos?tab=fixture', etiqueta: 'FIXTURE', activo: false },
+      { href: '/torneos?tab=tabla', etiqueta: 'TABLA', activo: false },
     ],
     perfil: [
-      { href: '/perfil', etiqueta: 'MI CARNET QR', activo: rutaActiva === '/perfil' },
-      { href: '/perfil/verificacion', etiqueta: 'VERIFICACIÓN', activo: rutaActiva.startsWith('/perfil/verificacion') },
+      { href: '/perfil', etiqueta: 'MI CARNET QR', activo: ruta === '/perfil' },
+      { href: '/perfil/verificacion', etiqueta: 'VERIFICACIÓN', activo: ruta.startsWith('/perfil/verificacion') },
     ],
   };
 
@@ -392,7 +385,6 @@ export function ShellPrivado({
                     tabsRef.current[i] = el;
                   }}
                   href={sub.href}
-                  onClick={() => setRutaPendiente(sub.href)}
                   className={`kancha-subnav__tab${sub.activo ? ' activo' : ''}`}
                 >
                   {sub.etiqueta}
