@@ -95,7 +95,7 @@ export class ArchivosClubService {
         categoriaNombre: categorias.nombre,
         totalDocumentos: sql<number>`count(${archivos.id}) filter (where ${archivos.carpeta} = 'documentos' or ${archivos.miembroId} is null)::int`,
         totalComprobantes: sql<number>`count(${archivos.id}) filter (where ${archivos.carpeta} = 'comprobantes')::int`,
-        ultimoArchivoEn: sql<string>`max(${archivos.creadoEn})`,
+        ultimoArchivoEn: sql<string>`to_char(max(${archivos.creadoEn}) at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`,
       })
       .from(miembrosClub)
       .leftJoin(usuarios, eq(usuarios.id, miembrosClub.usuarioId))
