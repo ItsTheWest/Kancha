@@ -60,6 +60,7 @@ export class CargosService {
       saldoBase: saldoDeCargo(montoBase, pagado),
       emitidoEn: c.emitidoEn,
       fechaVencimiento: c.fechaVencimiento,
+      notaAjuste: c.notaAjuste,
       estado: c.estado,
       vencido: estaVencido(c.estado, c.fechaVencimiento, hoy),
     };

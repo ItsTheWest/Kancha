@@ -1,18 +1,23 @@
 import { ErrorDominio, aCentimos, deCentimos, redondear } from './dinero';
 
 export type EstadoCargo = 'pendiente' | 'parcial' | 'pagado' | 'anulado';
-export type TipoDescuento = 'ninguno' | 'porcentaje' | 'monto';
+// 'fijo' = monto especial: reemplaza al del concepto (puede ser mayor o menor).
+export type TipoDescuento = 'ninguno' | 'porcentaje' | 'monto' | 'fijo';
 
 export interface Descuento {
   tipo: TipoDescuento;
   valor: number;
 }
 
-/** Monto de un cargo luego de aplicar la beca o descuento del jugador. */
+/** Monto de un cargo luego de aplicar la beca, el descuento o el monto especial del jugador. */
 export function calcularMontoCargo(
   montoBase: number,
   descuento?: Descuento | null,
 ): { bruto: number; descuento: number; neto: number } {
+  if (descuento && descuento.tipo === 'fijo') {
+    const especial = Math.max(redondear(descuento.valor, 2), 0);
+    return { bruto: especial, descuento: 0, neto: especial };
+  }
   const bruto = redondear(montoBase, 2);
   let desc = 0;
   if (descuento && descuento.tipo === 'porcentaje') desc = redondear((bruto * descuento.valor) / 100, 2);

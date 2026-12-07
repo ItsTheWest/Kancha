@@ -330,7 +330,7 @@ export class ConceptosService implements OnModuleInit, OnApplicationShutdown {
   /** Reemplaza los destinatarios (alcance «jugadores») y/o descuentos del concepto. */
   async definirDestinatarios(clubId: string, conceptoId: string, usuarioId: string, dto: DefinirDestinatariosDto) {
     await this.clubesService.asegurarGestionClub(clubId, usuarioId, ROLES_PAGOS);
-    await this.obtenerConcepto(clubId, conceptoId);
+    const concepto = await this.obtenerConcepto(clubId, conceptoId);
 
     const ids = dto.destinatarios.map((d) => d.miembroId);
     if (new Set(ids).size !== ids.length) throw new ErrorDominio('destinatario_duplicado');
@@ -359,24 +359,77 @@ export class ConceptosService implements OnModuleInit, OnApplicationShutdown {
             miembroId: d.miembroId,
             descuentoTipo: d.descuentoTipo ?? 'ninguno',
             descuentoValor: String(d.descuentoValor ?? 0),
+            motivo: (d.descuentoTipo ?? 'ninguno') === 'ninguno' ? null : (d.motivo ?? null),
           })),
         );
       }
     });
+    const cargosActualizados = await this.reajustarCargosDelPeriodo(concepto);
     await this.auditoria.registrar({
       clubId,
       usuarioId,
       accion: 'destinatarios_definidos',
       entidad: 'conceptos_pago',
       entidadId: conceptoId,
-      detalle: { total: dto.destinatarios.length },
+      detalle: { total: dto.destinatarios.length, cargosActualizados },
     });
-    return this.listarDestinatarios(clubId, conceptoId, usuarioId);
+    return {
+      destinatarios: await this.listarDestinatarios(clubId, conceptoId, usuarioId),
+      cargosActualizados,
+    };
   }
 
   // ==========================================================================
   // Emisión de cargos
   // ==========================================================================
+
+  /**
+   * Al cambiar becas, descuentos o montos especiales, los cargos del periodo en curso que todavía no
+   * tienen ningún pago se recalculan. Los que ya recibieron abonos, los de periodos anteriores y los
+   * pagados no se tocan. Un cargo que pasa a costar 0 (beca total) se anula.
+   */
+  private async reajustarCargosDelPeriodo(concepto: Concepto): Promise<number> {
+    const periodo = clavePeriodo(concepto.frecuencia, fechaCaracas(new Date()));
+    const pendientes = await this.db
+      .select()
+      .from(cargos)
+      .where(
+        and(
+          eq(cargos.conceptoId, concepto.id),
+          eq(cargos.periodo, periodo),
+          eq(cargos.estado, 'pendiente'),
+          sql`${cargos.montoPagadoBase} = 0`,
+        ),
+      );
+    if (pendientes.length === 0) return 0;
+
+    const ajustes = await this.db.select().from(conceptoDestinatarios).where(eq(conceptoDestinatarios.conceptoId, concepto.id));
+    const porMiembro = new Map(ajustes.map((d) => [d.miembroId, d]));
+
+    let actualizados = 0;
+    for (const c of pendientes) {
+      const ajuste = porMiembro.get(c.miembroId);
+      const m = calcularMontoCargo(
+        aNumero(concepto.montoBase),
+        ajuste ? { tipo: ajuste.descuentoTipo, valor: aNumero(ajuste.descuentoValor) } : undefined,
+      );
+      const nota = ajuste && ajuste.descuentoTipo !== 'ninguno' ? (ajuste.motivo ?? null) : null;
+      const igual =
+        m.neto === aNumero(c.montoBase) && m.bruto === aNumero(c.montoBrutoBase) && m.descuento === aNumero(c.descuentoBase) && nota === c.notaAjuste;
+      if (igual) continue;
+
+      if (m.neto <= 0) {
+        await this.db.update(cargos).set({ estado: 'anulado', notaAjuste: nota ?? 'Beca total' }).where(eq(cargos.id, c.id));
+      } else {
+        await this.db
+          .update(cargos)
+          .set({ montoBrutoBase: String(m.bruto), descuentoBase: String(m.descuento), montoBase: String(m.neto), notaAjuste: nota })
+          .where(eq(cargos.id, c.id));
+      }
+      actualizados += 1;
+    }
+    return actualizados;
+  }
 
   /** Jugadores activos del club a quienes alcanza un concepto (rol «Jugador», según su alcance). */
   private async resolverObjetivos(clubId: string, concepto: Concepto, miembroIds?: string[]): Promise<string[]> {
@@ -426,6 +479,9 @@ export class ConceptosService implements OnModuleInit, OnApplicationShutdown {
     const descuentos = new Map<string, Descuento>(
       descuentosFilas.map((d) => [d.miembroId, { tipo: d.descuentoTipo, valor: aNumero(d.descuentoValor) }]),
     );
+    const notas = new Map(
+      descuentosFilas.filter((d) => d.descuentoTipo !== 'ninguno' && d.motivo).map((d) => [d.miembroId, d.motivo as string]),
+    );
 
     const etiqueta = periodo === 'unico' ? concepto.nombre : `${concepto.nombre} · ${periodo}`;
     let omitidosPorBeca = 0;
@@ -448,6 +504,7 @@ export class ConceptosService implements OnModuleInit, OnApplicationShutdown {
         montoBase: String(m.neto),
         emitidoEn,
         fechaVencimiento: vence,
+        notaAjuste: notas.get(miembroId) ?? null,
         estado: 'pendiente',
       });
     }

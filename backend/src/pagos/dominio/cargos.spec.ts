@@ -31,6 +31,16 @@ describe('calcularMontoCargo', () => {
     assert.equal(calcularMontoCargo(30, { tipo: 'monto', valor: 99 }).neto, 0);
   });
 
+  it('monto especial: reemplaza al del concepto, sea mayor o menor', () => {
+    assert.deepEqual(calcularMontoCargo(30, { tipo: 'fijo', valor: 45 }), { bruto: 45, descuento: 0, neto: 45 });
+    assert.deepEqual(calcularMontoCargo(30, { tipo: 'fijo', valor: 20.5 }), { bruto: 20.5, descuento: 0, neto: 20.5 });
+  });
+
+  it('monto especial inválido (cero o negativo) no genera cargo', () => {
+    assert.equal(calcularMontoCargo(30, { tipo: 'fijo', valor: 0 }).neto, 0);
+    assert.equal(calcularMontoCargo(30, { tipo: 'fijo', valor: -10 }).neto, 0);
+  });
+
   it('descuentos negativos o porcentajes absurdos se acotan', () => {
     assert.equal(calcularMontoCargo(30, { tipo: 'monto', valor: -5 }).descuento, 0);
     assert.equal(calcularMontoCargo(30, { tipo: 'porcentaje', valor: 500 }).neto, 0);

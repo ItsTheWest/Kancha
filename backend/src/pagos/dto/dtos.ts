@@ -253,14 +253,21 @@ export class DestinatarioDto {
   miembroId: string;
 
   @IsOptional()
-  @IsIn(['ninguno', 'porcentaje', 'monto'])
-  descuentoTipo?: 'ninguno' | 'porcentaje' | 'monto';
+  @IsIn(['ninguno', 'porcentaje', 'monto', 'fijo'])
+  descuentoTipo?: 'ninguno' | 'porcentaje' | 'monto' | 'fijo';
 
   @IsOptional()
   @IsNumber({ allowNaN: false, allowInfinity: false, maxDecimalPlaces: 2 })
   @Min(0)
   @Max(10_000_000)
   descuentoValor?: number;
+
+  // Por qué este jugador paga distinto.
+  @Transform(recortarOpcional)
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  motivo?: string;
 }
 
 export class DefinirDestinatariosDto {

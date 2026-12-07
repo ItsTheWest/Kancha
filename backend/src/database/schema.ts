@@ -396,8 +396,9 @@ export const conceptoDestinatarios = pgTable(
     miembroId: uuid('miembro_id')
       .notNull()
       .references(() => miembrosClub.id, { onDelete: 'cascade' }),
-    descuentoTipo: text('descuento_tipo').$type<'ninguno' | 'porcentaje' | 'monto'>().notNull().default('ninguno'),
+    descuentoTipo: text('descuento_tipo').$type<'ninguno' | 'porcentaje' | 'monto' | 'fijo'>().notNull().default('ninguno'),
     descuentoValor: numeric('descuento_valor', { precision: 12, scale: 2 }).notNull().default('0'),
+    motivo: text('motivo'),
     creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.conceptoId, t.miembroId] })],
@@ -427,6 +428,7 @@ export const cargos = pgTable(
     montoPagadoBase: numeric('monto_pagado_base', { precision: 12, scale: 2 }).notNull().default('0'),
     emitidoEn: date('emitido_en').notNull().defaultNow(),
     fechaVencimiento: date('fecha_vencimiento'),
+    notaAjuste: text('nota_ajuste'),
     estado: text('estado').$type<EstadoCargo>().notNull().default('pendiente'),
     creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
     actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),

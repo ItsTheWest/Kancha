@@ -238,14 +238,14 @@ async function main() {
       { miembroId: cora.id, descuentoTipo: 'porcentaje', descuentoValor: 25 },
     ],
   });
-  afirmar(dest.status === 200 && dest.data.length === 2, 'Becas definidas');
+  afirmar(dest.status === 200 && dest.data.destinatarios.length === 2, 'Becas definidas');
   const destMal = await api('PUT', `${P}/conceptos/${inscripcion.data.id}/destinatarios`, tokenOwner, { destinatarios: [{ miembroId: beto.id, descuentoTipo: 'porcentaje', descuentoValor: 150 }] });
   afirmar(destMal.status === 422, 'Un porcentaje de beca mayor a 100 se rechaza');
   const destDup = await api('PUT', `${P}/conceptos/${inscripcion.data.id}/destinatarios`, tokenOwner, { destinatarios: [{ miembroId: beto.id }, { miembroId: beto.id }] });
   afirmar(destDup.status === 422, 'Destinatarios duplicados rechazados');
   const destAjeno = await api('PUT', `${P}/conceptos/${inscripcion.data.id}/destinatarios`, tokenOwner, { destinatarios: [{ miembroId: '00000000-0000-4000-8000-000000000000' }] });
   afirmar(destAjeno.status === 422, 'Un miembro que no es del club se rechaza');
-  await api('PUT', `${P}/conceptos/${inscripcion.data.id}/destinatarios`, tokenOwner, { destinatarios: dest.data.map((d) => ({ miembroId: d.miembroId, descuentoTipo: d.descuentoTipo, descuentoValor: d.descuentoValor })) });
+  await api('PUT', `${P}/conceptos/${inscripcion.data.id}/destinatarios`, tokenOwner, { destinatarios: dest.data.destinatarios.map((d) => ({ miembroId: d.miembroId, descuentoTipo: d.descuentoTipo, descuentoValor: d.descuentoValor })) });
 
   const genInsc = await api('POST', `${P}/conceptos/${inscripcion.data.id}/generar`, tokenOwner, {});
   afirmar(genInsc.status === 200 && genInsc.data.creados === 3 && genInsc.data.omitidosPorBeca === 1, 'Inscripción: 3 cargos y 1 omitido por beca total', genInsc.data);
@@ -260,6 +260,45 @@ async function main() {
   const arbCargo = (await api('GET', `${P}/cargos?conceptoId=${arbitraje.data.id}`, tokenOwner)).data.items[0];
   const diff = (new Date(arbCargo.fechaVencimiento) - new Date(arbCargo.emitidoEn)) / 86_400_000;
   afirmar(diff === 7, 'El arbitraje vence 7 días después de emitirse', diff);
+
+  // ==========================================================================
+  seccion('6b. Monto especial por jugador (mensualidad distinta para algunos)');
+  const mensDe = async (miembroId) => (await api('GET', `${P}/cargos?miembroId=${miembroId}&conceptoId=${mens.id}`, tokenOwner)).data.items[0];
+  const espDani = await api('PUT', `${P}/conceptos/${mens.id}/destinatarios`, tokenOwner, {
+    destinatarios: [
+      { miembroId: dani.id, descuentoTipo: 'fijo', descuentoValor: 45, motivo: 'Categoría superior' },
+      { miembroId: cora.id, descuentoTipo: 'fijo', descuentoValor: 20, motivo: 'Acuerdo con la familia' },
+    ],
+  });
+  afirmar(espDani.status === 200 && espDani.data.cargosActualizados === 2, 'Fijar montos especiales reajusta los cargos pendientes del periodo (2)', espDani.data);
+  const mDani = await mensDe(dani.id);
+  const mCora = await mensDe(cora.id);
+  const mBeto = await mensDe(beto.id);
+  afirmar(mDani.montoBase === 45 && mDani.notaAjuste === 'Categoría superior', 'Dani paga más que el resto (45) y queda el motivo', mDani);
+  afirmar(mCora.montoBase === 20 && mCora.notaAjuste === 'Acuerdo con la familia', 'Cora paga menos (20) con su motivo', mCora);
+  afirmar(mBeto.montoBase === 30 && mBeto.notaAjuste === null, 'Los demás siguen pagando el monto normal (30)', mBeto);
+  const espCero = await api('PUT', `${P}/conceptos/${mens.id}/destinatarios`, tokenOwner, { destinatarios: [{ miembroId: dani.id, descuentoTipo: 'fijo', descuentoValor: 0 }] });
+  afirmar(espCero.status === 422 && espCero.msg === 'descuento_invalido', 'Un monto especial de 0 se rechaza (para exonerar usa beca del 100%)');
+  const espNeg = await api('PUT', `${P}/conceptos/${mens.id}/destinatarios`, tokenOwner, { destinatarios: [{ miembroId: dani.id, descuentoTipo: 'fijo', descuentoValor: -5 }] });
+  afirmar(espNeg.status === 400, 'Un monto especial negativo se rechaza');
+  const espMotivoLargo = await api('PUT', `${P}/conceptos/${mens.id}/destinatarios`, tokenOwner, { destinatarios: [{ miembroId: dani.id, descuentoTipo: 'fijo', descuentoValor: 40, motivo: 'x'.repeat(201) }] });
+  afirmar(espMotivoLargo.status === 400, 'El motivo no puede superar 200 caracteres');
+  const mDani2 = await mensDe(dani.id);
+  afirmar(mDani2.montoBase === 45, 'Un reajuste rechazado no altera los cargos');
+  const quitaEsp = await api('PUT', `${P}/conceptos/${mens.id}/destinatarios`, tokenOwner, { destinatarios: [] });
+  afirmar(quitaEsp.status === 200 && quitaEsp.data.cargosActualizados === 2, 'Quitar los montos especiales devuelve los cargos al monto normal', quitaEsp.data);
+  const mDani3 = await mensDe(dani.id);
+  afirmar(mDani3.montoBase === 30 && mDani3.notaAjuste === null && mDani3.descuentoBase === 0, 'Dani vuelve a 30 sin nota', mDani3);
+
+  // El monto especial también rige al emitir un cargo nuevo
+  const cuotaExtra = await api('POST', `${P}/conceptos`, tokenOwner, { nombre: 'Cuota extra', montoBase: 20, frecuencia: 'unico' });
+  await api('PUT', `${P}/conceptos/${cuotaExtra.data.id}/destinatarios`, tokenOwner, { destinatarios: [{ miembroId: beto.id, descuentoTipo: 'fijo', descuentoValor: 35, motivo: 'Incluye uniforme' }] });
+  await api('POST', `${P}/conceptos/${cuotaExtra.data.id}/generar`, tokenOwner, {});
+  const extras = (await api('GET', `${P}/cargos?conceptoId=${cuotaExtra.data.id}&porPagina=100`, tokenOwner)).data.items;
+  const extraBeto = extras.find((c) => c.miembroId === beto.id);
+  afirmar(extras.length === 4 && extraBeto.montoBase === 35 && extraBeto.notaAjuste === 'Incluye uniforme' && extras.filter((c) => c.montoBase === 20).length === 3, 'Al emitir, Beto paga 35 y los otros 3 pagan 20', extras.map((c) => c.montoBase));
+  // Se anula para no alterar los totales de las secciones siguientes
+  for (const c of extras) await api('POST', `${P}/cargos/${c.id}/anular`, tokenOwner, { motivo: 'prueba' });
 
   // alcance por categoría y por jugadores
   const cat = await api('POST', `/clubes/${clubId}/categorias`, tokenOwner, { nombre: `Sub-15 ${sufijo}` });
@@ -389,6 +428,12 @@ async function main() {
   const tras1 = (await api('GET', `${P}/cargos?miembroId=${ana.id}&porPagina=100`, tokenOwner)).data.items;
   const mens1 = tras1.find((c) => c.id === cargoMensAna.id);
   afirmar(mens1.estado === 'parcial' && mens1.montoPagadoBase === 15 && mens1.saldoBase === 15, 'Pago parcial: la mensualidad queda «parcial» con saldo 15', mens1);
+
+  const espConAbono = await api('PUT', `${P}/conceptos/${mens.id}/destinatarios`, tokenOwner, { destinatarios: [{ miembroId: ana.id, descuentoTipo: 'fijo', descuentoValor: 99, motivo: 'prueba' }] });
+  afirmar(espConAbono.status === 200 && espConAbono.data.cargosActualizados === 0, 'Un cargo que ya recibió abonos no se reajusta', espConAbono.data);
+  const mAna = (await api('GET', `${P}/cargos?miembroId=${ana.id}&conceptoId=${mens.id}`, tokenOwner)).data.items[0];
+  afirmar(mAna.montoBase === 30 && mAna.estado === 'parcial', 'Ana sigue con su cargo de 30 en pago parcial', mAna);
+  await api('PUT', `${P}/conceptos/${mens.id}/destinatarios`, tokenOwner, { destinatarios: [] });
 
   const otraVez = await api('POST', `${P}/pagos/${p1.data.id}/aprobar`, tokenOwner, {});
   afirmar(otraVez.status === 422 && otraVez.msg === 'pago_ya_procesado', 'Un pago aprobado no se aprueba dos veces');
