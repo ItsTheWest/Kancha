@@ -4,7 +4,20 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { unirseConCodigoAction } from '../../acciones/clubes';
 
-export function UnirseClubCodigo() {
+function extraerCodigo(texto: string): string {
+  const limpio = texto.trim();
+  if (!/[/?]/.test(limpio)) return limpio;
+  try {
+    const url = new URL(limpio.includes('://') ? limpio : `https://${limpio}`);
+    const param = url.searchParams.get('codigo') ?? url.searchParams.get('code');
+    if (param) return param;
+    return url.pathname.split('/').filter(Boolean).pop() ?? limpio;
+  } catch {
+    return limpio;
+  }
+}
+
+export function UnirseClubCodigo({ alUnirse }: { alUnirse?: () => void } = {}) {
   const router = useRouter();
   const [codigo, setCodigo] = useState('');
   const [procesando, setProcesando] = useState(false);
@@ -19,13 +32,14 @@ export function UnirseClubCodigo() {
 
     setProcesando(true);
     try {
-      const res = await unirseConCodigoAction(codigo);
+      const res = await unirseConCodigoAction(extraerCodigo(codigo));
       if (!res.ok) {
         setError(res.error);
       } else {
         setExito(`¡Te uniste a ${res.clubNombre}!`);
         setCodigo('');
         router.refresh();
+        alUnirse?.();
       }
     } finally {
       setProcesando(false);
@@ -38,13 +52,13 @@ export function UnirseClubCodigo() {
         <input
           type="text"
           value={codigo}
-          onChange={(e) => setCodigo(e.target.value.toUpperCase())}
-          placeholder="Código de ficha (ej: K7M3P9AB)"
-          maxLength={20}
-          style={{ flex: 1, fontFamily: 'monospace' }}
+          onChange={(e) => setCodigo(e.target.value)}
+          placeholder="Código o enlace de invitación"
+          maxLength={300}
+          style={{ flex: 1, minWidth: 0 }}
         />
         <button type="submit" className="boton boton-secundario boton-chico" disabled={procesando}>
-          {procesando ? 'Uniendo…' : 'Reclamar ficha'}
+          {procesando ? 'Uniendo…' : 'Unirme'}
         </button>
       </div>
       {error && (

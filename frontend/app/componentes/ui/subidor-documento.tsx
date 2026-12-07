@@ -99,12 +99,12 @@ export function SubidorDocumento({
       style={{
         display: 'flex',
         flexDirection: 'column',
-        gap: '0.5rem',
+        gap: '0.3rem',
         width: '100%',
       }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <label style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--texto)' }}>
+        <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--texto)' }}>
           {etiqueta} {obligatorio && <span style={{ color: 'var(--acento, #ef4444)' }}>*</span>}
         </label>
         {vistaPrevia && !subiendo && (
@@ -122,7 +122,7 @@ export function SubidorDocumento({
         )}
       </div>
 
-      <p className="suave" style={{ fontSize: '0.8rem', margin: 0 }}>
+      <p className="suave" style={{ fontSize: '0.72rem', margin: 0 }}>
         {descripcion}
       </p>
 
@@ -130,15 +130,15 @@ export function SubidorDocumento({
         onClick={() => !subiendo && inputRef.current?.click()}
         style={{
           border: `2px dashed ${vistaPrevia ? 'var(--primario, #3ecf8e)' : 'var(--borde, #2b3544)'}`,
-          borderRadius: '0.75rem',
-          padding: '1.25rem',
+          borderRadius: 0,
+          padding: '0.6rem',
           textAlign: 'center',
           cursor: 'pointer',
-          backgroundColor: 'var(--superficie, #111827)',
+          backgroundColor: 'var(--fondo)',
           transition: 'all 0.2s ease',
           position: 'relative',
           overflow: 'hidden',
-          minHeight: '130px',
+          minHeight: '104px',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -155,7 +155,7 @@ export function SubidorDocumento({
         />
 
         {vistaPrevia ? (
-          <div style={{ position: 'relative', width: '100%', height: '120px' }}>
+          <div style={{ position: 'relative', width: '100%', height: '92px' }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={vistaPrevia}
@@ -164,7 +164,7 @@ export function SubidorDocumento({
                 width: '100%',
                 height: '100%',
                 objectFit: 'contain',
-                borderRadius: '0.5rem',
+                borderRadius: 0,
               }}
             />
             <div
@@ -176,7 +176,7 @@ export function SubidorDocumento({
                 color: '#fff',
                 fontSize: '0.75rem',
                 padding: '0.2rem 0.5rem',
-                borderRadius: '0.25rem',
+                borderRadius: 0,
               }}
             >
               {subiendo
@@ -190,8 +190,8 @@ export function SubidorDocumento({
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem' }}>
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              width="28"
-              height="28"
+              width="22"
+              height="22"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -203,7 +203,7 @@ export function SubidorDocumento({
               <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
               <circle cx="12" cy="13" r="3" />
             </svg>
-            <span style={{ fontSize: '0.85rem', fontWeight: 500, color: 'var(--texto)' }}>
+            <span style={{ fontSize: '0.78rem', fontWeight: 500, color: 'var(--texto)' }}>
               {subiendo ? 'Procesando imagen...' : 'Tomar foto o subir archivo'}
             </span>
             <span className="suave" style={{ fontSize: '0.75rem' }}>

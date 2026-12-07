@@ -10,34 +10,18 @@ export default async function PaginaVerificacionPerfil() {
   const perfilCompleto = await obtenerPerfilCompleto();
 
   return (
-    <div
-      style={{
-        width: '100%',
-        maxWidth: '720px',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        gap: '1.25rem',
-        padding: '1rem 0',
-      }}
-    >
-      <div style={{ width: '100%', display: 'flex', justifyContent: 'flex-start' }}>
-        <Link
-          href="/perfil"
-          className="suave"
-          style={{
-            fontSize: '0.85rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.35rem',
-            textDecoration: 'none',
-          }}
-        >
+    <main className="kancha-hub kancha-form-recto" style={{ maxWidth: '64rem', margin: '0 auto' }}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <span className="kancha-etiqueta">IDENTIDAD DEPORTIVA</span>
+          <h1 className="kancha-titulo-equipo mt-1 mb-0 text-[1.6rem]">VERIFICACIÓN DE IDENTIDAD</h1>
+        </div>
+        <Link href="/perfil" className="kancha-btn-inline" style={{ textDecoration: 'none' }}>
           ← Volver a mi perfil
         </Link>
       </div>
 
       <FormularioVerificacion perfilCompleto={perfilCompleto} />
-    </div>
+    </main>
   );
 }

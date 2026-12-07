@@ -6,6 +6,7 @@ import { useState } from 'react';
 import type { ClubItem, DetallePerfilCompleto } from '../../../lib/api';
 import { cambiarClubActivo } from '../../acciones/clubes';
 import { IconoBalon } from '../deporte/iconos-deporte';
+import { ModalKancha } from '../ui/modal-kancha';
 import { useToast } from '../ui/toast-deportivo';
 import { UnirseClubCodigo } from './unirse-club-codigo';
 
@@ -25,11 +26,10 @@ export function MisClubesPerfil({
   const router = useRouter();
   const { mostrarToast } = useToast();
   const [cambiandoId, setCambiandoId] = useState<string | null>(null);
-  const [mostrarUnirse, setMostrarUnirse] = useState(false);
+  const [modalUnirse, setModalUnirse] = useState(false);
 
   const tieneClubPropio = clubes.some((c) => c.esPropietario);
   const activoId = clubActivoId || clubes[0]?.id;
-
   const membresiaPorClub = new Map(membresias.map((m) => [m.clubId, m]));
 
   async function alActivar(club: ClubItem) {
@@ -49,61 +49,36 @@ export function MisClubesPerfil({
   }
 
   return (
-    <div
-      className="tarjeta"
-      style={{
-        padding: '1.5rem',
-        backgroundColor: 'var(--superficie)',
-        border: '1px solid var(--borde)',
-        borderRadius: '1rem',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '1rem',
-      }}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 style={{ fontSize: '1.1rem', fontWeight: 700, margin: 0 }}>
-          Mis Clubes ({clubes.length})
-        </h3>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setMostrarUnirse((v) => !v)}
-            className="kancha-enlace-tactico"
-            style={{ background: 'transparent', border: 'none', padding: 0, cursor: 'pointer' }}
-          >
-            {mostrarUnirse ? 'Cerrar código' : '+ Unirse con código'}
-          </button>
-
+    <section className="kancha-panel flex flex-col gap-3">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <span className="kancha-panel__etiqueta">AFILIACIONES</span>
+          <h3 className="kancha-titulo-equipo kancha-panel__titulo text-[1.1rem]">
+            MIS CLUBES ({clubes.length})
+          </h3>
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
           {esPropietarioPerfil && !tieneClubPropio && (
-            <Link href="/clubes/nuevo" className="kancha-enlace-tactico">
+            <Link href="/clubes/nuevo" className="boton boton-secundario boton-chico no-underline">
               + Crear club
             </Link>
           )}
+          <button
+            type="button"
+            onClick={() => setModalUnirse(true)}
+            className="boton boton-chico"
+          >
+            + Unirme a un club
+          </button>
         </div>
       </div>
 
-      {mostrarUnirse && (
-        <div
-          style={{
-            padding: '0.75rem',
-            backgroundColor: 'var(--fondo)',
-            border: '1px solid var(--borde)',
-            borderRadius: '0.5rem',
-          }}
-        >
-          <UnirseClubCodigo />
-        </div>
-      )}
-
       {clubes.length === 0 ? (
-        <p className="suave" style={{ fontSize: '0.85rem', margin: 0 }}>
-          Aún no perteneces a ningún club. Solicita a tu entrenador o administrador un código de
-          vinculación para unirte.
+        <p className="suave m-0 text-sm">
+          Aún no perteneces a ningún club. Usa un código o enlace de invitación para unirte.
         </p>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+        <div className="flex flex-col gap-2">
           {clubes.map((club) => {
             const esActual = club.id === activoId;
             const detalle = membresiaPorClub.get(club.id);
@@ -116,30 +91,19 @@ export function MisClubesPerfil({
             return (
               <div
                 key={club.id}
+                className="flex items-center justify-between gap-3 border bg-[var(--fondo)] p-2.5"
                 style={{
-                  display: 'flex',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  gap: '0.75rem',
-                  padding: '0.75rem',
-                  backgroundColor: 'var(--fondo)',
-                  borderRadius: '0.5rem',
-                  border: `1px solid ${esActual ? 'var(--ok)' : 'var(--borde)'}`,
+                  borderColor: esActual ? 'var(--ok)' : 'var(--borde)',
+                  borderLeft: `3px solid ${club.colorPrimario || 'var(--ok)'}`,
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', minWidth: 0 }}>
+                <div className="flex min-w-0 items-center gap-3">
                   {club.logoUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={club.logoUrl}
                       alt={club.nombre}
-                      style={{
-                        width: 28,
-                        height: 28,
-                        objectFit: 'contain',
-                        borderRadius: '0.35rem',
-                        flexShrink: 0,
-                      }}
+                      className="h-8 w-8 shrink-0 object-contain"
                     />
                   ) : (
                     <IconoBalon
@@ -148,44 +112,47 @@ export function MisClubesPerfil({
                       style={{ color: club.colorPrimario || 'var(--ok)', flexShrink: 0 }}
                     />
                   )}
-                  <div style={{ minWidth: 0 }}>
-                    <div
-                      style={{
-                        fontWeight: 700,
-                        fontSize: '0.92rem',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                      }}
-                    >
+                  <div className="min-w-0">
+                    <div className="kancha-titulo-equipo truncate text-[0.95rem]">
                       {club.nombre}
                     </div>
-                    <div className="suave" style={{ fontSize: '0.75rem' }}>
-                      {club.deporte.toUpperCase()} · {rolLabel}
+                    <div className="text-[0.7rem] font-semibold uppercase tracking-wider text-[var(--texto-suave)]">
+                      {club.deporte} · {rolLabel}
                       {dorsal}
                     </div>
                   </div>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2">
-                  {esActual ? (
-                    <span className="kancha-badge base">ACTIVO</span>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => alActivar(club)}
-                      disabled={cambiandoId === club.id}
-                      className="kancha-btn-inline"
-                    >
-                      {cambiandoId === club.id ? '…' : 'Activar'}
-                    </button>
-                  )}
-                </div>
+                {esActual ? (
+                  <span className="kancha-badge base shrink-0">ACTIVO</span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => alActivar(club)}
+                    disabled={cambiandoId === club.id}
+                    className="kancha-btn-inline shrink-0"
+                  >
+                    {cambiandoId === club.id ? '…' : 'Activar'}
+                  </button>
+                )}
               </div>
             );
           })}
         </div>
       )}
-    </div>
+
+      <ModalKancha
+        abierto={modalUnirse}
+        alCerrar={() => setModalUnirse(false)}
+        etiqueta="NUEVO CLUB"
+        titulo="Unirme a un club"
+        ariaLabel="Unirme a un club"
+      >
+        <p className="suave m-0 text-sm">
+          Pega el código de ficha o el enlace de invitación que te compartió tu club.
+        </p>
+        <UnirseClubCodigo alUnirse={() => setModalUnirse(false)} />
+      </ModalKancha>
+    </section>
   );
 }

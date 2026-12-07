@@ -16,7 +16,8 @@ import {
 } from '../../../../lib/datos-personales';
 import { SelectorPersonalizado } from '../../../componentes/ui/selector-personalizado';
 import { SubidorDocumento } from '../../../componentes/ui/subidor-documento';
-import { IconoCheck, IconoVerificacion } from '../../../componentes/deporte/iconos-deporte';
+import { IconoCheck } from '../../../componentes/deporte/iconos-deporte';
+import { ModalEditarPerfil } from '../../../componentes/perfil/modal-editar-perfil';
 import { verificarIdentidadAdulto, verificarIdentidadMenor } from '../../../acciones/perfil';
 
 interface Props {
@@ -54,6 +55,8 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
       : 'V',
   );
   const [numDoc, setNumDoc] = useState(usuario?.cedula?.replace(/^[VEJGCvejgc]/, '') || '');
+  // Si la cédula ya está en el usuario no se vuelve a pedir: se reutiliza la registrada.
+  const tieneCedulaRegistrada = Boolean(usuario?.cedula);
 
   // Formulario Adulto
   const [cedulaFrontalUrl, setCedulaFrontalUrl] = useState('');
@@ -79,6 +82,7 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
     representante?.documentoRepresentanteTraseroUrl || '',
   );
 
+  const [editando, setEditando] = useState(false);
   const [procesando, setProcesando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [exito, setExito] = useState(estaVerificado);
@@ -184,7 +188,7 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
           padding: '2rem',
           backgroundColor: 'var(--superficie)',
           border: '1px solid var(--borde)',
-          borderRadius: '1rem',
+          borderRadius: 0,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -221,7 +225,7 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
           style={{
             width: '100%',
             backgroundColor: 'var(--fondo)',
-            borderRadius: '0.75rem',
+            borderRadius: 0,
             padding: '1.25rem',
             border: '1px solid var(--borde)',
             textAlign: 'left',
@@ -237,7 +241,7 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
                 fontSize: '0.8rem',
                 fontWeight: 600,
                 padding: '0.2rem 0.6rem',
-                borderRadius: '0.25rem',
+                borderRadius: 0,
                 backgroundColor: 'rgba(16, 185, 129, 0.15)',
                 color: '#10b981',
               }}
@@ -304,82 +308,71 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
   }
 
   return (
-    <div
-      className="tarjeta"
-      style={{
-        width: '100%',
-        maxWidth: '680px',
-        padding: '2rem',
-        backgroundColor: 'var(--superficie)',
-        border: '1px solid var(--borde)',
-        borderRadius: '1rem',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '1.5rem',
-      }}
-    >
-      <div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
-          <IconoVerificacion width={22} height={22} style={{ color: 'var(--ok)' }} />
-          <h2 style={{ fontSize: '1.4rem', fontWeight: 700, margin: 0 }}>
-            Verificación de Identidad del Atleta
-          </h2>
+    <div className="grid w-full items-start gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
+      <aside className="kancha-panel flex flex-col gap-4">
+        <div>
+          <span className="kancha-panel__etiqueta">PASOS</span>
+          <p className="suave" style={{ fontSize: '0.8rem', margin: 0 }}>
+            {esMenor
+              ? 'Eres menor de edad: tu representante legal debe avalar tu identidad con su cédula.'
+              : tieneCedulaRegistrada
+                ? 'Sube ambos lados de la cédula registrada en tu cuenta para validar tu identidad.'
+                : 'Ingresa tu número de cédula y sube ambos lados del documento para validar tu identidad.'}
+          </p>
         </div>
-        <p className="suave" style={{ fontSize: '0.85rem', margin: 0 }}>
-          {esMenor
-            ? 'Eres menor de edad: tu representante legal debe avalar tu identidad con su cédula.'
-            : 'Ingresa tu número de cédula y sube ambos lados del documento para validar tu identidad.'}
-        </p>
-      </div>
 
-      {/* Datos del registro: no se editan aquí, la verificación se hace contra ellos */}
-      <div
-        style={{
-          padding: '0.85rem 1rem',
-          backgroundColor: 'var(--fondo)',
-          borderRadius: '0.5rem',
-          border: '1px solid var(--borde)',
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
-          gap: '0.6rem 1rem',
-        }}
-      >
-        <div style={{ gridColumn: '1 / -1', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span style={{ fontSize: '0.85rem', fontWeight: 700 }}>Datos registrados</span>
-          <span className="suave" style={{ fontSize: '0.75rem' }}>No editables en este paso</span>
-        </div>
-        <div>
-          <span className="suave" style={{ fontSize: '0.75rem', display: 'block' }}>Nombre</span>
-          <span style={{ fontWeight: 600 }}>
-            {usuario?.nombres} {usuario?.apellidos}
-          </span>
-        </div>
-        <div>
-          <span className="suave" style={{ fontSize: '0.75rem', display: 'block' }}>Cédula</span>
-          <span style={{ fontWeight: 600 }}>
-            {formatearCedula(usuario?.cedula) || 'Pendiente por ingresar'}
-          </span>
-        </div>
-        <div>
-          <span className="suave" style={{ fontSize: '0.75rem', display: 'block' }}>Fecha de nacimiento</span>
-          <span style={{ fontWeight: 600 }}>
-            {usuario?.fechaNacimiento
-              ? `${formatearFecha(usuario.fechaNacimiento)} (${edad} años)`
-              : 'Sin registrar'}
-          </span>
-        </div>
-        <div>
-          <span className="suave" style={{ fontSize: '0.75rem', display: 'block' }}>Teléfono</span>
-          <span style={{ fontWeight: 600 }}>{formatearTelefono(usuario?.telefono) || 'Sin registrar'}</span>
-        </div>
-      </div>
 
+        <ol className="m-0 flex list-none flex-col gap-1.5 p-0 text-xs">
+          {(esMenor
+            ? ['Documento del atleta', 'Datos del representante', 'Cédula del representante']
+            : tieneCedulaRegistrada
+              ? ['Foto del frente', 'Foto del reverso']
+              : ['Número de cédula', 'Foto del frente', 'Foto del reverso']
+          ).map((paso, idx) => (
+            <li key={paso} className="flex items-center gap-2 text-[var(--texto-suave)]">
+              <span className="kancha-badge base">{idx + 1}</span>
+              {paso}
+            </li>
+          ))}
+        </ol>
+
+        <div className="grid grid-cols-1 gap-2 border-t border-[var(--borde)] pt-3 text-sm">
+          <div className="flex items-center justify-between gap-2">
+            <span className="kancha-panel__etiqueta">DATOS REGISTRADOS</span>
+            <button type="button" onClick={() => setEditando(true)} className="kancha-btn-inline">
+              Editar
+            </button>
+          </div>
+          <div>
+            <span className="suave block text-xs">Nombre</span>
+            <strong>{usuario?.nombres} {usuario?.apellidos}</strong>
+          </div>
+          <div>
+            <span className="suave block text-xs">Cédula</span>
+            <strong>{formatearCedula(usuario?.cedula) || 'Pendiente por ingresar'}</strong>
+          </div>
+          <div>
+            <span className="suave block text-xs">Fecha de nacimiento</span>
+            <strong>
+              {usuario?.fechaNacimiento
+                ? `${formatearFecha(usuario.fechaNacimiento)} (${edad} años)`
+                : 'Sin registrar'}
+            </strong>
+          </div>
+          <div>
+            <span className="suave block text-xs">Teléfono</span>
+            <strong>{formatearTelefono(usuario?.telefono) || 'Sin registrar'}</strong>
+          </div>
+        </div>
+      </aside>
+
+      <section className="kancha-panel flex flex-col gap-3">
       {error && (
         <div
           role="alert"
           style={{
             padding: '0.75rem 1rem',
-            borderRadius: '0.5rem',
+            borderRadius: 0,
             backgroundColor: 'rgba(239, 68, 68, 0.1)',
             border: '1px solid #ef4444',
             color: '#ef4444',
@@ -399,12 +392,13 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
 
       {/* FLUJO 1: MAYOR DE EDAD */}
       {datosBasicosCompletos && !esMenor && (
-        <form onSubmit={ejecutarVerificacionAdulto} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <form onSubmit={ejecutarVerificacionAdulto} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          {!tieneCedulaRegistrada && (
           <div
             style={{
-              padding: '0.85rem',
+              padding: '0.7rem',
               backgroundColor: 'var(--fondo)',
-              borderRadius: '0.5rem',
+              borderRadius: 0,
               border: '1px solid var(--borde)',
             }}
           >
@@ -435,8 +429,9 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
               Debe coincidir exactamente con el número que aparece en el frente de tu cédula.
             </small>
           </div>
+          )}
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
             <SubidorDocumento
               etiqueta="Cédula: Frente (Anverso)"
               descripcion="Foto nítida del frente con nombres y número legibles."
@@ -457,7 +452,7 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
           <button
             type="submit"
             className="boton boton-primario"
-            style={{ width: '100%', padding: '0.85rem', fontWeight: 700, marginTop: '0.5rem' }}
+            style={{ width: '100%', padding: '0.7rem', fontWeight: 700 }}
             disabled={procesando}
           >
             {procesando ? 'Validando documentos…' : 'Verificar Identidad'}
@@ -467,12 +462,12 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
 
       {/* FLUJO 2: MENOR DE EDAD CON REPRESENTANTE LEGAL */}
       {datosBasicosCompletos && esMenor && (
-        <form onSubmit={ejecutarVerificacionMenor} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <form onSubmit={ejecutarVerificacionMenor} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           <div
             style={{
-              padding: '0.85rem',
+              padding: '0.7rem',
               backgroundColor: 'var(--fondo)',
-              borderRadius: '0.5rem',
+              borderRadius: 0,
               border: '1px solid var(--borde)',
               display: 'flex',
               flexDirection: 'column',
@@ -482,6 +477,7 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
             <h3 style={{ fontSize: '0.95rem', fontWeight: 700, margin: 0, color: 'var(--primario)' }}>
               1. Documento del Atleta
             </h3>
+            {!tieneCedulaRegistrada && (
             <div>
               <label style={estiloEtiqueta}>Cédula del Atleta (opcional si aún no posee)</label>
               <div style={{ display: 'flex', gap: '0.35rem', marginTop: '0.25rem' }}>
@@ -506,6 +502,7 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
                 />
               </div>
             </div>
+            )}
             <SubidorDocumento
               etiqueta="Partida de Nacimiento o Cédula Escolar"
               descripcion="Foto legible del documento que certifica la filiación y la edad."
@@ -517,9 +514,9 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
 
           <div
             style={{
-              padding: '0.85rem',
+              padding: '0.7rem',
               backgroundColor: 'var(--fondo)',
-              borderRadius: '0.5rem',
+              borderRadius: 0,
               border: '1px solid var(--borde)',
             }}
           >
@@ -630,12 +627,16 @@ export function FormularioVerificacion({ perfilCompleto }: Props) {
           <button
             type="submit"
             className="boton boton-primario"
-            style={{ width: '100%', padding: '0.85rem', fontWeight: 700, marginTop: '0.5rem' }}
+            style={{ width: '100%', padding: '0.7rem', fontWeight: 700 }}
             disabled={procesando}
           >
             {procesando ? 'Validando documentos…' : 'Verificar Identidad con Aval del Representante'}
           </button>
         </form>
+      )}
+      </section>
+      {usuario && (
+        <ModalEditarPerfil usuario={usuario} abierto={editando} alCerrar={() => setEditando(false)} />
       )}
     </div>
   );
