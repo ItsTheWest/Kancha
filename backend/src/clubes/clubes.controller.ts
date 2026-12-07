@@ -12,6 +12,7 @@ import {
 import { UsuarioActual } from '../auth/decoradores/usuario-actual.decorador';
 import type { UsuarioAutenticado } from '../auth/tipos';
 import { AlineacionesService } from './alineaciones.service';
+import { ArchivosClubService } from './archivos-club.service';
 import { ClubesService } from './clubes.service';
 import { ActualizarCategoriaDto } from './dto/actualizar-categoria.dto';
 import { ActualizarClubDto } from './dto/actualizar-club.dto';
@@ -20,6 +21,8 @@ import { CrearCategoriaDto } from './dto/crear-categoria.dto';
 import { CrearClubDto } from './dto/crear-club.dto';
 import { CrearMiembroManualDto } from './dto/crear-miembro-manual.dto';
 import { GuardarAlineacionDto } from './dto/guardar-alineacion.dto';
+import { SubirArchivoJugadorDto } from './dto/subir-archivo-jugador.dto';
+import { SubirFotoJugadorDto } from './dto/subir-foto-jugador.dto';
 import { UnirseCodigoDto } from './dto/unirse-codigo.dto';
 import { VincularUsuarioClubDto } from './dto/vincular-usuario-club.dto';
 import { MiembrosService } from './miembros.service';
@@ -30,6 +33,7 @@ export class ClubesController {
     private readonly clubesService: ClubesService,
     private readonly miembrosService: MiembrosService,
     private readonly alineacionesService: AlineacionesService,
+    private readonly archivosClubService: ArchivosClubService,
   ) {}
 
   @Post()
@@ -100,6 +104,65 @@ export class ClubesController {
     @UsuarioActual() usuario: UsuarioAutenticado,
   ) {
     return this.miembrosService.eliminarMiembro(clubId, miembroId, usuario.id);
+  }
+
+  // ==========================================================================
+  // Archivos del club: carpetas por jugador (documentos y comprobantes de pago)
+  // ==========================================================================
+
+  @Get(':clubId/archivos')
+  listarCarpetasArchivos(
+    @Param('clubId') clubId: string,
+    @Query('q') q: string | undefined,
+    @Query('categoriaId') categoriaId: string | undefined,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ) {
+    return this.archivosClubService.listarCarpetas(clubId, usuario.id, { q, categoriaId });
+  }
+
+  @Get(':clubId/miembros/:miembroId/archivos')
+  listarArchivosJugador(
+    @Param('clubId') clubId: string,
+    @Param('miembroId') miembroId: string,
+    @Query('carpeta') carpeta: string | undefined,
+    @Query('q') q: string | undefined,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ) {
+    return this.archivosClubService.listarArchivos(clubId, miembroId, usuario.id, {
+      carpeta: carpeta === 'documentos' || carpeta === 'comprobantes' ? carpeta : undefined,
+      q,
+    });
+  }
+
+  @Post(':clubId/miembros/:miembroId/archivos')
+  @HttpCode(201)
+  subirArchivoJugador(
+    @Param('clubId') clubId: string,
+    @Param('miembroId') miembroId: string,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+    @Body() dto: SubirArchivoJugadorDto,
+  ) {
+    return this.archivosClubService.subirArchivo(clubId, miembroId, usuario.id, dto);
+  }
+
+  @Post(':clubId/miembros/:miembroId/foto')
+  @HttpCode(201)
+  subirFotoJugador(
+    @Param('clubId') clubId: string,
+    @Param('miembroId') miembroId: string,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+    @Body() dto: SubirFotoJugadorDto,
+  ) {
+    return this.archivosClubService.subirFoto(clubId, miembroId, usuario.id, dto);
+  }
+
+  @Delete(':clubId/archivos/:archivoId')
+  eliminarArchivoClub(
+    @Param('clubId') clubId: string,
+    @Param('archivoId') archivoId: string,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+  ) {
+    return this.archivosClubService.eliminarArchivo(clubId, archivoId, usuario.id);
   }
 
   @Get(':clubId/categorias')

@@ -1,7 +1,8 @@
 import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
-import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
+import { claveJugador, claveUsuario, extensionDe, type CarpetaJugador } from './claves';
 import { archivos, type DatosOcr } from '../database/schema';
 import { DB, type Database } from '../database/database.module';
 import { PROPOSITOS_DOCUMENTO, type SubirDocumentoDto } from './dto/subir-documento.dto';
@@ -18,6 +19,7 @@ function coincideFirma(buffer: Buffer, tipoMime: string): boolean {
   if (tipoMime === 'image/webp') {
     return buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP';
   }
+  if (tipoMime === 'application/pdf') return buffer.toString('ascii', 0, 4) === '%PDF';
   return false;
 }
 
@@ -72,10 +74,7 @@ export class StorageService {
     if ((PROPOSITOS_DOCUMENTO as readonly string[]).includes(proposito)) {
       throw new BadRequestException('Los documentos de identidad se suben con /storage/documento.');
     }
-    const extension = nombreArchivo.includes('.')
-      ? nombreArchivo.split('.').pop()
-      : 'bin';
-    const clave = `${proposito}/${usuarioId}/${randomUUID()}.${extension}`;
+    const clave = claveUsuario(usuarioId, proposito, extensionDe(nombreArchivo));
 
     let uploadUrl = '';
     const urlPublica = this.publicBaseUrl
@@ -141,18 +140,84 @@ export class StorageService {
     return { urlPublica, cedulasDetectadas: datosOcr?.cedulas ?? null };
   }
 
+  /**
+   * Sube un archivo a la carpeta de un jugador (documentos o comprobantes de pago)
+   * validando su firma real. La autorización la resuelve quien llama.
+   */
+  async subirArchivoJugador(
+    usuarioId: string,
+    clubId: string,
+    miembroId: string,
+    carpeta: CarpetaJugador,
+    archivo: { nombreArchivo: string; tipoMime: string; contenidoBase64: string },
+    propositoForzado?: string,
+  ) {
+    const buffer = Buffer.from(archivo.contenidoBase64, 'base64');
+    if (buffer.length === 0 || buffer.length > TAMANO_MAXIMO_DOCUMENTO) {
+      throw new BadRequestException('El archivo está vacío o supera el tamaño máximo de 7 MB.');
+    }
+    if (!coincideFirma(buffer, archivo.tipoMime)) {
+      throw new BadRequestException('El archivo no es una imagen o PDF válido.');
+    }
+
+    const extension = extensionDe(
+      archivo.nombreArchivo,
+      archivo.tipoMime === 'application/pdf' ? 'pdf' : 'jpg',
+    );
+    const proposito =
+      propositoForzado ?? (carpeta === 'comprobantes' ? 'comprobante_pago' : 'documento_jugador');
+    const resultado = await this.subirDirecto(
+      usuarioId,
+      buffer,
+      archivo.nombreArchivo,
+      archivo.tipoMime,
+      proposito,
+      { clave: claveJugador(clubId, miembroId, carpeta, extension), clubId, miembroId, carpeta },
+    );
+    return resultado;
+  }
+
+  /**
+   * URL para ver un archivo. Los archivos del club (cédulas, comprobantes, fotos) viven en
+   * un bucket privado: se firma una URL de lectura temporal. Si hay un dominio público
+   * configurado (R2_PUBLIC_URL) se usa ese; sin R2 se devuelve la URL guardada.
+   */
+  async urlLectura(clave: string, respaldo: string): Promise<string> {
+    const dominioPublico = process.env.R2_PUBLIC_URL?.replace(/\/$/, '');
+    if (dominioPublico) return `${dominioPublico}/${clave}`;
+    if (!this.s3Client) return respaldo;
+    return getSignedUrl(this.s3Client, new GetObjectCommand({ Bucket: this.bucket, Key: clave }), {
+      expiresIn: 6 * 60 * 60,
+    });
+  }
+
+  async eliminarObjeto(clave: string): Promise<void> {
+    if (!this.s3Client) return;
+    try {
+      await this.s3Client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: clave }));
+    } catch (error) {
+      this.logger.warn(`[Storage] No se pudo borrar ${clave} de R2: ${(error as Error).message}`);
+    }
+  }
+
   async subirDirecto(
     usuarioId: string,
     buffer: Buffer,
     nombreOriginal: string,
     tipoMime: string,
     proposito: string,
-    extra: { hashSha256?: string; datosOcr?: DatosOcr | null } = {},
-  ): Promise<{ clave: string; urlPublica: string }> {
-    const extension = nombreOriginal.includes('.')
-      ? nombreOriginal.split('.').pop()
-      : 'jpg';
-    const clave = `${proposito}/${usuarioId}/${randomUUID()}.${extension}`;
+    extra: {
+      hashSha256?: string;
+      datosOcr?: DatosOcr | null;
+      // Si se indica `clave`, se usa tal cual (carpetas de club/jugador).
+      clave?: string;
+      clubId?: string;
+      miembroId?: string;
+      carpeta?: CarpetaJugador;
+    } = {},
+  ): Promise<{ id: string; clave: string; urlPublica: string }> {
+    const clave =
+      extra.clave ?? claveUsuario(usuarioId, proposito, extensionDe(nombreOriginal, 'jpg'));
 
     if (this.s3Client) {
       await this.s3Client.send(
@@ -169,7 +234,9 @@ export class StorageService {
       ? `${this.publicBaseUrl}/${clave}`
       : `/api/archivos/${clave}`;
 
-    await this.db.insert(archivos).values({
+    const [fila] = await this.db
+      .insert(archivos)
+      .values({
       usuarioId,
       clave,
       urlPublica,
@@ -178,8 +245,13 @@ export class StorageService {
       proposito,
       hashSha256: extra.hashSha256 ?? createHash('sha256').update(buffer).digest('hex'),
       datosOcr: extra.datosOcr ?? null,
-    });
+      clubId: extra.clubId ?? null,
+      miembroId: extra.miembroId ?? null,
+      carpeta: extra.carpeta ?? null,
+      nombreOriginal: nombreOriginal.slice(0, 200),
+      })
+      .returning({ id: archivos.id });
 
-    return { clave, urlPublica };
+    return { id: fila.id, clave, urlPublica };
   }
 }

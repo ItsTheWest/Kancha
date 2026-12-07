@@ -96,6 +96,8 @@ export interface MiembroPlantilla {
   cedula: string | null;
   codigoPublico: string | null;
   avatarUrl: string | null;
+  // Foto de plantilla subida por el club; respaldo cuando la cuenta no tiene avatar.
+  fotoClubUrl: string | null;
   vinculado: boolean;
   verificado: boolean;
   esCreador?: boolean;
@@ -203,4 +205,36 @@ export async function llamarApi<T>(ruta: string, opciones: Opciones = {}): Promi
     console.log(`[bff] error llamando a ${ruta}: ${(error as Error).message}`);
     return { ok: false, status: 0, datos: null, codigo: 'sin_conexion' };
   }
+}
+
+// ----------------------------------------------------------------------------
+// Archivos del club (explorador de carpetas por jugador)
+// ----------------------------------------------------------------------------
+
+export type SubcarpetaJugador = 'documentos' | 'comprobantes';
+
+export interface CarpetaJugadorResumen {
+  miembroId: string;
+  usuarioId: string | null;
+  nombres: string;
+  apellidos: string;
+  avatarUrl: string | null;
+  numeroCamiseta: number | null;
+  categoriaId: string | null;
+  categoriaNombre: string;
+  totalDocumentos: number;
+  totalComprobantes: number;
+  totalArchivos: number;
+  ultimoArchivoEn: string;
+}
+
+export interface ArchivoJugador {
+  id: string;
+  nombre: string;
+  proposito: string;
+  carpeta: SubcarpetaJugador;
+  tipoMime: string;
+  tamanoBytes: number;
+  urlPublica: string;
+  creadoEn: string;
 }

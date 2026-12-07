@@ -185,6 +185,7 @@ export const miembrosClub = pgTable(
     telefonoContacto: text('telefono_contacto'),
     cedulaReferencia: text('cedula_referencia'),
     codigoVinculacion: text('codigo_vinculacion'),
+    fotoArchivoId: uuid('foto_archivo_id').references((): AnyPgColumn => archivos.id, { onDelete: 'set null' }),
     estado: text('estado', { enum: ['activo', 'invitado', 'inactivo', 'suspendido'] }).notNull().default('activo'),
     creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
     actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
@@ -254,6 +255,10 @@ export const archivos = pgTable('archivos', {
   proposito: text('proposito').notNull(),
   hashSha256: text('hash_sha256'),
   datosOcr: jsonb('datos_ocr').$type<DatosOcr>(),
+  clubId: uuid('club_id').references(() => clubes.id, { onDelete: 'cascade' }),
+  miembroId: uuid('miembro_id').references(() => miembrosClub.id, { onDelete: 'cascade' }),
+  carpeta: text('carpeta', { enum: ['documentos', 'comprobantes'] }),
+  nombreOriginal: text('nombre_original'),
   creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
 });
 

@@ -169,6 +169,10 @@ export function ShellPrivado({
           { href: '/clubes/plantilla', etiqueta: 'PLANTILLA', activo: ruta.startsWith('/clubes/plantilla') },
           { href: '/clubes/categorias', etiqueta: 'CATEGORÍAS', activo: ruta.startsWith('/clubes/categorias') },
           { href: '/clubes/alineaciones', etiqueta: 'ALINEACIONES', activo: ruta.startsWith('/clubes/alineaciones') },
+          ...(clubActivo.esPropietario ||
+          clubActivo.roles.some((r) => ['Administrador', 'Entrenador', 'Tesorero'].includes(r))
+            ? [{ href: '/clubes/archivos', etiqueta: 'ARCHIVOS', activo: ruta.startsWith('/clubes/archivos') }]
+            : []),
           ...(clubActivo.esPropietario
             ? [{ href: '/clubes/editar', etiqueta: 'CLUB Y COLORES', activo: ruta.startsWith('/clubes/editar') }]
             : []),
