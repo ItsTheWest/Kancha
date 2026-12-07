@@ -8,6 +8,7 @@
     "dev:backend": "npm run start:dev --prefix backend",
     "build:frontend": "npm run build --prefix frontend",
     "build:backend": "npm run build --prefix backend",
-    "test": "node tests/verificar-fase0.mjs"
+    "test": "node tests/verificar-fase0.mjs",
+    "test:clubes": "node tests/verificar-editar-club.mjs"
   }
 }

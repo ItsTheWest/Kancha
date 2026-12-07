@@ -1,6 +1,18 @@
 // Cliente del backend (solo servidor). El navegador nunca habla con el backend: lo hace
 // este BFF por la red interna de Docker.
 
+export interface RepresentanteLegal {
+  id: string;
+  atletaId: string;
+  nombres: string;
+  apellidos: string;
+  cedula: string;
+  telefono: string;
+  documentoMenorUrl: string | null;
+  documentoRepresentanteFrontalUrl: string | null;
+  documentoRepresentanteTraseroUrl: string | null;
+}
+
 export interface Perfil {
   id: string;
   codigoPublico: string;
@@ -8,10 +20,130 @@ export interface Perfil {
   nombres: string;
   apellidos: string;
   rol: 'jugador' | 'propietario' | null;
+  deporte?: string | null;
   cedula: string | null;
   telefono: string | null;
+  avatarUrl: string | null;
+  fechaNacimiento: string | null;
+  genero: string | null;
+  esMenor: boolean;
+  estadoVerificacion: 'no_verificado' | 'pendiente' | 'verificado' | 'rechazado';
+  tipoVerificacion: 'propia' | 'representante' | null;
+  verificadoEn: string | null;
   correoVerificadoEn: string | null;
   estado: 'activo' | 'suspendido';
+}
+
+export interface DetallePerfilCompleto {
+  usuario: Perfil;
+  representante: RepresentanteLegal | null;
+  membresias: Array<{
+    miembroId: string;
+    clubId: string;
+    clubNombre: string;
+    clubSlug: string;
+    clubDeporte: string;
+    clubLogoUrl: string | null;
+    numeroCamiseta: number | null;
+    posicion: string | null;
+    estado: string;
+    rolNombre: string | null;
+  }>;
+}
+
+export interface ClubItem {
+  id: string;
+  nombre: string;
+  slug: string;
+  deporte: string;
+  ciudad: string | null;
+  logoUrl: string | null;
+  colorPrimario: string;
+  colorSecundario: string;
+  colorAcento: string;
+  colorFondo?: string;
+  esPropietario: boolean;
+  estadoMiembro: string;
+  miembroId: string;
+  categoria: string;
+  roles: string[];
+}
+
+export interface CategoriaClub {
+  id: string;
+  clubId: string;
+  nombre: string;
+  descripcion: string | null;
+  totalMiembros: number;
+  esGeneral: boolean;
+  creadoEn: string;
+  actualizadoEn: string;
+}
+
+export interface MiembroPlantilla {
+  id: string;
+  clubId: string;
+  usuarioId: string | null;
+  categoriaId: string | null;
+  categoriaNombre: string;
+  numeroCamiseta: number | null;
+  posicion: string | null;
+  estado: 'activo' | 'invitado' | 'inactivo' | 'suspendido';
+  nombres: string;
+  apellidos: string;
+  fechaNacimiento: string | null;
+  telefono: string | null;
+  cedula: string | null;
+  codigoPublico: string | null;
+  avatarUrl: string | null;
+  vinculado: boolean;
+  verificado: boolean;
+  esCreador?: boolean;
+  codigoVinculacion: string | null;
+  roles: string[];
+}
+
+export interface RolClubItem {
+  id: string;
+  nombre: string;
+  descripcion: string | null;
+}
+
+export interface RespuestaPlantilla {
+  miembros: MiembroPlantilla[];
+  rolesDisponibles: RolClubItem[];
+}
+
+export interface JugadorAlineacion {
+  id?: string;
+  miembroId: string;
+  rolConvocatoria: 'titular' | 'suplente';
+  posicionTactica: string;
+  posX: number;
+  posY: number;
+  orden: number;
+  esCapitan: boolean;
+  numeroCamiseta?: number | null;
+  posicion?: string | null;
+  nombres?: string;
+  apellidos?: string;
+  vinculado?: boolean;
+  verificado?: boolean;
+}
+
+export interface AlineacionClub {
+  id: string;
+  clubId: string;
+  categoriaId: string | null;
+  categoriaNombre: string;
+  nombre: string;
+  esquema: string;
+  deporte: string;
+  notas: string | null;
+  esPrincipal?: boolean;
+  creadoEn: string;
+  actualizadoEn: string;
+  jugadores: JugadorAlineacion[];
 }
 
 export interface RespuestaApi<T> {
@@ -23,11 +155,13 @@ export interface RespuestaApi<T> {
 }
 
 interface Opciones {
-  metodo?: 'GET' | 'POST' | 'DELETE';
+  metodo?: 'GET' | 'POST' | 'DELETE' | 'PATCH';
   token?: string;
   cuerpo?: unknown;
   ip?: string;
   agente?: string | null;
+  // Por defecto 15 s; el OCR de documentos necesita más.
+  timeoutMs?: number;
 }
 
 // El backend limita por IP: hay que reenviar la del cliente o todos parecerían el BFF.
@@ -47,7 +181,7 @@ export async function llamarApi<T>(ruta: string, opciones: Opciones = {}): Promi
       headers: cabeceras,
       body: opciones.cuerpo === undefined ? undefined : JSON.stringify(opciones.cuerpo),
       cache: 'no-store',
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(opciones.timeoutMs ?? 15_000),
     });
     let cuerpo: unknown = null;
     try {

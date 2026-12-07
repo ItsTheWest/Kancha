@@ -47,6 +47,29 @@ async function metaCliente() {
 
 const texto = (datos: FormData, nombre: string) => String(datos.get(nombre) ?? '').trim();
 
+// Devuelve el mensaje de error de la fecha de nacimiento, o undefined si es válida.
+function errorFechaNacimiento(fecha: string): string | undefined {
+  if (!fecha) return 'Selecciona día, mes y año de nacimiento.';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return 'La fecha de nacimiento no es válida.';
+  const [anio, mes, dia] = fecha.split('-').map(Number);
+  const d = new Date(Date.UTC(anio, mes - 1, dia));
+  const existe =
+    d.getUTCFullYear() === anio && d.getUTCMonth() === mes - 1 && d.getUTCDate() === dia;
+  if (!existe) return 'La fecha de nacimiento no existe.';
+  const hoy = new Date();
+  let edad = hoy.getFullYear() - anio;
+  if (hoy.getMonth() + 1 < mes || (hoy.getMonth() + 1 === mes && hoy.getDate() < dia)) edad--;
+  if (edad < 3) return 'La fecha de nacimiento no puede ser futura ni tan reciente.';
+  if (edad > 110) return 'Revisa el año de tu fecha de nacimiento.';
+  return undefined;
+}
+
+function mensajeFechaBackend(codigo: string | null): string | undefined {
+  if (codigo === 'fecha_nacimiento_invalida') return 'La fecha de nacimiento no existe.';
+  if (codigo === 'fecha_nacimiento_fuera_de_rango') return 'La fecha de nacimiento está fuera de rango.';
+  return undefined;
+}
+
 export async function iniciarSesion(
   _anterior: EstadoFormulario,
   datos: FormData,
@@ -106,8 +129,16 @@ export async function registrarse(
   const numDoc = texto(datos, 'numeroDocumento').replace(/[^0-9]/g, '');
   const codigoTel = texto(datos, 'codigoTelefono') || '0412';
   const numTel = texto(datos, 'numeroTelefono').replace(/[^0-9]/g, '');
+  const diaNacimiento = texto(datos, 'diaNacimiento');
+  const mesNacimiento = texto(datos, 'mesNacimiento');
+  const anioNacimiento = texto(datos, 'anioNacimiento');
+  const fechaCruda = texto(datos, 'fechaNacimiento');
+  const fechaNacimiento =
+    fechaCruda ||
+    (anioNacimiento && mesNacimiento && diaNacimiento
+      ? `${anioNacimiento}-${mesNacimiento.padStart(2, '0')}-${diaNacimiento.padStart(2, '0')}`
+      : '');
   const contrasena = String(datos.get('contrasena') ?? '');
-  const confirmacion = String(datos.get('confirmacion') ?? '');
 
   const campos = {
     nombres,
@@ -118,9 +149,16 @@ export async function registrarse(
     numeroDocumento: numDoc,
     codigoTelefono: codigoTel,
     numeroTelefono: numTel,
+    diaNacimiento,
+    mesNacimiento,
+    anioNacimiento,
+    fechaNacimiento,
   };
 
   const errores: Record<string, string> = {};
+
+  const errorFecha = errorFechaNacimiento(fechaNacimiento);
+  if (errorFecha) errores.fechaNacimiento = errorFecha;
 
   if (!nombres) {
     errores.nombres = 'Ingresa tus nombres.';
@@ -142,10 +180,13 @@ export async function registrarse(
     errores.rol = 'Selecciona un rol válido (Jugador o Propietario).';
   }
 
-  if (!numDoc) {
-    errores.cedula = 'Ingresa el número de cédula o RIF.';
-  } else if (numDoc.length < 6 || numDoc.length > 10) {
-    errores.cedula = 'El documento debe tener entre 6 y 10 dígitos numéricos.';
+  let cedula: string | undefined = undefined;
+  if (numDoc.length > 0) {
+    if (numDoc.length < 6 || numDoc.length > 10) {
+      errores.cedula = 'El documento debe tener entre 6 y 10 dígitos numéricos.';
+    } else {
+      cedula = `${tipoDoc}${numDoc}`;
+    }
   }
 
   let telefono: string | undefined = undefined;
@@ -169,12 +210,6 @@ export async function registrarse(
     errores.contrasena = 'La contraseña debe tener al menos 8 caracteres.';
   }
 
-  if (!confirmacion) {
-    errores.confirmacion = 'Confirma tu contraseña.';
-  } else if (contrasena && contrasena !== confirmacion) {
-    errores.confirmacion = 'Las contraseñas no coinciden.';
-  }
-
   if (Object.keys(errores).length > 0) {
     return { errores, campos };
   }
@@ -186,14 +221,17 @@ export async function registrarse(
       apellidos,
       correo,
       rol,
-      cedula: `${tipoDoc}${numDoc}`,
+      cedula,
       telefono,
+      fechaNacimiento,
       contrasena,
     },
     ...(await metaCliente()),
   });
 
   if (!respuesta.ok || !respuesta.datos) {
+    const errorFechaApi = mensajeFechaBackend(respuesta.codigo);
+    if (errorFechaApi) return { errores: { fechaNacimiento: errorFechaApi }, campos };
     if (respuesta.codigo === 'correo_en_uso') {
       return {
         errores: { correo: 'Ya existe una cuenta con este correo electrónico.' },
@@ -218,29 +256,55 @@ export async function completarPerfilAction(
   datos: FormData,
 ): Promise<EstadoFormulario> {
   const rol = texto(datos, 'rol');
+  const deporte = rol === 'jugador' ? texto(datos, 'deporte') : '';
   const tipoDoc = texto(datos, 'tipoDocumento') || 'V';
   const numDoc = texto(datos, 'numeroDocumento').replace(/[^0-9]/g, '');
   const codigoTel = texto(datos, 'codigoTelefono') || '0412';
   const numTel = texto(datos, 'numeroTelefono').replace(/[^0-9]/g, '');
+  const diaNacimiento = texto(datos, 'diaNacimiento');
+  const mesNacimiento = texto(datos, 'mesNacimiento');
+  const anioNacimiento = texto(datos, 'anioNacimiento');
+  const fechaCruda = texto(datos, 'fechaNacimiento');
+  const fechaNacimiento =
+    fechaCruda ||
+    (anioNacimiento && mesNacimiento && diaNacimiento
+      ? `${anioNacimiento}-${mesNacimiento.padStart(2, '0')}-${diaNacimiento.padStart(2, '0')}`
+      : '');
 
   const campos = {
     rol,
+    deporte,
     tipoDocumento: tipoDoc,
     numeroDocumento: numDoc,
     codigoTelefono: codigoTel,
     numeroTelefono: numTel,
+    diaNacimiento,
+    mesNacimiento,
+    anioNacimiento,
+    fechaNacimiento,
   };
 
   const errores: Record<string, string> = {};
+
+  const errorFecha = errorFechaNacimiento(fechaNacimiento);
+  if (errorFecha) errores.fechaNacimiento = errorFecha;
 
   if (!rol || (rol !== 'jugador' && rol !== 'propietario')) {
     errores.rol = 'Selecciona un rol válido (Jugador o Propietario).';
   }
 
-  if (!numDoc) {
-    errores.cedula = 'Ingresa el número de cédula o RIF.';
-  } else if (numDoc.length < 6 || numDoc.length > 10) {
-    errores.cedula = 'El documento debe tener entre 6 y 10 dígitos numéricos.';
+  const deportesValidos = ['futbol', 'baloncesto', 'beisbol', 'voleibol', 'tenis', 'padel', 'otro'];
+  if (rol === 'jugador' && (!deporte || !deportesValidos.includes(deporte))) {
+    errores.deporte = 'Selecciona tu deporte principal.';
+  }
+
+  let cedula: string | undefined = undefined;
+  if (numDoc.length > 0) {
+    if (numDoc.length < 6 || numDoc.length > 10) {
+      errores.cedula = 'El documento debe tener entre 6 y 10 dígitos numéricos.';
+    } else {
+      cedula = `${tipoDoc}${numDoc}`;
+    }
   }
 
   let telefono: string | undefined = undefined;
@@ -264,13 +328,17 @@ export async function completarPerfilAction(
     token,
     cuerpo: {
       rol,
-      cedula: `${tipoDoc}${numDoc}`,
+      ...(rol === 'jugador' ? { deporte } : {}),
+      cedula,
       telefono,
+      fechaNacimiento,
     },
     ...(await metaCliente()),
   });
 
   if (!respuesta.ok || !respuesta.datos) {
+    const errorFechaApi = mensajeFechaBackend(respuesta.codigo);
+    if (errorFechaApi) return { errores: { fechaNacimiento: errorFechaApi }, campos };
     if (respuesta.codigo === 'cedula_en_uso') {
       return {
         errores: { cedula: 'Ya existe una cuenta registrada con esta cédula o RIF.' },

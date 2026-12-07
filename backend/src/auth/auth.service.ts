@@ -1,10 +1,4 @@
-import {
-  ConflictException,
-  Inject,
-  Injectable,
-  NotFoundException,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { ConflictException, Inject, Injectable, NotFoundException, UnauthorizedException, } from '@nestjs/common';
 import { and, eq, isNull } from 'drizzle-orm';
 import Redis from 'ioredis';
 import { DB } from '../database/database.module';
@@ -12,6 +6,7 @@ import type { Database } from '../database/database.module';
 import { credencialesAcceso, sesiones, usuarios } from '../database/schema';
 import { REDIS } from '../redis/redis.module';
 import { ContrasenasService } from './contrasenas.service';
+import { esMenorDeEdad, validarFechaNacimiento } from './fecha-nacimiento';
 import { CorreoService } from './correo.service';
 import type { CompletarPerfilDto } from './dto/completar-perfil.dto';
 import type { InicioSesionDto } from './dto/inicio-sesion.dto';
@@ -31,6 +26,10 @@ const CLAVE_CERROJO = (hash: string) => `auth:refresco:cerrojo:${hash}`;
 const VENTANA_IDEMPOTENCIA_SEG = 30;
 const ESPERA_MAX_MS = 5000;
 
+// El perfil está completo cuando tiene rol y fecha de nacimiento; la cédula se solicita al verificar.
+const perfilCompleto = (u: Pick<FilaUsuario, 'rol' | 'fechaNacimiento'> | undefined) =>
+  Boolean(u?.rol && u?.fechaNacimiento);
+
 const esViolacionUnica = (error: unknown): boolean => {
   const e = error as { code?: string; cause?: { code?: string } };
   return e?.code === '23505' || e?.cause?.code === '23505';
@@ -48,12 +47,13 @@ export class AuthService {
     private readonly limitador: LimitadorService,
     private readonly tokensVerificacion: TokensVerificacionService,
     private readonly correo: CorreoService,
-  ) {}
+  ) { }
 
   async registrar(dto: RegistroDto, meta: MetaPeticion): Promise<RespuestaSesion> {
     const correo = dto.correo.trim().toLowerCase();
-    const cedula = dto.cedula.trim().toUpperCase();
+    const cedula = dto.cedula ? dto.cedula.trim().toUpperCase() : null;
     const telefono = dto.telefono ? dto.telefono.trim() : null;
+    validarFechaNacimiento(dto.fechaNacimiento);
     const passwordHash = await this.contrasenas.hashear(dto.contrasena);
     let usuario: FilaUsuario;
     try {
@@ -67,6 +67,8 @@ export class AuthService {
             rol: dto.rol,
             cedula,
             telefono,
+            fechaNacimiento: dto.fechaNacimiento,
+            esMenor: esMenorDeEdad(dto.fechaNacimiento),
           })
           .returning();
         await tx
@@ -221,7 +223,7 @@ export class AuthService {
       if (resultado.tipo === 'invalida') throw new UnauthorizedException('sesion_invalida');
 
       const [usuario] = await this.db.select().from(usuarios).where(eq(usuarios.id, resultado.usuarioId));
-      const estaCompleto = Boolean(usuario?.rol && usuario?.cedula);
+      const estaCompleto = perfilCompleto(usuario);
 
       const acceso = this.tokens.firmarAcceso(resultado.usuarioId, resultado.familiaId, estaCompleto);
       const emitidos: TokensEmitidos = {
@@ -259,16 +261,20 @@ export class AuthService {
   }
 
   async completarPerfil(usuarioId: string, dto: CompletarPerfilDto, meta: MetaPeticion): Promise<RespuestaSesion> {
-    const cedula = dto.cedula.trim().toUpperCase();
+    const cedula = dto.cedula ? dto.cedula.trim().toUpperCase() : undefined;
     const telefono = dto.telefono ? dto.telefono.trim() : null;
+    validarFechaNacimiento(dto.fechaNacimiento);
     let actualizado: FilaUsuario;
     try {
       const [u] = await this.db
         .update(usuarios)
         .set({
           rol: dto.rol,
-          cedula,
+          deporte: dto.rol === 'propietario' ? null : (dto.deporte ?? null),
+          ...(cedula !== undefined ? { cedula } : {}),
           telefono,
+          fechaNacimiento: dto.fechaNacimiento,
+          esMenor: esMenorDeEdad(dto.fechaNacimiento),
           actualizadoEn: new Date(),
         })
         .where(eq(usuarios.id, usuarioId))
@@ -309,8 +315,8 @@ export class AuthService {
     if (vinculo.revocarSesionesPrevias) await this.tokens.revocarUsuario(vinculo.usuario.id);
 
     const respuesta = await this.abrirSesion(vinculo.usuario, meta);
-    // Si el usuario no tiene rol ni cédula, se le envía a completar perfil.
-    const perfilIncompleto = !vinculo.usuario.rol || !vinculo.usuario.cedula;
+    // Si le falta rol o fecha de nacimiento, se le envía a completar perfil.
+    const perfilIncompleto = !perfilCompleto(vinculo.usuario);
     const destinoFinal = perfilIncompleto ? '/completar-perfil' : identidad.siguiente;
 
     return { ...respuesta, siguiente: destinoFinal };
@@ -370,7 +376,7 @@ export class AuthService {
 
   private async abrirSesion(usuario: FilaUsuario, meta: MetaPeticion): Promise<RespuestaSesion> {
     const { refreshToken, familiaId } = await this.sesiones.iniciar(usuario.id, meta);
-    const estaCompleto = Boolean(usuario.rol && usuario.cedula);
+    const estaCompleto = perfilCompleto(usuario);
     const acceso = this.tokens.firmarAcceso(usuario.id, familiaId, estaCompleto);
     return {
       usuario: this.aPerfil(usuario),
@@ -400,10 +406,18 @@ export class AuthService {
       nombres: usuario.nombres,
       apellidos: usuario.apellidos,
       rol: usuario.rol,
+      deporte: usuario.deporte ?? null,
       cedula: usuario.cedula,
       telefono: usuario.telefono,
       correoVerificadoEn: usuario.correoVerificadoEn,
       estado: usuario.estado,
+      avatarUrl: usuario.avatarUrl,
+      fechaNacimiento: usuario.fechaNacimiento,
+      genero: usuario.genero,
+      esMenor: Boolean(usuario.esMenor),
+      estadoVerificacion: (usuario.estadoVerificacion as any) || 'no_verificado',
+      tipoVerificacion: (usuario.tipoVerificacion as any) || null,
+      verificadoEn: usuario.verificadoEn,
     };
   }
 }

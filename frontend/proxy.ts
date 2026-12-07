@@ -19,6 +19,7 @@ const RUTAS_PUBLICAS = [
   '/registro',
   '/recuperar-password',
   '/recuperar-password/confirmar',
+  '/preview-boton',
 ];
 
 const esPublica = (ruta: string) =>

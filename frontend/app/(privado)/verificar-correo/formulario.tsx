@@ -1,10 +1,12 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useEffect, useRef } from 'react';
 import {
   confirmarVerificacionAction,
   solicitarVerificacionAction,
 } from '../../acciones/auth';
+import { BotonDeportivo } from '../../componentes/ui/boton-deportivo';
+import { resumirErroresFormulario, useToast } from '../../componentes/ui/toast-deportivo';
 
 export function FormularioVerificarCorreo({ correo }: { correo: string }) {
   const [estadoConf, accionConf, pendienteConf] = useActionState(
@@ -15,14 +17,40 @@ export function FormularioVerificarCorreo({ correo }: { correo: string }) {
     solicitarVerificacionAction,
     undefined,
   );
+  const { mostrarToast } = useToast();
+  const ultimaConfRef = useRef(estadoConf);
+  const ultimaSolRef = useRef(estadoSol);
+
+  useEffect(() => {
+    if (!estadoConf || estadoConf === ultimaConfRef.current) return;
+    ultimaConfRef.current = estadoConf;
+
+    if (estadoConf.error) {
+      mostrarToast({ titulo: 'CÓDIGO INVÁLIDO', mensaje: estadoConf.error, tipo: 'error' });
+    } else if (estadoConf.errores) {
+      const resumen = resumirErroresFormulario(estadoConf.errores);
+      if (resumen) mostrarToast({ ...resumen, tipo: 'error' });
+    }
+  }, [estadoConf, mostrarToast]);
+
+  useEffect(() => {
+    if (!estadoSol || estadoSol === ultimaSolRef.current) return;
+    ultimaSolRef.current = estadoSol;
+
+    if (estadoSol.exito) {
+      mostrarToast({ titulo: 'CÓDIGO ENVIADO', mensaje: estadoSol.exito, tipo: 'exito' });
+    } else if (estadoSol.error) {
+      mostrarToast({ titulo: 'NO SE PUDO REENVIAR', mensaje: estadoSol.error, tipo: 'error' });
+    }
+  }, [estadoSol, mostrarToast]);
 
   return (
-    <div style={{ display: 'grid', gap: '1.25rem' }}>
+    <div style={{ display: 'grid', gap: '1rem' }}>
       <form action={accionConf} className="formulario" noValidate>
         <input type="hidden" name="correo" value={correo} />
 
-        <p style={{ fontSize: '0.85rem', color: 'var(--texto-suave)' }}>
-          Te hemos enviado un código de 6 caracteres a <strong>{correo}</strong>. Confírmalo para activar todas las funciones de tu cuenta.
+        <p style={{ fontSize: '0.88rem', color: 'var(--texto-suave)', margin: 0 }}>
+          Te hemos enviado un código de 6 caracteres a <strong style={{ color: 'var(--texto)' }}>{correo}</strong>. Confírmalo para activar todas las funciones de tu cuenta.
         </p>
 
         <label>
@@ -38,7 +66,7 @@ export function FormularioVerificarCorreo({ correo }: { correo: string }) {
               textTransform: 'uppercase',
               textAlign: 'center',
               fontSize: '1.2rem',
-              fontWeight: 600,
+              fontWeight: 700,
             }}
             defaultValue={estadoConf?.campos?.codigo}
             required
@@ -51,24 +79,17 @@ export function FormularioVerificarCorreo({ correo }: { correo: string }) {
           )}
         </label>
 
-        {estadoConf?.error && (
-          <p className="aviso" role="alert">
-            {estadoConf.error}
-          </p>
-        )}
-
-        <button className="boton" type="submit" disabled={pendienteConf}>
-          {pendienteConf ? 'Verificando…' : 'Confirmar correo'}
-        </button>
+        <BotonDeportivo
+          className="boton"
+          type="submit"
+          texto="Confirmar correo"
+          textoCargando="Verificando"
+          cargando={pendienteConf}
+        />
       </form>
 
       <form action={accionSol} style={{ textAlign: 'center' }}>
         <input type="hidden" name="correo" value={correo} />
-        {estadoSol?.exito && (
-          <p style={{ color: 'var(--ok)', fontSize: '0.85rem', marginBottom: '0.5rem' }}>
-            {estadoSol.exito}
-          </p>
-        )}
         <button
           type="submit"
           disabled={pendienteSol}

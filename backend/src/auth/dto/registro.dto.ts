@@ -13,6 +13,12 @@ import {
 const recortar = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
+const recortarOpcional = ({ value }: { value: unknown }) => {
+  if (typeof value !== 'string') return value;
+  const limpio = value.trim();
+  return limpio === '' ? undefined : limpio;
+};
+
 export class RegistroDto {
   @IsEmail()
   @MaxLength(254)
@@ -42,12 +48,13 @@ export class RegistroDto {
   })
   rol: 'jugador' | 'propietario';
 
-  @Transform(recortar)
+  @Transform(recortarOpcional)
+  @IsOptional()
   @IsString()
   @Matches(/^[VEJGC][0-9]{6,10}$/, {
     message: 'El documento debe comenzar por V, E, J, G o C seguido de 6 a 10 dígitos numéricos.',
   })
-  cedula: string;
+  cedula?: string;
 
   @Transform(recortar)
   @IsOptional()
@@ -56,4 +63,11 @@ export class RegistroDto {
     message: 'El teléfono debe contener entre 10 y 15 dígitos.',
   })
   telefono?: string;
+
+  @Transform(recortar)
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, {
+    message: 'La fecha de nacimiento debe tener formato AAAA-MM-DD.',
+  })
+  fechaNacimiento: string;
 }
