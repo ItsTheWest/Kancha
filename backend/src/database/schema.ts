@@ -185,6 +185,7 @@ export const miembrosClub = pgTable(
     telefonoContacto: text('telefono_contacto'),
     cedulaReferencia: text('cedula_referencia'),
     codigoVinculacion: text('codigo_vinculacion'),
+    fotoArchivoId: uuid('foto_archivo_id').references((): AnyPgColumn => archivos.id, { onDelete: 'set null' }),
     estado: text('estado', { enum: ['activo', 'invitado', 'inactivo', 'suspendido'] }).notNull().default('activo'),
     creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
     actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),

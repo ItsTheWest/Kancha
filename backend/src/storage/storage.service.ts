@@ -150,6 +150,7 @@ export class StorageService {
     miembroId: string,
     carpeta: CarpetaJugador,
     archivo: { nombreArchivo: string; tipoMime: string; contenidoBase64: string },
+    propositoForzado?: string,
   ) {
     const buffer = Buffer.from(archivo.contenidoBase64, 'base64');
     if (buffer.length === 0 || buffer.length > TAMANO_MAXIMO_DOCUMENTO) {
@@ -163,7 +164,8 @@ export class StorageService {
       archivo.nombreArchivo,
       archivo.tipoMime === 'application/pdf' ? 'pdf' : 'jpg',
     );
-    const proposito = carpeta === 'comprobantes' ? 'comprobante_pago' : 'documento_jugador';
+    const proposito =
+      propositoForzado ?? (carpeta === 'comprobantes' ? 'comprobante_pago' : 'documento_jugador');
     const resultado = await this.subirDirecto(
       usuarioId,
       buffer,
@@ -199,7 +201,7 @@ export class StorageService {
       miembroId?: string;
       carpeta?: CarpetaJugador;
     } = {},
-  ): Promise<{ clave: string; urlPublica: string }> {
+  ): Promise<{ id: string; clave: string; urlPublica: string }> {
     const clave =
       extra.clave ?? claveUsuario(usuarioId, proposito, extensionDe(nombreOriginal, 'jpg'));
 
@@ -218,7 +220,9 @@ export class StorageService {
       ? `${this.publicBaseUrl}/${clave}`
       : `/api/archivos/${clave}`;
 
-    await this.db.insert(archivos).values({
+    const [fila] = await this.db
+      .insert(archivos)
+      .values({
       usuarioId,
       clave,
       urlPublica,
@@ -231,8 +235,9 @@ export class StorageService {
       miembroId: extra.miembroId ?? null,
       carpeta: extra.carpeta ?? null,
       nombreOriginal: nombreOriginal.slice(0, 200),
-    });
+      })
+      .returning({ id: archivos.id });
 
-    return { clave, urlPublica };
+    return { id: fila.id, clave, urlPublica };
   }
 }

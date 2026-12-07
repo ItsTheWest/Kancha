@@ -22,6 +22,7 @@ import { CrearClubDto } from './dto/crear-club.dto';
 import { CrearMiembroManualDto } from './dto/crear-miembro-manual.dto';
 import { GuardarAlineacionDto } from './dto/guardar-alineacion.dto';
 import { SubirArchivoJugadorDto } from './dto/subir-archivo-jugador.dto';
+import { SubirFotoJugadorDto } from './dto/subir-foto-jugador.dto';
 import { UnirseCodigoDto } from './dto/unirse-codigo.dto';
 import { VincularUsuarioClubDto } from './dto/vincular-usuario-club.dto';
 import { MiembrosService } from './miembros.service';
@@ -142,6 +143,17 @@ export class ClubesController {
     @Body() dto: SubirArchivoJugadorDto,
   ) {
     return this.archivosClubService.subirArchivo(clubId, miembroId, usuario.id, dto);
+  }
+
+  @Post(':clubId/miembros/:miembroId/foto')
+  @HttpCode(201)
+  subirFotoJugador(
+    @Param('clubId') clubId: string,
+    @Param('miembroId') miembroId: string,
+    @UsuarioActual() usuario: UsuarioAutenticado,
+    @Body() dto: SubirFotoJugadorDto,
+  ) {
+    return this.archivosClubService.subirFoto(clubId, miembroId, usuario.id, dto);
   }
 
   @Delete(':clubId/archivos/:archivoId')

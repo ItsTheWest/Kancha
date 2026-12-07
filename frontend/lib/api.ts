@@ -96,6 +96,8 @@ export interface MiembroPlantilla {
   cedula: string | null;
   codigoPublico: string | null;
   avatarUrl: string | null;
+  // Foto de plantilla subida por el club; respaldo cuando la cuenta no tiene avatar.
+  fotoClubUrl: string | null;
   vinculado: boolean;
   verificado: boolean;
   esCreador?: boolean;

@@ -7,9 +7,11 @@ import {
 } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { and, asc, eq, isNull, or } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { DB } from '../database/database.module';
 import type { Database } from '../database/database.module';
 import {
+  archivos,
   categorias,
   clubes,
   miembroRoles,
@@ -83,6 +85,7 @@ export class MiembrosService {
 
   private async consultarMiembros(clubId: string, categoriaId?: string, miembroId?: string) {
     const club = await this.clubesService.asegurarClubActivo(clubId);
+    const fotoClub = alias(archivos, 'foto_club');
     const condiciones = [eq(miembrosClub.clubId, clubId)];
     if (categoriaId) condiciones.push(eq(miembrosClub.categoriaId, categoriaId));
     if (miembroId) condiciones.push(eq(miembrosClub.id, miembroId));
@@ -110,12 +113,14 @@ export class MiembrosService {
         usuarioCedula: usuarios.cedula,
         usuarioCodigoPublico: usuarios.codigoPublico,
         usuarioAvatarUrl: usuarios.avatarUrl,
+        fotoClubUrl: fotoClub.urlPublica,
         usuarioEstadoVerificacion: usuarios.estadoVerificacion,
         rolNombre: rolesClub.nombre,
       })
       .from(miembrosClub)
       .leftJoin(usuarios, eq(usuarios.id, miembrosClub.usuarioId))
       .leftJoin(categorias, eq(categorias.id, miembrosClub.categoriaId))
+      .leftJoin(fotoClub, eq(fotoClub.id, miembrosClub.fotoArchivoId))
       .leftJoin(miembroRoles, eq(miembroRoles.miembroId, miembrosClub.id))
       .leftJoin(rolesClub, eq(rolesClub.id, miembroRoles.rolId))
       .where(and(...condiciones))
@@ -140,7 +145,9 @@ export class MiembrosService {
           telefono: vinculado ? f.usuarioTelefono : f.localTelefono,
           cedula: vinculado ? f.usuarioCedula : f.localCedula,
           codigoPublico: f.usuarioCodigoPublico ?? null,
-          avatarUrl: f.usuarioAvatarUrl ?? null,
+          // La foto de la cuenta del jugador manda; la de plantilla es el respaldo.
+          avatarUrl: f.usuarioAvatarUrl ?? f.fotoClubUrl ?? null,
+          fotoClubUrl: f.fotoClubUrl ?? null,
           vinculado,
           verificado: f.usuarioEstadoVerificacion === 'verificado',
           esCreador: Boolean(f.usuarioId && f.usuarioId === club.creadorId),

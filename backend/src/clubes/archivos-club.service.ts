@@ -6,6 +6,7 @@ import { archivos, categorias, miembrosClub, usuarios } from '../database/schema
 import { StorageService } from '../storage/storage.service';
 import { ClubesService } from './clubes.service';
 import type { SubirArchivoJugadorDto } from './dto/subir-archivo-jugador.dto';
+import type { SubirFotoJugadorDto } from './dto/subir-foto-jugador.dto';
 
 const ROLES_GESTION = ['Administrador', 'Entrenador', 'Tesorero'];
 // Documentos de identidad que el propio jugador sube desde su perfil.
@@ -193,6 +194,47 @@ export class ArchivosClubService {
       dto,
     );
     return { urlPublica };
+  }
+
+  /**
+   * Foto de plantilla del jugador: la sube el club, queda en su carpeta de
+   * documentos y reemplaza a la foto anterior. Solo gestores.
+   */
+  async subirFoto(
+    clubId: string,
+    miembroId: string,
+    usuarioId: string,
+    dto: SubirFotoJugadorDto,
+  ) {
+    await this.clubesService.asegurarGestionClub(clubId, usuarioId, ROLES_GESTION);
+    const miembro = await this.obtenerMiembro(clubId, miembroId);
+
+    const [anterior] = await this.db
+      .select({ id: archivos.id, clave: archivos.clave })
+      .from(miembrosClub)
+      .innerJoin(archivos, eq(archivos.id, miembrosClub.fotoArchivoId))
+      .where(eq(miembrosClub.id, miembro.id))
+      .limit(1);
+
+    const nueva = await this.storage.subirArchivoJugador(
+      usuarioId,
+      clubId,
+      miembroId,
+      'documentos',
+      dto,
+      'foto_jugador',
+    );
+
+    await this.db
+      .update(miembrosClub)
+      .set({ fotoArchivoId: nueva.id, actualizadoEn: new Date() })
+      .where(eq(miembrosClub.id, miembroId));
+
+    if (anterior) {
+      await this.db.delete(archivos).where(eq(archivos.id, anterior.id));
+      await this.storage.eliminarObjeto(anterior.clave);
+    }
+    return { urlPublica: nueva.urlPublica };
   }
 
   async eliminarArchivo(clubId: string, archivoId: string, usuarioId: string) {

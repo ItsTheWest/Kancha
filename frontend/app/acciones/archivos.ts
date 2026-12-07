@@ -90,3 +90,24 @@ export async function eliminarArchivoClubAction(
   revalidatePath('/clubes/archivos');
   return { ok: true };
 }
+
+export async function subirFotoJugadorAction(
+  clubId: string,
+  miembroId: string,
+  datos: { nombreArchivo: string; tipoMime: string; contenidoBase64: string },
+): Promise<{ ok: true; urlPublica: string } | { ok: false; error: string }> {
+  const token = (await cookies()).get(COOKIE_ACCESO)?.value;
+  if (!token) return { ok: false, error: 'Sesión expirada. Inicia sesión nuevamente.' };
+
+  const res = await llamarApi<{ urlPublica: string }>(
+    `/clubes/${clubId}/miembros/${miembroId}/foto`,
+    { metodo: 'POST', token, cuerpo: datos, timeoutMs: 60_000, ...(await metaCliente()) },
+  );
+  if (!res.ok || !res.datos) {
+    return { ok: false, error: 'No se pudo guardar la foto del jugador.' };
+  }
+
+  revalidatePath('/clubes/plantilla');
+  revalidatePath('/clubes/archivos');
+  return { ok: true, urlPublica: res.datos.urlPublica };
+}
