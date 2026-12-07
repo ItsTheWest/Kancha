@@ -254,6 +254,10 @@ export const archivos = pgTable('archivos', {
   proposito: text('proposito').notNull(),
   hashSha256: text('hash_sha256'),
   datosOcr: jsonb('datos_ocr').$type<DatosOcr>(),
+  clubId: uuid('club_id').references(() => clubes.id, { onDelete: 'cascade' }),
+  miembroId: uuid('miembro_id').references(() => miembrosClub.id, { onDelete: 'cascade' }),
+  carpeta: text('carpeta', { enum: ['documentos', 'comprobantes'] }),
+  nombreOriginal: text('nombre_original'),
   creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
 });
 

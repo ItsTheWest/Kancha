@@ -1,7 +1,8 @@
 import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash } from 'node:crypto';
+import { claveUsuario, extensionDe, type CarpetaJugador } from './claves';
 import { archivos, type DatosOcr } from '../database/schema';
 import { DB, type Database } from '../database/database.module';
 import { PROPOSITOS_DOCUMENTO, type SubirDocumentoDto } from './dto/subir-documento.dto';
@@ -72,10 +73,7 @@ export class StorageService {
     if ((PROPOSITOS_DOCUMENTO as readonly string[]).includes(proposito)) {
       throw new BadRequestException('Los documentos de identidad se suben con /storage/documento.');
     }
-    const extension = nombreArchivo.includes('.')
-      ? nombreArchivo.split('.').pop()
-      : 'bin';
-    const clave = `${proposito}/${usuarioId}/${randomUUID()}.${extension}`;
+    const clave = claveUsuario(usuarioId, proposito, extensionDe(nombreArchivo));
 
     let uploadUrl = '';
     const urlPublica = this.publicBaseUrl
@@ -147,12 +145,18 @@ export class StorageService {
     nombreOriginal: string,
     tipoMime: string,
     proposito: string,
-    extra: { hashSha256?: string; datosOcr?: DatosOcr | null } = {},
+    extra: {
+      hashSha256?: string;
+      datosOcr?: DatosOcr | null;
+      // Si se indica `clave`, se usa tal cual (carpetas de club/jugador).
+      clave?: string;
+      clubId?: string;
+      miembroId?: string;
+      carpeta?: CarpetaJugador;
+    } = {},
   ): Promise<{ clave: string; urlPublica: string }> {
-    const extension = nombreOriginal.includes('.')
-      ? nombreOriginal.split('.').pop()
-      : 'jpg';
-    const clave = `${proposito}/${usuarioId}/${randomUUID()}.${extension}`;
+    const clave =
+      extra.clave ?? claveUsuario(usuarioId, proposito, extensionDe(nombreOriginal, 'jpg'));
 
     if (this.s3Client) {
       await this.s3Client.send(
@@ -178,6 +182,10 @@ export class StorageService {
       proposito,
       hashSha256: extra.hashSha256 ?? createHash('sha256').update(buffer).digest('hex'),
       datosOcr: extra.datosOcr ?? null,
+      clubId: extra.clubId ?? null,
+      miembroId: extra.miembroId ?? null,
+      carpeta: extra.carpeta ?? null,
+      nombreOriginal: nombreOriginal.slice(0, 200),
     });
 
     return { clave, urlPublica };
