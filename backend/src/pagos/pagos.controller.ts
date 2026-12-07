@@ -63,7 +63,7 @@ export class PagosController {
     @UsuarioActual() u: UsuarioAutenticado,
     @Body() dto: TasaPersonalizadaDto,
   ) {
-    return this.tasas.definirTasaPersonalizada(clubId, u.id, dto.tasa);
+    return this.tasas.definirTasaPersonalizada(clubId, u.id, dto.tasa, dto.activar ?? false);
   }
 
   @Get('tasas/historial')

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CategoriaClub, MiembroPlantilla } from '../../../../lib/api';
+import { soloDecimal, soloDigitos } from '../../../../lib/datos-personales';
 import {
   ETIQUETA_ALCANCE,
   ETIQUETA_CATEGORIA_GASTO,
@@ -213,6 +214,7 @@ export function GestorConceptos({
         clubId={clubId}
         moneda={moneda}
         categorias={categorias}
+        jugadores={jugadores}
         alCerrar={() => setModalConcepto(null)}
         alGuardar={(c) => {
           actualizarLista(c);
@@ -371,11 +373,18 @@ const TIPOS_CONCEPTO = [
 ];
 const DIAS_SEMANA = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 
+interface DestinatarioGuardado {
+  descuentoTipo: Destinatario['descuentoTipo'];
+  descuentoValor: number;
+  motivo?: string;
+}
+
 function ModalConcepto({
   datos,
   clubId,
   moneda,
   categorias,
+  jugadores,
   alCerrar,
   alGuardar,
 }: {
@@ -383,6 +392,7 @@ function ModalConcepto({
   clubId: string;
   moneda: MonedaBase;
   categorias: CategoriaClub[];
+  jugadores: MiembroPlantilla[];
   alCerrar: () => void;
   alGuardar: (c: ConceptoPago) => void;
 }) {
@@ -397,39 +407,137 @@ function ModalConcepto({
   const [dia, setDia] = useState('1');
   const [vencModo, setVencModo] = useState<ModoVencimiento>('ninguno');
   const [vencValor, setVencValor] = useState('');
+  const [vencFecha, setVencFecha] = useState('');
   const [alcance, setAlcance] = useState<AlcanceConcepto>('club');
   const [categoriaId, setCategoriaId] = useState('');
   const [activo, setActivo] = useState(true);
+  const [jugadoresElegidos, setJugadoresElegidos] = useState<Set<string>>(new Set());
+  const [ajustesPrevios, setAjustesPrevios] = useState<Record<string, DestinatarioGuardado>>({});
+  const [busquedaJugador, setBusquedaJugador] = useState('');
+  const [cargandoJugadores, setCargandoJugadores] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const anioActual = Number(hoyCaracas().slice(0, 4));
 
   useEffect(() => {
     if (!datos) return;
     const c = datos.concepto;
+    const frecInicial: Frecuencia = c?.frecuencia ?? (datos.alcance === 'jugadores' ? 'unico' : 'mensual');
     setNombre(c?.nombre ?? '');
     setDescripcion(c?.descripcion ?? '');
     setTipo(c?.tipo ?? 'otro');
     setMonto(c && c.montoBase > 0 ? String(c.montoBase) : '');
-    setFrecuencia(c?.frecuencia ?? (datos.alcance === 'jugadores' ? 'unico' : 'mensual'));
+    setFrecuencia(frecInicial);
     setDia(String(c?.diaEmision ?? 1));
-    setVencModo(c?.vencimientoModo ?? 'ninguno');
+    const modoInicial: ModoVencimiento =
+      c?.vencimientoModo ?? 'ninguno';
+    setVencModo(frecInicial === 'unico' && modoInicial === 'dia_fijo' ? 'fecha_fija' : modoInicial);
     setVencValor(c?.vencimientoValor !== null && c?.vencimientoValor !== undefined ? String(c.vencimientoValor) : '');
+    setVencFecha(c?.vencimientoFecha ? c.vencimientoFecha.slice(0, 10) : '');
     setAlcance(c?.alcance ?? datos.alcance);
     setCategoriaId(c?.categoriaId ?? categorias[0]?.id ?? '');
     setActivo(c?.activo ?? true);
+    setJugadoresElegidos(new Set());
+    setAjustesPrevios({});
+    setBusquedaJugador('');
     setError(null);
-  }, [datos, categorias]);
 
-  async function enviar(e: React.FormEvent) {
+    if (!c) {
+      setCargandoJugadores(false);
+      return;
+    }
+
+    let vigente = true;
+    setCargandoJugadores(true);
+    void obtenerDestinatariosAction(clubId, c.id).then((res) => {
+      if (!vigente) return;
+      setCargandoJugadores(false);
+      if (!res.ok) return;
+      const seleccionados = new Set<string>();
+      const mapaAjustes: Record<string, DestinatarioGuardado> = {};
+      res.datos.forEach((d: Destinatario) => {
+        seleccionados.add(d.miembroId);
+        mapaAjustes[d.miembroId] = {
+          descuentoTipo: d.descuentoTipo,
+          descuentoValor: d.descuentoValor,
+          motivo: d.motivo ?? undefined,
+        };
+      });
+      setJugadoresElegidos(seleccionados);
+      setAjustesPrevios(mapaAjustes);
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [datos, categorias, clubId]);
+
+  const jugadoresVisibles = useMemo(() => {
+    const q = busquedaJugador.trim().toLowerCase();
+    return jugadores.filter((j) => !q || `${j.nombres} ${j.apellidos} ${j.categoriaNombre}`.toLowerCase().includes(q));
+  }, [jugadores, busquedaJugador]);
+
+  function alternarJugador(miembroId: string, marcado: boolean): void {
+    setJugadoresElegidos((prev) => {
+      const siguiente = new Set(prev);
+      if (marcado) siguiente.add(miembroId);
+      else siguiente.delete(miembroId);
+      return siguiente;
+    });
+  }
+
+  function seleccionarTodosVisibles(): void {
+    setJugadoresElegidos((prev) => {
+      const siguiente = new Set(prev);
+      jugadoresVisibles.forEach((j) => siguiente.add(j.id));
+      return siguiente;
+    });
+  }
+
+  function limpiarSeleccion(): void {
+    setJugadoresElegidos(new Set());
+  }
+
+  function alCambiarFrecuencia(nueva: Frecuencia): void {
+    setFrecuencia(nueva);
+    if (nueva === 'unico' && vencModo === 'dia_fijo') {
+      setVencModo('fecha_fija');
+    } else if (nueva !== 'unico' && vencModo === 'fecha_fija') {
+      setVencModo('dia_fijo');
+    }
+  }
+
+  async function enviar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     const montoNum = monto.trim() ? num(monto) : 0;
     if (!nombre.trim()) return setError('Ponle un nombre al concepto.');
     if (!(montoNum >= 0) || Number.isNaN(montoNum)) return setError('El monto no es válido.');
-    if (vencModo !== 'ninguno' && (vencValor.trim() === '' || Number.isNaN(num(vencValor)))) {
-      return setError('Indica el día o la cantidad de días para el vencimiento.');
+    if (frecuencia !== 'unico' && frecuencia !== 'semanal') {
+      const diaNum = Math.trunc(num(dia));
+      if (!dia.trim() || Number.isNaN(diaNum) || diaNum < 1 || diaNum > 31) {
+        return setError('El día de emisión debe estar entre 1 y 31.');
+      }
+    }
+    if (vencModo === 'fecha_fija') {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(vencFecha)) {
+        return setError('Selecciona una fecha específica de vencimiento (día, mes y año).');
+      }
+    } else if (vencModo === 'dia_fijo') {
+      const val = Math.trunc(num(vencValor));
+      if (!vencValor.trim() || Number.isNaN(val) || val < 1 || val > 31) {
+        return setError('El día de vencimiento debe estar entre 1 y 31.');
+      }
+    } else if (vencModo === 'dias_despues') {
+      const val = Math.trunc(num(vencValor));
+      if (!vencValor.trim() || Number.isNaN(val) || val < 0 || val > 366) {
+        return setError('Los días para pagar deben estar entre 0 y 366.');
+      }
     }
     if (alcance === 'categoria' && !categoriaId) return setError('Elige la categoría.');
+    if (alcance === 'jugadores' && jugadores.length > 0 && jugadoresElegidos.size === 0) {
+      return setError('Selecciona al menos un jugador al que aplica este cobro.');
+    }
 
     setGuardando(true);
     try {
@@ -441,14 +549,35 @@ function ModalConcepto({
         frecuencia,
         diaEmision: frecuencia === 'unico' ? undefined : Math.trunc(num(dia) || 1),
         vencimientoModo: vencModo,
-        vencimientoValor: vencModo === 'ninguno' ? undefined : Math.trunc(num(vencValor)),
+        vencimientoValor:
+          vencModo === 'dia_fijo' || vencModo === 'dias_despues' ? Math.trunc(num(vencValor)) : undefined,
+        vencimientoFecha: vencModo === 'fecha_fija' ? vencFecha : undefined,
         alcance,
         categoriaId: alcance === 'categoria' ? categoriaId : undefined,
         activo,
       });
       if (!res.ok) return setError(res.error);
+
+      let totalDestinatarios = editando?.totalDestinatarios ?? 0;
+      if (alcance === 'jugadores') {
+        const entradas = [...jugadoresElegidos].map((miembroId) => {
+          const previo = ajustesPrevios[miembroId];
+          return {
+            miembroId,
+            descuentoTipo: previo?.descuentoTipo ?? 'ninguno',
+            descuentoValor: previo?.descuentoValor ?? 0,
+            motivo: previo?.motivo,
+          };
+        });
+        const resDest = await definirDestinatariosAction(clubId, res.datos.id, entradas);
+        if (!resDest.ok) {
+          return setError(`El concepto se guardó, pero no se pudieron guardar los jugadores: ${resDest.error}`);
+        }
+        totalDestinatarios = entradas.length;
+      }
+
       mostrarToast({ tipo: 'exito', titulo: editando ? 'CONCEPTO ACTUALIZADO' : 'CONCEPTO CREADO', mensaje: res.datos.nombre });
-      alGuardar({ ...res.datos, totalCargos: editando?.totalCargos ?? 0, totalDestinatarios: editando?.totalDestinatarios ?? 0 });
+      alGuardar({ ...res.datos, totalCargos: editando?.totalCargos ?? 0, totalDestinatarios });
     } finally {
       setGuardando(false);
     }
@@ -489,14 +618,14 @@ function ModalConcepto({
         <div className="par">
           <label>
             Monto ({moneda === 'USD' ? '$ dólares' : '€ euros'})
-            <input type="text" inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="0,00" />
+            <input type="text" inputMode="decimal" value={monto} onChange={(e) => setMonto(soloDecimal(e.target.value, 2))} placeholder="0,00" />
           </label>
           <label>
             Frecuencia
             <SelectorPersonalizado
               ariaLabel="Frecuencia de cobro"
               valor={frecuencia}
-              alCambiar={(v) => setFrecuencia(v as Frecuencia)}
+              alCambiar={(v) => alCambiarFrecuencia(v as Frecuencia)}
               opciones={(Object.keys(ETIQUETA_FRECUENCIA) as Frecuencia[]).map((f) => ({ valor: f, etiqueta: ETIQUETA_FRECUENCIA[f] }))}
             />
           </label>
@@ -512,7 +641,7 @@ function ModalConcepto({
                 opciones={DIAS_SEMANA.map((d, i) => ({ valor: String(i + 1), etiqueta: d }))}
               />
             ) : (
-              <input type="number" min={1} max={31} value={dia} onChange={(e) => setDia(e.target.value)} />
+              <input type="text" inputMode="numeric" pattern="[0-9]*" maxLength={2} value={dia} onChange={(e) => setDia(soloDigitos(e.target.value, 2))} placeholder="1 - 31" />
             )}
           </label>
         )}
@@ -526,17 +655,44 @@ function ModalConcepto({
               ariaLabel="Modo de vencimiento"
               valor={vencModo}
               alCambiar={(v) => setVencModo(v as ModoVencimiento)}
-              opciones={[
-                { valor: 'ninguno', etiqueta: 'Sin vencimiento' },
-                { valor: 'dia_fijo', etiqueta: 'Día fijo del mes' },
-                { valor: 'dias_despues', etiqueta: 'N días después de emitir' },
-              ]}
+              opciones={
+                frecuencia === 'unico'
+                  ? [
+                      { valor: 'ninguno', etiqueta: 'Sin vencimiento' },
+                      { valor: 'fecha_fija', etiqueta: 'Fecha específica' },
+                      { valor: 'dias_despues', etiqueta: 'N días después de emitir' },
+                    ]
+                  : [
+                      { valor: 'ninguno', etiqueta: 'Sin vencimiento' },
+                      { valor: 'dia_fijo', etiqueta: 'Día fijo del mes' },
+                      { valor: 'dias_despues', etiqueta: 'N días después de emitir' },
+                    ]
+              }
             />
           </label>
-          {vencModo !== 'ninguno' ? (
+          {vencModo === 'fecha_fija' ? (
+            <div className="campo-grupo">
+              <span className="campo-etiqueta">Fecha de vencimiento *</span>
+              <SelectorFecha
+                valor={vencFecha}
+                alCambiar={setVencFecha}
+                anioMin={anioActual}
+                anioMax={anioActual + 5}
+                ordenAnios="asc"
+              />
+            </div>
+          ) : vencModo !== 'ninguno' ? (
             <label>
               {vencModo === 'dia_fijo' ? 'Día del mes en que vence' : 'Días para pagar'}
-              <input type="number" min={vencModo === 'dia_fijo' ? 1 : 0} max={vencModo === 'dia_fijo' ? 31 : 366} value={vencValor} onChange={(e) => setVencValor(e.target.value)} />
+              <input
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={vencModo === 'dia_fijo' ? 2 : 3}
+                value={vencValor}
+                onChange={(e) => setVencValor(soloDigitos(e.target.value, vencModo === 'dia_fijo' ? 2 : 3))}
+                placeholder={vencModo === 'dia_fijo' ? '1 - 31' : 'Ej: 15'}
+              />
             </label>
           ) : (
             <span className="suave self-end pb-2 text-xs">Sin fecha límite: nunca figurará como vencido.</span>
@@ -561,9 +717,89 @@ function ModalConcepto({
             </label>
           )}
         </div>
+        {alcance === 'jugadores' && (
+          <div className="flex flex-col gap-2 border border-[var(--borde)] bg-[var(--fondo)] p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="kancha-panel__etiqueta">
+                JUGADORES SELECCIONADOS ({jugadoresElegidos.size})
+              </span>
+              {jugadores.length > 0 && (
+                <div className="flex items-center gap-2">
+                  <button type="button" className="kancha-btn-inline" onClick={seleccionarTodosVisibles}>
+                    Seleccionar todos
+                  </button>
+                  {jugadoresElegidos.size > 0 && (
+                    <button type="button" className="kancha-btn-inline" onClick={limpiarSeleccion}>
+                      Quitar todos
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {cargandoJugadores ? (
+              <ContenedorCarga etiqueta="Cargando jugadores seleccionados">
+                <SkeletonFilasTabla filas={3} columnas={2} />
+              </ContenedorCarga>
+            ) : jugadores.length === 0 ? (
+              <p className="suave m-0 text-xs">Aún no hay jugadores activos en el club.</p>
+            ) : (
+              <>
+                <div className="kancha-buscador-wrap">
+                  <IconoBuscar className="kancha-buscador-icono" />
+                  <input
+                    type="search"
+                    value={busquedaJugador}
+                    onChange={(e) => setBusquedaJugador(e.target.value)}
+                    placeholder="Buscar jugador o división…"
+                    className="kancha-buscador"
+                  />
+                </div>
+                <div className="max-h-[12rem] overflow-y-auto border border-[var(--borde)] bg-[var(--superficie)]">
+                  {jugadoresVisibles.length === 0 ? (
+                    <div className="p-3 text-center text-xs suave">Ningún jugador coincide con la búsqueda.</div>
+                  ) : (
+                    jugadoresVisibles.map((j) => {
+                      const ajuste = ajustesPrevios[j.id];
+                      const tieneAjuste = ajuste && ajuste.descuentoTipo !== 'ninguno';
+                      return (
+                        <label
+                          key={j.id}
+                          className="flex cursor-pointer items-center justify-between gap-2 border-b border-[var(--borde)] px-3 py-1.5 text-sm last:border-b-0"
+                        >
+                          <span className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={jugadoresElegidos.has(j.id)}
+                              onChange={(e) => alternarJugador(j.id, e.target.checked)}
+                            />
+                            <span>
+                              <strong>{j.nombres} {j.apellidos}</strong>
+                              <small className="suave ml-2">{j.categoriaNombre}</small>
+                            </span>
+                          </span>
+                          {tieneAjuste && (
+                            <span className="kancha-badge base">
+                              {ajuste.descuentoTipo === 'fijo'
+                                ? `Especial: ${formatearMonto(ajuste.descuentoValor, moneda)}`
+                                : ajuste.descuentoTipo === 'porcentaje'
+                                  ? `-${ajuste.descuentoValor}%`
+                                  : `-${formatearMonto(ajuste.descuentoValor, moneda)}`}
+                            </span>
+                          )}
+                        </label>
+                      );
+                    })
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        )}
+
         <small className="suave -mt-2">
           {alcance === 'jugadores'
-            ? 'Después de guardar, elige los jugadores con el botón «Jugadores y montos» de la tabla.'
+            ? 'Puedes ajustar becas o montos especiales por jugador luego desde «Jugadores y montos».'
             : 'Si algún jugador debe pagar un monto distinto (más o menos), asígnalo luego con «Jugadores y montos» sin cambiar el monto general.'}
         </small>
 
@@ -571,7 +807,11 @@ function ModalConcepto({
           {monto.trim() && num(monto) > 0 ? (
             <>
               Se cobrará <strong>{formatearMonto(num(monto), moneda)}</strong> · {describirFrecuencia({ frecuencia, diaEmision: Math.trunc(num(dia) || 1) }).toLowerCase()} ·{' '}
-              {describirVencimiento({ vencimientoModo: vencModo, vencimientoValor: vencValor.trim() === '' ? null : Math.trunc(num(vencValor)) }).toLowerCase()}.
+              {describirVencimiento({
+                vencimientoModo: vencModo,
+                vencimientoValor: vencValor.trim() === '' ? null : Math.trunc(num(vencValor)),
+                vencimientoFecha: vencModo === 'fecha_fija' ? (vencFecha || null) : null,
+              }).toLowerCase()}.
             </>
           ) : (
             <span className="suave">Define el monto para ver el resumen del cobro.</span>
@@ -587,7 +827,14 @@ function ModalConcepto({
           <button type="button" className="boton boton-secundario boton-chico" onClick={alCerrar} disabled={guardando}>
             Cancelar
           </button>
-          <BotonDeportivo type="submit" cargando={guardando} texto={editando ? 'Guardar cambios' : 'Crear concepto'} textoCargando="Guardando" className="boton boton-chico" />
+          <BotonDeportivo
+            type="submit"
+            cargando={guardando}
+            disabled={cargandoJugadores}
+            texto={editando ? 'Guardar cambios' : 'Crear concepto'}
+            textoCargando="Guardando"
+            className="boton boton-chico"
+          />
         </div>
       </form>
     </ModalKancha>
@@ -757,7 +1004,7 @@ function ModalDestinatarios({
                         className="campo w-24"
                         disabled={f.tipo === 'ninguno'}
                         value={f.valor}
-                        onChange={(e) => cambiar(j.id, { valor: e.target.value })}
+                        onChange={(e) => cambiar(j.id, { valor: soloDecimal(e.target.value, 2) })}
                         aria-label={`Valor del ajuste de ${j.nombres}`}
                         placeholder={f.tipo === 'porcentaje' ? '25' : f.tipo === 'fijo' ? '45,00' : '5,00'}
                       />
@@ -1160,7 +1407,7 @@ function ModalGasto({
           </label>
           <label>
             Monto *
-            <input type="text" inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="0,00" />
+            <input type="text" inputMode="decimal" value={monto} onChange={(e) => setMonto(soloDecimal(e.target.value, 2))} placeholder="0,00" />
             {monedaGasto !== moneda && tasas?.tasaVigente && monedaGasto === 'VES' && num(monto) > 0 && (
               <small className="suave">≈ {formatearMonto(Math.round((num(monto) / tasas.tasaVigente.promedio) * 100) / 100, moneda)} a tasa {formatearTasa(tasas.tasaVigente.promedio)}</small>
             )}

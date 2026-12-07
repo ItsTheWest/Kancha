@@ -179,6 +179,12 @@ async function main() {
   const zelle = await api('POST', `${P}/cuentas`, tokenOwner, { metodo: 'zelle', titular: 'Club', identificador: 'club@pagos.com' });
   const borrar = await api('DELETE', `${P}/cuentas/${zelle.data.id}`, tokenOwner);
   afirmar(borrar.status === 200, 'Cuenta eliminada');
+  const pmLetras = await api('POST', `${P}/cuentas`, tokenOwner, { metodo: 'pago_movil', titular: 'Club Pagos', banco: 'Banesco', identificador: 'aaaaaaaaaaa' });
+  afirmar(pmLetras.status === 422 && pmLetras.msg === 'telefono_invalido', 'Pago móvil con letras rechazado', pmLetras.data);
+  const docLetras = await api('POST', `${P}/cuentas`, tokenOwner, { metodo: 'pago_movil', titular: 'Club Pagos', banco: 'Banesco', identificador: '04121234567', documentoTitular: '32055070aaaa' });
+  afirmar(docLetras.status === 422 && docLetras.msg === 'documento_titular_invalido', 'Cédula con letras rechazada', docLetras.data);
+  const ctaCorta = await api('POST', `${P}/cuentas`, tokenOwner, { metodo: 'transferencia', titular: 'Club Pagos', banco: 'Banesco', identificador: '0134123' });
+  afirmar(ctaCorta.status === 422 && ctaCorta.msg === 'cuenta_bancaria_invalida', 'Cuenta bancaria distinta de 20 dígitos rechazada', ctaCorta.data);
 
   // ==========================================================================
   seccion('5. Conceptos: mensualidad predefinida y reglas');
@@ -203,6 +209,7 @@ async function main() {
     [{ nombre: 'X', montoBase: 10, frecuencia: 'mensual', diaEmision: 40 }, 400, 'día de emisión fuera de rango'],
     [{ nombre: 'X', montoBase: 10, frecuencia: 'unico', alcance: 'categoria' }, 400, 'alcance categoría sin categoría'],
     [{ nombre: 'X', montoBase: 10, frecuencia: 'unico', vencimientoModo: 'dia_fijo' }, 422, 'vencimiento sin valor'],
+    [{ nombre: 'X', montoBase: 10, frecuencia: 'unico', vencimientoModo: 'fecha_fija' }, 422, 'fecha específica sin fecha'],
     [{ nombre: 'X', montoBase: 10, frecuencia: 'unico', campoExtra: 1 }, 400, 'campo no permitido'],
   ];
   for (const [cuerpo, esperado, desc] of malos) {
@@ -214,6 +221,9 @@ async function main() {
   afirmar(inscripcion.status === 201 && inscripcion.data.vencimientoModo === 'ninguno' && inscripcion.data.diaEmision === null, 'Concepto único sin vencimiento creado', inscripcion.data);
   const arbitraje = await api('POST', `${P}/conceptos`, tokenOwner, { nombre: 'Arbitraje fecha 3', tipo: 'arbitraje', montoBase: 12, frecuencia: 'unico', vencimientoModo: 'dias_despues', vencimientoValor: 7 });
   afirmar(arbitraje.status === 201 && arbitraje.data.vencimientoValor === 7, 'Concepto con vencimiento a N días creado');
+  const fechaEsp = await api('POST', `${P}/conceptos`, tokenOwner, { nombre: 'Torneo Navidad', tipo: 'torneo', montoBase: 25, frecuencia: 'unico', vencimientoModo: 'fecha_fija', vencimientoFecha: '2026-12-20' });
+  afirmar(fechaEsp.status === 201 && fechaEsp.data.vencimientoModo === 'fecha_fija' && fechaEsp.data.vencimientoFecha === '2026-12-20', 'Concepto con fecha específica de vencimiento creado', fechaEsp.data);
+  await api('DELETE', `${P}/conceptos/${fechaEsp.data.id}`, tokenOwner);
   const catAjena = await api('POST', `${P}/conceptos`, tokenOwner, { nombre: 'Cat ajena', montoBase: 5, frecuencia: 'unico', alcance: 'categoria', categoriaId: '00000000-0000-4000-8000-000000000000' });
   afirmar(catAjena.status === 422, 'Una categoría inexistente o de otro club es rechazada', catAjena.status);
 

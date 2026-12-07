@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CategoriaClub, MiembroPlantilla } from '../../../lib/api';
+import { soloDecimal } from '../../../lib/datos-personales';
 import {
   ETIQUETA_METODO,
   convertirABase,
@@ -157,7 +158,7 @@ export function GestorPagos({ clubId, estadisticasIniciales, pagosIniciales, tas
   return (
     <section className="flex flex-col gap-3">
       {/* Aviso de tasa */}
-      {tasas && (tasas.sinTasa || tasas.desactualizada) && (
+      {tasas && (tasas.sinTasa || (tasas.tipoTasa === 'bcv' && tasas.desactualizada)) && (
         <div className="aviso" role="alert">
           {tasas.sinTasa
             ? 'No hay una tasa de cambio vigente: no se podrán registrar pagos en bolívares.'
@@ -551,7 +552,7 @@ function ModalVistaPrevia({
             type="text"
             inputMode="decimal"
             value={tasaManual}
-            onChange={(e) => setTasaManual(e.target.value)}
+            onChange={(e) => setTasaManual(soloDecimal(e.target.value, 6))}
             placeholder={`Actual: ${formatearTasa(pago.tasaAplicada)}`}
             className="campo mt-1 w-full"
           />
@@ -769,7 +770,7 @@ function ModalRegistrarPago({
         <div className="par">
           <label>
             Monto *
-            <input type="text" inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="0,00" />
+            <input type="text" inputMode="decimal" value={monto} onChange={(e) => setMonto(soloDecimal(e.target.value, 2))} placeholder="0,00" />
           </label>
           <label>
             Referencia {['pago_movil', 'transferencia', 'zelle'].includes(metodo) ? '*' : '(opcional)'}
@@ -802,7 +803,7 @@ function ModalRegistrarPago({
         {monedaPago !== monedaBase && (
           <label>
             Tasa acordada (opcional)
-            <input type="text" inputMode="decimal" value={tasaManual} onChange={(e) => setTasaManual(e.target.value)} placeholder="Solo si difiere de la vigente" />
+            <input type="text" inputMode="decimal" value={tasaManual} onChange={(e) => setTasaManual(soloDecimal(e.target.value, 6))} placeholder="Solo si difiere de la vigente" />
           </label>
         )}
 

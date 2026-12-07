@@ -1,7 +1,7 @@
 // Calendario de cobros. Todas las fechas son 'YYYY-MM-DD' en hora de Venezuela (UTC-4, sin horario de verano).
 
 export type Frecuencia = 'unico' | 'semanal' | 'mensual' | 'trimestral' | 'anual';
-export type ModoVencimiento = 'ninguno' | 'dia_fijo' | 'dias_despues';
+export type ModoVencimiento = 'ninguno' | 'dia_fijo' | 'dias_despues' | 'fecha_fija';
 
 const ZONA = 'America/Caracas';
 const formato = new Intl.DateTimeFormat('en-CA', {
@@ -148,6 +148,7 @@ function fechaDe(y: number, m: number, d: number): string {
 
 /**
  * Fecha de vencimiento de un cargo, o null cuando el concepto no vence.
+ *  - fecha_fija: fecha específica de calendario ('YYYY-MM-DD')
  *  - dia_fijo: ese día del mes de emisión (ajustado a fin de mes); si ya pasó, el mes siguiente
  *  - dias_despues: N días después de emitir
  */
@@ -155,8 +156,13 @@ export function calcularVencimiento(
   modo: ModoVencimiento,
   valor: number | null,
   emitidoEn: string,
+  fechaFija: string | null = null,
 ): string | null {
-  if (modo === 'ninguno' || valor === null || valor === undefined) return null;
+  if (modo === 'ninguno') return null;
+  if (modo === 'fecha_fija') {
+    return fechaFija && esFechaValida(fechaFija) ? fechaFija : null;
+  }
+  if (valor === null || valor === undefined) return null;
   if (modo === 'dias_despues') return sumarDias(emitidoEn, valor);
 
   const { y, m, d } = partes(emitidoEn);

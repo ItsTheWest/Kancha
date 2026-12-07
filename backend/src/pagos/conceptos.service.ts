@@ -30,6 +30,7 @@ import { ErrorDominio, aNumero } from './dominio/dinero';
 import {
   calcularVencimiento,
   clavePeriodo,
+  esFechaValida,
   fechaCaracas,
   minutosCaracas,
   periodoAEmitir,
@@ -173,11 +174,20 @@ export class ConceptosService implements OnModuleInit, OnApplicationShutdown {
       diaEmision?: number | null;
       vencimientoModo: ModoVencimiento;
       vencimientoValor?: number | null;
+      vencimientoFecha?: string | null;
       alcance: 'club' | 'categoria' | 'jugadores';
       categoriaId?: string | null;
     },
-  ) {
-    if (datos.vencimientoModo !== 'ninguno') {
+  ): Promise<{
+    diaEmision: number | null;
+    vencimientoValor: number | null;
+    vencimientoFecha: string | null;
+    categoriaId: string | null;
+  }> {
+    if (datos.vencimientoModo === 'fecha_fija') {
+      if (!datos.vencimientoFecha) throw new ErrorDominio('vencimiento_requiere_fecha');
+      if (!esFechaValida(datos.vencimientoFecha)) throw new ErrorDominio('fecha_invalida');
+    } else if (datos.vencimientoModo !== 'ninguno') {
       if (datos.vencimientoValor === undefined || datos.vencimientoValor === null) {
         throw new ErrorDominio('vencimiento_requiere_valor');
       }
@@ -198,7 +208,11 @@ export class ConceptosService implements OnModuleInit, OnApplicationShutdown {
 
     return {
       diaEmision: datos.frecuencia === 'unico' ? null : (datos.diaEmision ?? 1),
-      vencimientoValor: datos.vencimientoModo === 'ninguno' ? null : (datos.vencimientoValor ?? null),
+      vencimientoValor:
+        datos.vencimientoModo === 'dia_fijo' || datos.vencimientoModo === 'dias_despues'
+          ? (datos.vencimientoValor ?? null)
+          : null,
+      vencimientoFecha: datos.vencimientoModo === 'fecha_fija' ? (datos.vencimientoFecha ?? null) : null,
       categoriaId: datos.alcance === 'categoria' ? (datos.categoriaId ?? null) : null,
     };
   }
@@ -212,6 +226,7 @@ export class ConceptosService implements OnModuleInit, OnApplicationShutdown {
       diaEmision: dto.diaEmision,
       vencimientoModo,
       vencimientoValor: dto.vencimientoValor,
+      vencimientoFecha: dto.vencimientoFecha,
       alcance,
       categoriaId: dto.categoriaId,
     });
@@ -228,6 +243,7 @@ export class ConceptosService implements OnModuleInit, OnApplicationShutdown {
         diaEmision: norm.diaEmision,
         vencimientoModo,
         vencimientoValor: norm.vencimientoValor,
+        vencimientoFecha: norm.vencimientoFecha,
         alcance,
         categoriaId: norm.categoriaId,
         activo: dto.activo ?? true,
@@ -257,6 +273,7 @@ export class ConceptosService implements OnModuleInit, OnApplicationShutdown {
       diaEmision: dto.diaEmision ?? actual.diaEmision,
       vencimientoModo,
       vencimientoValor: dto.vencimientoValor ?? (dto.vencimientoModo ? undefined : actual.vencimientoValor),
+      vencimientoFecha: dto.vencimientoFecha ?? (dto.vencimientoModo ? undefined : actual.vencimientoFecha),
       alcance,
       categoriaId: dto.categoriaId ?? actual.categoriaId,
     });
@@ -272,6 +289,7 @@ export class ConceptosService implements OnModuleInit, OnApplicationShutdown {
         diaEmision: norm.diaEmision,
         vencimientoModo,
         vencimientoValor: norm.vencimientoValor,
+        vencimientoFecha: norm.vencimientoFecha,
         alcance,
         categoriaId: norm.categoriaId,
         activo: dto.activo ?? actual.activo,
@@ -471,7 +489,7 @@ export class ConceptosService implements OnModuleInit, OnApplicationShutdown {
     if (miembroIds.length === 0) return { creados: 0, yaExistian: 0, omitidosPorBeca: 0, sinDestinatarios: true };
 
     const config = await this.tasas.obtenerConfiguracion(clubId);
-    const vence = calcularVencimiento(concepto.vencimientoModo, concepto.vencimientoValor, emitidoEn);
+    const vence = calcularVencimiento(concepto.vencimientoModo, concepto.vencimientoValor, emitidoEn, concepto.vencimientoFecha);
     const descuentosFilas = await this.db
       .select()
       .from(conceptoDestinatarios)

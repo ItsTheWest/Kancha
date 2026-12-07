@@ -136,10 +136,14 @@ export async function actualizarConfiguracionAction(
   return r;
 }
 
-export async function definirTasaPersonalizadaAction(clubId: string, tasa: number): Promise<Resultado<ResumenTasas>> {
+export async function definirTasaPersonalizadaAction(
+  clubId: string,
+  tasa: number,
+  activar = false,
+): Promise<Resultado<ResumenTasas>> {
   const r = await llamar<ResumenTasas>(`/clubes/${clubId}/pagos/tasa-personalizada`, {
     metodo: 'PUT',
-    cuerpo: { tasa },
+    cuerpo: { tasa, activar },
     errorPorDefecto: 'La tasa debe ser un número mayor a cero.',
   });
   if (r.ok) refrescar();
@@ -194,6 +198,7 @@ export interface EntradaConcepto {
   diaEmision?: number;
   vencimientoModo?: string;
   vencimientoValor?: number;
+  vencimientoFecha?: string;
   alcance?: string;
   categoriaId?: string;
   activo?: boolean;

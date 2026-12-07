@@ -362,7 +362,7 @@ export const cuentasCobro = pgTable('cuentas_cobro', {
 });
 
 export type Frecuencia = 'unico' | 'semanal' | 'mensual' | 'trimestral' | 'anual';
-export type ModoVencimiento = 'ninguno' | 'dia_fijo' | 'dias_despues';
+export type ModoVencimiento = 'ninguno' | 'dia_fijo' | 'dias_despues' | 'fecha_fija';
 export type TipoConcepto = 'mensualidad' | 'inscripcion' | 'uniforme' | 'arbitraje' | 'torneo' | 'otro';
 
 export const conceptosPago = pgTable('conceptos_pago', {
@@ -378,6 +378,7 @@ export const conceptosPago = pgTable('conceptos_pago', {
   diaEmision: smallint('dia_emision'),
   vencimientoModo: text('vencimiento_modo').$type<ModoVencimiento>().notNull().default('ninguno'),
   vencimientoValor: smallint('vencimiento_valor'),
+  vencimientoFecha: date('vencimiento_fecha'),
   alcance: text('alcance').$type<'club' | 'categoria' | 'jugadores'>().notNull().default('club'),
   categoriaId: uuid('categoria_id').references(() => categorias.id, { onDelete: 'set null' }),
   activo: boolean('activo').notNull().default(true),

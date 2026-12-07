@@ -152,4 +152,10 @@ describe('calcularVencimiento', () => {
     assert.equal(calcularVencimiento('dias_despues', 15, '2026-12-20'), '2027-01-04');
     assert.equal(calcularVencimiento('dias_despues', 0, '2026-12-20'), '2026-12-20');
   });
+
+  it('fecha específica (fecha_fija)', () => {
+    assert.equal(calcularVencimiento('fecha_fija', null, '2026-12-07', '2026-12-20'), '2026-12-20');
+    assert.equal(calcularVencimiento('fecha_fija', null, '2026-12-07', null), null);
+    assert.equal(calcularVencimiento('fecha_fija', null, '2026-12-07', '2026-02-31'), null);
+  });
 });

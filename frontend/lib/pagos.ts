@@ -4,7 +4,7 @@ export type MonedaBase = 'USD' | 'EUR';
 export type MonedaPago = 'VES' | 'USD' | 'EUR';
 export type MetodoPago = 'pago_movil' | 'transferencia' | 'zelle' | 'efectivo' | 'otro';
 export type Frecuencia = 'unico' | 'semanal' | 'mensual' | 'trimestral' | 'anual';
-export type ModoVencimiento = 'ninguno' | 'dia_fijo' | 'dias_despues';
+export type ModoVencimiento = 'ninguno' | 'dia_fijo' | 'dias_despues' | 'fecha_fija';
 export type EstadoPago = 'pendiente' | 'aprobado' | 'rechazado';
 export type EstadoCargo = 'pendiente' | 'parcial' | 'pagado' | 'anulado';
 export type AlcanceConcepto = 'club' | 'categoria' | 'jugadores';
@@ -55,6 +55,7 @@ export interface ConceptoPago {
   diaEmision: number | null;
   vencimientoModo: ModoVencimiento;
   vencimientoValor: number | null;
+  vencimientoFecha: string | null;
   alcance: AlcanceConcepto;
   categoriaId: string | null;
   categoriaNombre: string | null;
@@ -224,8 +225,14 @@ export function describirFrecuencia(c: Pick<ConceptoPago, 'frecuencia' | 'diaEmi
   }
 }
 
-export function describirVencimiento(c: Pick<ConceptoPago, 'vencimientoModo' | 'vencimientoValor'>): string {
-  if (c.vencimientoModo === 'ninguno' || c.vencimientoValor === null) return 'Sin vencimiento';
+export function describirVencimiento(
+  c: Pick<ConceptoPago, 'vencimientoModo' | 'vencimientoValor' | 'vencimientoFecha'>,
+): string {
+  if (c.vencimientoModo === 'ninguno') return 'Sin vencimiento';
+  if (c.vencimientoModo === 'fecha_fija') {
+    return c.vencimientoFecha ? `Vence el ${formatearFechaCorta(c.vencimientoFecha)}` : 'Fecha específica por definir';
+  }
+  if (c.vencimientoValor === null) return 'Sin vencimiento';
   if (c.vencimientoModo === 'dia_fijo') return `Vence el día ${c.vencimientoValor}`;
   return c.vencimientoValor === 0 ? 'Vence el mismo día' : `Vence a los ${c.vencimientoValor} días`;
 }
@@ -288,7 +295,14 @@ const MENSAJES: Record<string, string> = {
   concepto_con_cargos: 'Este concepto ya generó cargos: no se puede eliminar, solo desactivar.',
   concepto_predefinido_no_se_elimina: 'La mensualidad predefinida no se elimina; puedes editarla o desactivarla.',
   vencimiento_requiere_valor: 'Indica el día o los días de vencimiento.',
+  vencimiento_requiere_fecha: 'Selecciona la fecha de vencimiento.',
   dia_de_vencimiento_invalido: 'El día de vencimiento debe estar entre 1 y 31.',
+  titular_invalido: 'Indica un nombre de titular válido (sin caracteres extraños ni solo números).',
+  banco_requerido: 'Selecciona el banco de la cuenta.',
+  telefono_invalido: 'El teléfono debe comenzar con un prefijo válido (0412, 0414, 0416, 0422, 0424, 0426 o 0212) y tener 7 dígitos.',
+  cuenta_bancaria_invalida: 'El número de cuenta bancaria debe tener exactamente 20 dígitos.',
+  correo_zelle_invalido: 'Ingresa un correo electrónico válido para Zelle.',
+  documento_titular_invalido: 'La cédula o RIF debe tener tipo (V, E, J, G, P o C) y entre 6 y 10 dígitos.',
   categoria_requerida: 'Elige la categoría a la que aplica el concepto.',
   categoria_no_pertenece_al_club: 'La categoría elegida no pertenece al club.',
   miembro_no_elegible: 'Algún jugador elegido no está activo o no tiene rol de jugador.',

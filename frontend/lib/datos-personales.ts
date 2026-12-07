@@ -1,8 +1,102 @@
 // Utilidades compartidas para teléfonos venezolanos, cédulas y fechas de nacimiento.
 
 export const PREFIJOS_TELEFONO = ['0412', '0414', '0416', '0422', '0424', '0426', '0212'] as const;
+export type PrefijoTelefono = (typeof PREFIJOS_TELEFONO)[number];
+
+export const TIPOS_DOCUMENTO = ['V', 'E', 'J', 'G', 'C'] as const;
+export const TIPOS_DOCUMENTO_CUENTA = ['V', 'E', 'J', 'G', 'P', 'C'] as const;
+export type TipoDocumentoCuenta = (typeof TIPOS_DOCUMENTO_CUENTA)[number];
+
+export interface BancoVenezuela {
+  readonly codigo: string;
+  readonly nombre: string;
+}
+
+export const BANCOS_VENEZUELA: readonly BancoVenezuela[] = [
+  { codigo: '0102', nombre: 'Banco de Venezuela' },
+  { codigo: '0134', nombre: 'Banesco' },
+  { codigo: '0105', nombre: 'Banco Mercantil' },
+  { codigo: '0108', nombre: 'BBVA Provincial' },
+  { codigo: '0191', nombre: 'BNC Banco Nacional de Crédito' },
+  { codigo: '0172', nombre: 'Bancamiga' },
+  { codigo: '0114', nombre: 'Bancaribe' },
+  { codigo: '0174', nombre: 'Banplus' },
+  { codigo: '0115', nombre: 'Banco Exterior' },
+  { codigo: '0138', nombre: 'Banco Plaza' },
+  { codigo: '0151', nombre: 'BFC Banco Fondo Común' },
+  { codigo: '0163', nombre: 'Banco del Tesoro' },
+  { codigo: '0175', nombre: 'Banco Digital de los Trabajadores' },
+  { codigo: '0128', nombre: 'Banco Caroní' },
+  { codigo: '0137', nombre: 'Banco Sofitasa' },
+  { codigo: '0171', nombre: 'Banco Activo' },
+  { codigo: '0168', nombre: 'Bancrecer' },
+  { codigo: '0156', nombre: '100% Banco' },
+  { codigo: '0157', nombre: 'DelSur' },
+  { codigo: '0169', nombre: 'R4 Banco Microfinanciero' },
+  { codigo: '0177', nombre: 'Banfanb' },
+  { codigo: '0146', nombre: 'Bangente' },
+  { codigo: '0104', nombre: 'Venezolano de Crédito' },
+  { codigo: '0166', nombre: 'Banco Agrícola de Venezuela' },
+  { codigo: '0178', nombre: 'N58 Banco Digital' },
+] as const;
+
+export const VALOR_OTRO_BANCO = '__otro__' as const;
+
+export const OPCIONES_BANCO: ReadonlyArray<{ valor: string; etiqueta: string; detalle?: string }> = [
+  ...BANCOS_VENEZUELA.map((b) => ({ valor: b.nombre, etiqueta: b.nombre, detalle: b.codigo })),
+  { valor: VALOR_OTRO_BANCO, etiqueta: 'Otro banco' },
+];
 
 export const MAYORIA_DE_EDAD = 18;
+
+/** Elimina cualquier carácter que no sea dígito (0-9). */
+export function soloDigitos(valor: string, maxLongitud?: number): string {
+  const limpio = valor.replace(/\D/g, '');
+  return maxLongitud !== undefined ? limpio.slice(0, maxLongitud) : limpio;
+}
+
+/** Permite únicamente dígitos y un único separador decimal (coma o punto). */
+export function soloDecimal(valor: string, maxDecimales = 2): string {
+  const filtrado = valor.replace(/[^0-9.,]/g, '');
+  let separadorUsado = false;
+  let resultado = '';
+  let decimales = 0;
+
+  for (const ch of filtrado) {
+    if (ch === ',' || ch === '.') {
+      if (separadorUsado || resultado === '') continue;
+      separadorUsado = true;
+      resultado += ch;
+      continue;
+    }
+    if (separadorUsado) {
+      if (decimales >= maxDecimales) continue;
+      decimales++;
+    }
+    resultado += ch;
+  }
+  return resultado;
+}
+
+/** Separa un teléfono venezolano (p. ej. 04121234567) en prefijo y 7 dígitos. */
+export function separarTelefono(valor: string | null | undefined): { prefijo: PrefijoTelefono; numero: string } {
+  const digitos = soloDigitos(valor ?? '');
+  const encontrado = PREFIJOS_TELEFONO.find((p) => digitos.startsWith(p));
+  if (encontrado) {
+    return { prefijo: encontrado, numero: digitos.slice(encontrado.length, encontrado.length + 7) };
+  }
+  return { prefijo: '0412', numero: digitos.slice(0, 7) };
+}
+
+/** Separa una cédula/RIF (p. ej. V-12345678 o J-12345678-0) en tipo y dígitos. */
+export function separarDocumento(valor: string | null | undefined): { tipo: TipoDocumentoCuenta; numero: string } {
+  const texto = (valor ?? '').trim().toUpperCase();
+  const primero = texto.charAt(0);
+  const esTipo = (TIPOS_DOCUMENTO_CUENTA as readonly string[]).includes(primero);
+  const tipo: TipoDocumentoCuenta = esTipo ? (primero as TipoDocumentoCuenta) : 'V';
+  const numero = soloDigitos(esTipo ? texto.slice(1) : texto, 10);
+  return { tipo, numero };
+}
 
 // Convierte 04121234567 (o +584121234567) al formato internacional sin '+' que usa wa.me.
 export function telefonoInternacional(telefono: string): string {
@@ -48,13 +142,13 @@ export const OPCIONES_ROL = [
   { valor: 'propietario', etiqueta: 'Propietario', detalle: 'Club' },
 ];
 
-export const OPCIONES_DOCUMENTO = [
-  { valor: 'V', etiqueta: 'V' },
-  { valor: 'E', etiqueta: 'E' },
-  { valor: 'J', etiqueta: 'J' },
-  { valor: 'G', etiqueta: 'G' },
-  { valor: 'C', etiqueta: 'C' },
-];
+export const OPCIONES_DOCUMENTO: ReadonlyArray<{ valor: string; etiqueta: string }> = TIPOS_DOCUMENTO.map((t) => ({
+  valor: t,
+  etiqueta: t,
+}));
+
+export const OPCIONES_DOCUMENTO_CUENTA: ReadonlyArray<{ valor: TipoDocumentoCuenta; etiqueta: string }> =
+  TIPOS_DOCUMENTO_CUENTA.map((t) => ({ valor: t, etiqueta: t }));
 
 export const OPCIONES_TELEFONO = PREFIJOS_TELEFONO.map((p) => ({
   valor: p,
@@ -84,12 +178,22 @@ export function diasEnMes(mes: string, anio: string): number {
   return new Date(y, m, 0).getDate();
 }
 
-export function generarOpcionesAnios() {
-  const actual = new Date().getFullYear();
-  const lista: { valor: string; etiqueta: string }[] = [];
-  for (let y = actual - 3; y >= 1920; y--) {
-    const s = String(y);
-    lista.push({ valor: s, etiqueta: s });
+export function generarOpcionesAnios(
+  anioMin = 1920,
+  anioMax = new Date().getFullYear() - 3,
+  orden: 'asc' | 'desc' = 'desc',
+): Array<{ valor: string; etiqueta: string }> {
+  const lista: Array<{ valor: string; etiqueta: string }> = [];
+  if (orden === 'asc') {
+    for (let y = anioMin; y <= anioMax; y++) {
+      const s = String(y);
+      lista.push({ valor: s, etiqueta: s });
+    }
+  } else {
+    for (let y = anioMax; y >= anioMin; y--) {
+      const s = String(y);
+      lista.push({ valor: s, etiqueta: s });
+    }
   }
   return lista;
 }

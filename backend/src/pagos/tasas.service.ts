@@ -57,10 +57,12 @@ export class TasasService implements OnModuleInit, OnApplicationShutdown {
   async onModuleInit() {
     if (process.env.PAGOS_PROGRAMADOR === 'off') return;
 
-    // Primer arranque o tabla vieja: no esperar a la noche para tener una tasa.
+    // Al arrancar: si no hay tasas o falta la del día, sincronizar de inmediato sin esperar a la noche.
     void this.estado()
-      .then(async ({ ultimaObtenida }) => {
-        if (necesitaSincronizacionInicial(ultimaObtenida, new Date())) await this.sincronizar();
+      .then(async (estado) => {
+        if (necesitaSincronizacionInicial(estado.ultimaVigente) || debeSincronizarAhora(new Date(), estado)) {
+          await this.sincronizar();
+        }
       })
       .catch((e) => this.logger.warn(`Sincronización inicial omitida: ${(e as Error).message}`));
 
@@ -74,12 +76,12 @@ export class TasasService implements OnModuleInit, OnApplicationShutdown {
     if (this.temporizador) clearInterval(this.temporizador);
   }
 
-  private async estado(): Promise<EstadoSincronizacion & { ultimaObtenida: Date | null }> {
+  private async estado(): Promise<EstadoSincronizacion> {
     const [fila] = await this.db
-      .select({ ultima: max(tasasCambio.obtenidaEn) })
+      .select({ ultima: max(tasasCambio.vigenteDesde) })
       .from(tasasCambio)
       .where(isNull(tasasCambio.clubId));
-    const ultima = fila?.ultima ? new Date(fila.ultima) : null;
+    const ultimaVigente = fila?.ultima ? new Date(fila.ultima) : null;
 
     let ultimoIntento = this.ultimoIntentoMemoria;
     try {
@@ -88,12 +90,12 @@ export class TasasService implements OnModuleInit, OnApplicationShutdown {
     } catch {
       // Sin Redis se usa la memoria del proceso.
     }
-    return { ultimaNovedad: ultima, ultimaObtenida: ultima, ultimoIntento };
+    return { ultimaVigente, ultimoIntento };
   }
 
   async tick(ahora = new Date()) {
-    const { ultimaNovedad, ultimoIntento } = await this.estado();
-    if (!debeSincronizarAhora(ahora, { ultimaNovedad, ultimoIntento })) return;
+    const estado = await this.estado();
+    if (!debeSincronizarAhora(ahora, estado)) return;
     await this.sincronizar();
   }
 
@@ -142,8 +144,41 @@ export class TasasService implements OnModuleInit, OnApplicationShutdown {
         .onConflictDoNothing()
         .returning({ id: tasasCambio.id });
 
-      if (insertadas.length > 0) this.logger.log(`Tasas oficiales nuevas: ${insertadas.length}`);
-      return { nuevas: insertadas.length, leidas: validas.length, descartadas };
+      // Si la API ajustó el promedio manteniendo la misma fechaActualizacion, reflejar el cambio.
+      let actualizadas = 0;
+      if (insertadas.length < validas.length) {
+        for (const c of validas) {
+          const [existente] = await this.db
+            .select({ id: tasasCambio.id, promedio: tasasCambio.promedio })
+            .from(tasasCambio)
+            .where(
+              and(
+                isNull(tasasCambio.clubId),
+                eq(tasasCambio.moneda, c.moneda),
+                eq(tasasCambio.fuente, c.fuente),
+                eq(tasasCambio.vigenteDesde, c.vigenteDesde),
+              ),
+            )
+            .limit(1);
+          if (existente && Math.abs(aNumero(existente.promedio) - c.promedio) > 1e-6) {
+            await this.db
+              .update(tasasCambio)
+              .set({
+                nombre: c.nombre,
+                compra: c.compra === null ? null : String(c.compra),
+                venta: c.venta === null ? null : String(c.venta),
+                promedio: String(c.promedio),
+                obtenidaEn: ahora,
+              })
+              .where(eq(tasasCambio.id, existente.id));
+            actualizadas++;
+          }
+        }
+      }
+
+      const nuevas = insertadas.length + actualizadas;
+      if (nuevas > 0) this.logger.log(`Tasas oficiales nuevas/actualizadas: ${nuevas}`);
+      return { nuevas, leidas: validas.length, descartadas };
     } catch (error) {
       // Se conserva la última tasa conocida; nunca se inventa una.
       this.logger.warn(`No se pudo consultar la API de tasas: ${(error as Error).message}`);
@@ -329,8 +364,8 @@ export class TasasService implements OnModuleInit, OnApplicationShutdown {
     return this.resumenClub(clubId, usuarioId);
   }
 
-  /** Fija la tasa propia del club para su moneda de cobro (queda en el historial). */
-  async definirTasaPersonalizada(clubId: string, usuarioId: string, tasa: number) {
+  /** Fija la tasa propia del club para su moneda de cobro (queda en el historial) y opcionalmente la activa. */
+  async definirTasaPersonalizada(clubId: string, usuarioId: string, tasa: number, activar = false) {
     await this.clubesService.asegurarGestionClub(clubId, usuarioId, ROLES_PAGOS);
     if (!tasaValida(tasa) || tasa > 1_000_000_000) throw new BadRequestException('tasa_invalida');
     const config = await this.obtenerConfiguracion(clubId);
@@ -349,8 +384,27 @@ export class TasasService implements OnModuleInit, OnApplicationShutdown {
       usuarioId,
       accion: 'tasa_personalizada_definida',
       entidad: 'tasas_cambio',
-      detalle: { moneda: config.monedaCobro, tasa },
+      detalle: { moneda: config.monedaCobro, tasa, activar },
     });
+
+    if (activar && config.tipoTasa !== 'personalizada') {
+      await this.db
+        .update(configuracionCobrosClub)
+        .set({ tipoTasa: 'personalizada' })
+        .where(eq(configuracionCobrosClub.clubId, clubId));
+      await this.auditoria.registrar({
+        clubId,
+        usuarioId,
+        accion: 'configuracion_actualizada',
+        entidad: 'configuracion_cobros',
+        entidadId: clubId,
+        detalle: {
+          antes: { monedaCobro: config.monedaCobro, tipoTasa: config.tipoTasa },
+          despues: { monedaCobro: config.monedaCobro, tipoTasa: 'personalizada' },
+        },
+      });
+    }
+
     return this.resumenClub(clubId, usuarioId);
   }
 

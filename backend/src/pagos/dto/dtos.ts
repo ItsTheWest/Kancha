@@ -48,6 +48,10 @@ export class TasaPersonalizadaDto {
   @Min(0.000001)
   @Max(1_000_000_000)
   tasa: number;
+
+  @IsOptional()
+  @IsBoolean()
+  activar?: boolean;
 }
 
 // ----------------------------------------------------------------------------
@@ -169,14 +173,18 @@ export class CrearConceptoDto {
   diaEmision?: number;
 
   @IsOptional()
-  @IsIn(['ninguno', 'dia_fijo', 'dias_despues'])
-  vencimientoModo?: 'ninguno' | 'dia_fijo' | 'dias_despues';
+  @IsIn(['ninguno', 'dia_fijo', 'dias_despues', 'fecha_fija'])
+  vencimientoModo?: 'ninguno' | 'dia_fijo' | 'dias_despues' | 'fecha_fija';
 
   @IsOptional()
   @IsInt()
   @Min(0)
   @Max(366)
   vencimientoValor?: number;
+
+  @IsOptional()
+  @Matches(FECHA, { message: 'fecha_invalida' })
+  vencimientoFecha?: string;
 
   @IsOptional()
   @IsIn(['club', 'categoria', 'jugadores'])
@@ -226,14 +234,18 @@ export class ActualizarConceptoDto {
   diaEmision?: number;
 
   @IsOptional()
-  @IsIn(['ninguno', 'dia_fijo', 'dias_despues'])
-  vencimientoModo?: 'ninguno' | 'dia_fijo' | 'dias_despues';
+  @IsIn(['ninguno', 'dia_fijo', 'dias_despues', 'fecha_fija'])
+  vencimientoModo?: 'ninguno' | 'dia_fijo' | 'dias_despues' | 'fecha_fija';
 
   @IsOptional()
   @IsInt()
   @Min(0)
   @Max(366)
   vencimientoValor?: number;
+
+  @IsOptional()
+  @Matches(FECHA, { message: 'fecha_invalida' })
+  vencimientoFecha?: string;
 
   @IsOptional()
   @IsIn(['club', 'categoria', 'jugadores'])

@@ -15,6 +15,9 @@ interface SelectorFechaProps {
   alCambiar: (iso: string) => void;
   conError?: boolean;
   deshabilitado?: boolean;
+  anioMin?: number;
+  anioMax?: number;
+  ordenAnios?: 'asc' | 'desc';
 }
 
 export function SelectorFecha({
@@ -23,10 +26,16 @@ export function SelectorFecha({
   alCambiar,
   conError = false,
   deshabilitado = false,
+  anioMin,
+  anioMax,
+  ordenAnios = 'desc',
 }: SelectorFechaProps) {
   const [anio = '', mes = '', dia = ''] = valor ? valor.slice(0, 10).split('-') : [];
 
-  const opcionesAnios = useMemo<OpcionSelector[]>(() => generarOpcionesAnios(), []);
+  const opcionesAnios = useMemo<OpcionSelector[]>(
+    () => generarOpcionesAnios(anioMin, anioMax, ordenAnios),
+    [anioMin, anioMax, ordenAnios],
+  );
   const maxDias = diasEnMes(mes, anio);
   const opcionesDias = useMemo<OpcionSelector[]>(() => generarOpcionesDias(maxDias), [maxDias]);
 

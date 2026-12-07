@@ -120,47 +120,52 @@ describe('tasaDesactualizada', () => {
   });
 });
 
-describe('debeSincronizarAhora (9:00 p. m. hora Venezuela, reintentos cada hora)', () => {
+describe('debeSincronizarAhora (diaria en hora Venezuela, reintentos cada hora y revisión a las 6:00 p. m.)', () => {
   const vet = (hhmm: string, dia = '2026-12-07') => new Date(`${dia}T${hhmm}:00-04:00`);
-  const vacio = { ultimaNovedad: null, ultimoIntento: null };
+  const vacio = { ultimaVigente: null, ultimoIntento: null };
 
-  it('antes de las 9:00 p. m. no consulta', () => {
-    assert.equal(debeSincronizarAhora(vet('20:59'), vacio), false);
-    assert.equal(debeSincronizarAhora(vet('06:00'), vacio), false);
-    assert.equal(debeSincronizarAhora(vet('00:00'), vacio), false);
-  });
-
-  it('desde las 9:00 p. m. consulta', () => {
+  it('sin tasa oficial sincroniza a cualquier hora del día', () => {
+    assert.equal(debeSincronizarAhora(vet('00:05'), vacio), true);
+    assert.equal(debeSincronizarAhora(vet('08:30'), vacio), true);
+    assert.equal(debeSincronizarAhora(vet('14:00'), vacio), true);
     assert.equal(debeSincronizarAhora(vet('21:00'), vacio), true);
-    assert.equal(debeSincronizarAhora(vet('23:59'), vacio), true);
   });
 
-  it('si ya hubo una cotización nueva hoy, no vuelve a consultar', () => {
-    const estado = { ultimaNovedad: vet('21:02'), ultimoIntento: vet('21:02') };
-    assert.equal(debeSincronizarAhora(vet('22:30'), estado), false);
+  it('si la última tasa es de un día anterior, sincroniza en el día aunque no sean las 9 p. m.', () => {
+    const estado = { ultimaVigente: vet('00:00', '2026-12-04'), ultimoIntento: vet('23:00', '2026-12-06') };
+    assert.equal(debeSincronizarAhora(vet('00:05', '2026-12-07'), estado), true);
+    assert.equal(debeSincronizarAhora(vet('10:00', '2026-12-07'), estado), true);
   });
 
-  it('sin novedad, reintenta cada hora y no antes', () => {
-    const estado = { ultimaNovedad: vet('21:00', '2026-12-06'), ultimoIntento: vet('21:00') };
-    assert.equal(debeSincronizarAhora(vet('21:30'), estado), false);
-    assert.equal(debeSincronizarAhora(vet('21:59'), estado), false);
-    assert.equal(debeSincronizarAhora(vet('22:00'), estado), true);
+  it('si ya hay tasa vigente de hoy, no vuelve a consultar antes de las 6:00 p. m.', () => {
+    const estado = { ultimaVigente: vet('00:00', '2026-12-07'), ultimoIntento: vet('08:00', '2026-12-07') };
+    assert.equal(debeSincronizarAhora(vet('12:00', '2026-12-07'), estado), false);
+    assert.equal(debeSincronizarAhora(vet('17:59', '2026-12-07'), estado), false);
   });
 
-  it('una novedad de ayer no bloquea la de hoy', () => {
-    const estado = { ultimaNovedad: vet('22:00', '2026-12-06'), ultimoIntento: vet('22:00', '2026-12-06') };
-    assert.equal(debeSincronizarAhora(vet('21:00'), estado), true);
+  it('ya con tasa de hoy, hace una revisión adicional desde las 6:00 p. m. y no la repite', () => {
+    const antesTarde = { ultimaVigente: vet('00:00', '2026-12-07'), ultimoIntento: vet('08:00', '2026-12-07') };
+    assert.equal(debeSincronizarAhora(vet('18:00', '2026-12-07'), antesTarde), true);
+
+    const yaRevisoTarde = { ultimaVigente: vet('00:00', '2026-12-07'), ultimoIntento: vet('18:05', '2026-12-07') };
+    assert.equal(debeSincronizarAhora(vet('21:00', '2026-12-07'), yaRevisoTarde), false);
   });
 
-  it('un intento de ayer no cuenta para el espaciado de hoy', () => {
-    const estado = { ultimaNovedad: null, ultimoIntento: vet('23:50', '2026-12-06') };
-    assert.equal(debeSincronizarAhora(vet('21:00'), estado), true);
+  it('sin novedad (p. ej. fin de semana), respeta 60 min entre intentos', () => {
+    const estado = { ultimaVigente: vet('00:00', '2026-12-04'), ultimoIntento: vet('10:00', '2026-12-05') };
+    assert.equal(debeSincronizarAhora(vet('10:30', '2026-12-05'), estado), false);
+    assert.equal(debeSincronizarAhora(vet('10:59', '2026-12-05'), estado), false);
+    assert.equal(debeSincronizarAhora(vet('11:00', '2026-12-05'), estado), true);
+  });
+
+  it('un intento de ayer a las 23:50 respeta igualmente los 60 min si aún no pasan', () => {
+    const estado = { ultimaVigente: vet('00:00', '2026-12-04'), ultimoIntento: vet('23:50', '2026-12-06') };
+    assert.equal(debeSincronizarAhora(vet('00:10', '2026-12-07'), estado), false);
+    assert.equal(debeSincronizarAhora(vet('00:50', '2026-12-07'), estado), true);
   });
 });
 
 describe('necesitaSincronizacionInicial', () => {
-  const ahora = new Date('2026-12-10T12:00:00Z');
-  it('tabla vacía: sí', () => assert.equal(necesitaSincronizacionInicial(null, ahora), true));
-  it('datos recientes: no', () => assert.equal(necesitaSincronizacionInicial(new Date('2026-12-10T00:00:00Z'), ahora), false));
-  it('datos de hace más de 36 horas: sí', () => assert.equal(necesitaSincronizacionInicial(new Date('2026-12-08T12:00:00Z'), ahora), true));
+  it('tabla vacía: sí', () => assert.equal(necesitaSincronizacionInicial(null), true));
+  it('con datos existentes: depende del tick diario', () => assert.equal(necesitaSincronizacionInicial(new Date('2026-12-10T04:00:00Z')), false));
 });

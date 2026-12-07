@@ -11,7 +11,7 @@ export interface OpcionSelector {
 
 interface Props {
   name?: string;
-  opciones: OpcionSelector[];
+  opciones: readonly OpcionSelector[];
   valor?: string;
   valorInicial?: string;
   alCambiar?: (valor: string) => void;

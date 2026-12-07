@@ -94,37 +94,47 @@ export function tasaDesactualizada(vigenteDesde: Date | null, ahora: Date, maxDi
 }
 
 // ---------------------------------------------------------------------------
-// Programación de la sincronización nocturna (hora de Venezuela)
+// Programación de la sincronización diaria (hora de Venezuela)
 // ---------------------------------------------------------------------------
 
-export const HORA_INICIO_SINCRONIZACION_MIN = 21 * 60; // 9:00 p. m.
+export const HORA_REVISION_NOCTURNA_MIN = 18 * 60; // 6:00 p. m. (BCV suele publicar al final de la tarde)
 export const ESPACIO_REINTENTOS_MIN = 60;
-export const MAX_ANTIGUEDAD_INICIAL_HORAS = 36;
 
 export interface EstadoSincronizacion {
-  /** Último momento en que se guardó una cotización nueva. */
-  ultimaNovedad: Date | null;
+  /** Fecha de vigencia de la última cotización oficial guardada. */
+  ultimaVigente: Date | null;
+  /** Último momento en que se consultó la API (con éxito o con error). */
   ultimoIntento: Date | null;
 }
 
 /**
- * Decide si toca consultar la API ahora. Desde las 9:00 p. m. se consulta cada hora hasta que aparezca
- * una cotización nueva ese día (el BCV a veces publica tarde; en fines de semana no hay novedad y se
- * reintenta unas pocas veces inofensivas).
+ * Decide si toca consultar la API ahora:
+ *  - Respeta un espacio mínimo de 60 minutos entre intentos automáticos para no saturar la API.
+ *  - Si aún no hay una tasa oficial con vigencia de hoy (o posterior), consulta de inmediato.
+ *  - Si ya hay tasa de hoy, hace una revisión adicional a partir de las 6:00 p. m. (VET) por si el BCV
+ *    publicó la cotización del día siguiente o un ajuste.
  */
 export function debeSincronizarAhora(ahora: Date, estado: EstadoSincronizacion): boolean {
-  if (minutosCaracas(ahora) < HORA_INICIO_SINCRONIZACION_MIN) return false;
-  const hoy = fechaCaracas(ahora);
-  if (estado.ultimaNovedad && fechaCaracas(estado.ultimaNovedad) === hoy) return false;
-  if (estado.ultimoIntento && fechaCaracas(estado.ultimoIntento) === hoy) {
-    const minutos = (ahora.getTime() - estado.ultimoIntento.getTime()) / 60_000;
-    if (minutos < ESPACIO_REINTENTOS_MIN) return false;
+  if (estado.ultimoIntento) {
+    const minutosDesdeIntento = (ahora.getTime() - estado.ultimoIntento.getTime()) / 60_000;
+    if (minutosDesdeIntento >= 0 && minutosDesdeIntento < ESPACIO_REINTENTOS_MIN) return false;
   }
-  return true;
+
+  const hoy = fechaCaracas(ahora);
+  if (!estado.ultimaVigente || fechaCaracas(estado.ultimaVigente) < hoy) return true;
+
+  if (minutosCaracas(ahora) >= HORA_REVISION_NOCTURNA_MIN) {
+    const intentoEnVentanaNocturna =
+      estado.ultimoIntento !== null &&
+      fechaCaracas(estado.ultimoIntento) === hoy &&
+      minutosCaracas(estado.ultimoIntento) >= HORA_REVISION_NOCTURNA_MIN;
+    return !intentoEnVentanaNocturna;
+  }
+
+  return false;
 }
 
-/** Al arrancar: sincroniza de inmediato si la tabla está vacía o lleva demasiado sin datos. */
-export function necesitaSincronizacionInicial(ultimaObtenida: Date | null, ahora: Date): boolean {
-  if (!ultimaObtenida) return true;
-  return (ahora.getTime() - ultimaObtenida.getTime()) / 3_600_000 > MAX_ANTIGUEDAD_INICIAL_HORAS;
+/** Al arrancar: sincroniza de inmediato si no hay tasas oficiales en la tabla. */
+export function necesitaSincronizacionInicial(ultimaVigente: Date | null): boolean {
+  return ultimaVigente === null;
 }

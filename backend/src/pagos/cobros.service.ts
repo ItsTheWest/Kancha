@@ -6,7 +6,14 @@ import { cuentasCobro } from '../database/schema';
 import { ClubesService } from '../clubes/clubes.service';
 import { AuditoriaService } from './auditoria.service';
 import { ROLES_PAGOS, esUuid } from './comun';
+import { ErrorDominio } from './dominio/dinero';
 import type { ActualizarCuentaCobroDto, CrearCuentaCobroDto } from './dto/dtos';
+
+const REGEX_TELEFONO_PAGO_MOVIL = /^0(412|414|416|422|424|426|212)\d{7}$/;
+const REGEX_CUENTA_BANCARIA = /^\d{20}$/;
+const REGEX_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const REGEX_DOCUMENTO_TITULAR = /^[VEJGPC]-?\d{6,10}(-\d)?$/i;
+const REGEX_TITULAR = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ0-9\s.'&-]{2,120}$/;
 
 /** Cuentas de cobro: a dónde pagan los jugadores (pago móvil, transferencia, Zelle, efectivo). */
 @Injectable()
@@ -16,6 +23,34 @@ export class CobrosService {
     private readonly clubesService: ClubesService,
     private readonly auditoria: AuditoriaService,
   ) {}
+
+  private validarDatosCuenta(datos: {
+    metodo: string;
+    titular: string;
+    banco?: string | null;
+    identificador: string;
+    documentoTitular?: string | null;
+  }): void {
+    const titular = datos.titular.trim();
+    if (!REGEX_TITULAR.test(titular) || !/[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]/.test(titular)) {
+      throw new ErrorDominio('titular_invalido');
+    }
+
+    const identificador = datos.identificador.trim();
+    if (datos.metodo === 'pago_movil') {
+      if (!datos.banco?.trim()) throw new ErrorDominio('banco_requerido');
+      if (!REGEX_TELEFONO_PAGO_MOVIL.test(identificador)) throw new ErrorDominio('telefono_invalido');
+    } else if (datos.metodo === 'transferencia') {
+      if (!datos.banco?.trim()) throw new ErrorDominio('banco_requerido');
+      if (!REGEX_CUENTA_BANCARIA.test(identificador)) throw new ErrorDominio('cuenta_bancaria_invalida');
+    } else if (datos.metodo === 'zelle') {
+      if (!REGEX_CORREO.test(identificador)) throw new ErrorDominio('correo_zelle_invalido');
+    }
+
+    if (datos.documentoTitular && !REGEX_DOCUMENTO_TITULAR.test(datos.documentoTitular.trim())) {
+      throw new ErrorDominio('documento_titular_invalido');
+    }
+  }
 
   private async esGestor(clubId: string, usuarioId: string): Promise<boolean> {
     try {
@@ -40,6 +75,13 @@ export class CobrosService {
 
   async crear(clubId: string, usuarioId: string, dto: CrearCuentaCobroDto) {
     await this.clubesService.asegurarGestionClub(clubId, usuarioId, ROLES_PAGOS);
+    this.validarDatosCuenta({
+      metodo: dto.metodo,
+      titular: dto.titular,
+      banco: dto.banco ?? null,
+      identificador: dto.identificador,
+      documentoTitular: dto.documentoTitular ?? null,
+    });
     const [cuenta] = await this.db
       .insert(cuentasCobro)
       .values({
@@ -68,6 +110,13 @@ export class CobrosService {
     await this.clubesService.asegurarGestionClub(clubId, usuarioId, ROLES_PAGOS);
     if (!esUuid(cuentaId)) throw new NotFoundException('cuenta_no_encontrada');
 
+    const [actual] = await this.db
+      .select()
+      .from(cuentasCobro)
+      .where(and(eq(cuentasCobro.id, cuentaId), eq(cuentasCobro.clubId, clubId)))
+      .limit(1);
+    if (!actual) throw new NotFoundException('cuenta_no_encontrada');
+
     const cambios: Partial<typeof cuentasCobro.$inferInsert> = {};
     if (dto.metodo !== undefined) cambios.metodo = dto.metodo;
     if (dto.titular !== undefined) cambios.titular = dto.titular;
@@ -77,15 +126,15 @@ export class CobrosService {
     if (dto.instrucciones !== undefined) cambios.instrucciones = dto.instrucciones;
     if (dto.activa !== undefined) cambios.activa = dto.activa;
 
-    if (Object.keys(cambios).length === 0) {
-      const [actual] = await this.db
-        .select()
-        .from(cuentasCobro)
-        .where(and(eq(cuentasCobro.id, cuentaId), eq(cuentasCobro.clubId, clubId)))
-        .limit(1);
-      if (!actual) throw new NotFoundException('cuenta_no_encontrada');
-      return actual;
-    }
+    if (Object.keys(cambios).length === 0) return actual;
+
+    this.validarDatosCuenta({
+      metodo: dto.metodo ?? actual.metodo,
+      titular: dto.titular ?? actual.titular,
+      banco: dto.banco !== undefined ? dto.banco : actual.banco,
+      identificador: dto.identificador ?? actual.identificador,
+      documentoTitular: dto.documentoTitular !== undefined ? dto.documentoTitular : actual.documentoTitular,
+    });
 
     const [cuenta] = await this.db
       .update(cuentasCobro)
