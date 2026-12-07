@@ -22,6 +22,7 @@ import {
 } from '../../../componentes/deporte/iconos-deporte';
 import { ModalConfirmacion } from '../../../componentes/ui/modal-confirmacion';
 import { SelectorPersonalizado } from '../../../componentes/ui/selector-personalizado';
+import { ContenedorCarga, Skeleton, SkeletonFilasTabla } from '../../../componentes/ui/skeleton';
 import { useToast } from '../../../componentes/ui/toast-deportivo';
 
 interface Props {
@@ -400,7 +401,6 @@ export function ExploradorArchivos({ clubId, carpetasIniciales, categorias }: Pr
       {/* NIVEL 2: las dos subcarpetas del jugador */}
       {nivel === 'jugador' && jugador && (
         <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3 pt-2">
-          {cargando && archivos.length === 0 && <div className="kancha-vacio">Cargando carpeta…</div>}
           {(['documentos', 'comprobantes'] as const).map((s) => (
             <button
               key={s}
@@ -412,7 +412,11 @@ export function ExploradorArchivos({ clubId, carpetasIniciales, categorias }: Pr
               <span className="flex flex-col gap-0.5">
                 <strong className="kancha-titulo-equipo">{ETIQUETA_SUBCARPETA[s]}</strong>
                 <small className="suave">{DESCRIPCION_SUBCARPETA[s]}</small>
-                <small>{conteoSub[s]} archivo(s)</small>
+                {cargando && archivos.length === 0 ? (
+                  <Skeleton ancho="5rem" alto="0.7rem" />
+                ) : (
+                  <small>{conteoSub[s]} archivo(s)</small>
+                )}
               </span>
             </button>
           ))}
@@ -422,7 +426,9 @@ export function ExploradorArchivos({ clubId, carpetasIniciales, categorias }: Pr
       {/* NIVEL 3: archivos */}
       {nivel === 'archivos' &&
         (cargando ? (
-          <div className="kancha-vacio">Cargando archivos…</div>
+          <ContenedorCarga etiqueta="Cargando archivos">
+            <SkeletonFilasTabla filas={4} columnas={5} />
+          </ContenedorCarga>
         ) : archivosFiltrados.length === 0 ? (
           <div className="kancha-vacio">
             {busqueda || filtroTipo !== 'todos'

@@ -6365,3 +6365,42 @@ input[type='month'] {
   }
 }
 }
+/* ===== Skeletons de carga ===== */
+.kancha-skeleton {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--borde) 55%, transparent);
+}
+
+.kancha-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--texto) 9%, transparent),
+    transparent
+  );
+  animation: kanchaSkeletonBarrido 1.5s ease-in-out infinite;
+}
+
+.kancha-skeleton--circulo {
+  border-radius: 50%;
+}
+
+@keyframes kanchaSkeletonBarrido {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kancha-skeleton::after {
+    animation: none;
+    transform: none;
+    opacity: 0.5;
+  }
+}
