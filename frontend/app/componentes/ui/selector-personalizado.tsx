@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 export interface OpcionSelector {
@@ -21,6 +21,7 @@ interface Props {
   compacto?: boolean;
   barra?: boolean;
   deshabilitado?: boolean;
+  icono?: ReactNode;
 }
 
 interface CoordsLista {
@@ -43,6 +44,7 @@ export function SelectorPersonalizado({
   compacto = false,
   barra = false,
   deshabilitado = false,
+  icono,
 }: Props) {
   const esControlado = valor !== undefined;
   const [valorInterno, setValorInterno] = useState(valorInicial);
@@ -189,8 +191,11 @@ export function SelectorPersonalizado({
         onClick={() => setAbierto((prev) => !prev)}
         onKeyDown={manejarTeclado}
       >
-        <span className={`selector-kancha__texto${opcionSeleccionada ? '' : ' placeholder'}`}>
-          {opcionSeleccionada ? opcionSeleccionada.etiqueta : placeholder}
+        <span className="inline-flex min-w-0 flex-1 items-center gap-1.5">
+          {icono && <span className="shrink-0 opacity-75">{icono}</span>}
+          <span className={`selector-kancha__texto${opcionSeleccionada ? '' : ' placeholder'}`}>
+            {opcionSeleccionada ? opcionSeleccionada.etiqueta : placeholder}
+          </span>
         </span>
         <svg
           className="selector-kancha__flecha"

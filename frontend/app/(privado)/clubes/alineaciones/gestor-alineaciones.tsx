@@ -24,7 +24,7 @@ import {
   claseCanchaDeporte,
   IconoJugadorCancha,
 } from '../../../componentes/deporte/cancha-deporte';
-import { IconoEliminar } from '../../../componentes/deporte/iconos-deporte';
+import { IconoEliminar, IconoFiltro } from '../../../componentes/deporte/iconos-deporte';
 import { ModalConfirmacion } from '../../../componentes/ui/modal-confirmacion';
 import { ModalKancha } from '../../../componentes/ui/modal-kancha';
 import { PaginacionTabla } from '../../../componentes/ui/paginacion-tabla';
@@ -187,6 +187,9 @@ export function GestorAlineaciones({
   const [esPrincipal, setEsPrincipal] = useState<boolean>(principalIni);
   const [slots, setSlots] = useState<SlotEnCancha[]>(estadoInicial.slots);
   const [suplentes, setSuplentes] = useState<string[]>(estadoInicial.suplentes);
+  const [filtroCategoriaId, setFiltroCategoriaId] = useState<string>(
+    categoriaInicial ?? primera?.categoriaId ?? 'todas',
+  );
 
   const [snapshotGuardado, setSnapshotGuardado] = useState<string>(() =>
     serializarSnapshot({
@@ -478,10 +481,20 @@ export function GestorAlineaciones({
   const jugadoresElegibles = useMemo(() => {
     return miembros.filter((m) => {
       if (m.estado !== 'activo') return false;
-      if (!categoriaId) return true;
-      return m.categoriaId === categoriaId;
+      if (filtroCategoriaId === 'todas') return true;
+      return m.categoriaId === filtroCategoriaId;
     });
-  }, [miembros, categoriaId]);
+  }, [miembros, filtroCategoriaId]);
+
+  const alineacionesFiltradas = useMemo(() => {
+    if (filtroCategoriaId === 'todas') return alineaciones;
+    return alineaciones.filter((a) => a.categoriaId === filtroCategoriaId);
+  }, [alineaciones, filtroCategoriaId]);
+
+  const categoriaFiltroNombre = useMemo(() => {
+    if (filtroCategoriaId === 'todas') return 'Todas las categorías';
+    return categorias.find((c) => c.id === filtroCategoriaId)?.nombre ?? 'Categoría';
+  }, [categorias, filtroCategoriaId]);
 
   const opcionesSuplentes = useMemo(
     () =>
@@ -490,12 +503,12 @@ export function GestorAlineaciones({
         .map((j) => ({
           valor: j.id,
           etiqueta: `${j.numeroCamiseta !== null ? `#${j.numeroCamiseta} ` : ''}${j.nombres} ${j.apellidos}`,
-          detalle: j.posicion || j.categoriaNombre,
+          detalle: `${j.posicion || 'Sin posición'} · ${j.categoriaNombre}`,
         })),
     [jugadoresElegibles, idsEnUso],
   );
 
-  function cargarAlineacion(a: AlineacionClub) {
+  function cargarAlineacion(a: AlineacionClub, sincronizarFiltro = true) {
     const hid = hidratarEstadoAlineacion(a, deporte);
     const cat = a.categoriaId ?? categorias[0]?.id ?? '';
     const prin = Boolean(a.esPrincipal);
@@ -503,6 +516,9 @@ export function GestorAlineaciones({
     setAlineacionActivaId(a.id);
     setNombre(a.nombre);
     setCategoriaId(cat);
+    if (sincronizarFiltro && a.categoriaId) {
+      setFiltroCategoriaId(a.categoriaId);
+    }
     setEsquema(a.esquema);
     setNotas(notasVal);
     setEsPrincipal(prin);
@@ -523,11 +539,55 @@ export function GestorAlineaciones({
     setModalSelectorAbierto(false);
   }
 
+  function manejarCambiarFiltroCategoria(nuevoFiltro: string) {
+    setFiltroCategoriaId(nuevoFiltro);
+    setPaginaAlineaciones(1);
+    if (nuevoFiltro === 'todas') return;
+
+    const candidatas = alineaciones.filter((a) => a.categoriaId === nuevoFiltro);
+    const elegida = candidatas.find((a) => a.esPrincipal) ?? candidatas[0];
+
+    if (elegida) {
+      if (elegida.id !== alineacionActivaId) {
+        cargarAlineacion(elegida, false);
+      }
+      return;
+    }
+
+    const catNombre = categorias.find((c) => c.id === nuevoFiltro)?.nombre ?? 'Categoría';
+    const nombreBorrador = `Alineación ${catNombre}`;
+    const vacios = construirSlotsDesdeEsquema(esquemas[0].nombre, deporte);
+    setAlineacionActivaId(null);
+    setNombre(nombreBorrador);
+    setCategoriaId(nuevoFiltro);
+    setEsquema(esquemas[0].nombre);
+    setNotas('');
+    setEsPrincipal(alineaciones.length === 0);
+    setSlots(vacios);
+    setSuplentes([]);
+    setSnapshotGuardado(
+      serializarSnapshot({
+        nombre: nombreBorrador,
+        categoriaId: nuevoFiltro,
+        esquema: esquemas[0].nombre,
+        notas: '',
+        esPrincipal: alineaciones.length === 0,
+        slots: vacios,
+        suplentes: [],
+      }),
+    );
+    setSlotSeleccionado(0);
+  }
+
   function abrirModalNueva() {
     setModalSelectorAbierto(false);
     setModoModal('crear');
     setModalNombre('');
-    setModalCategoriaId(categoriaId || categorias[0]?.id || '');
+    setModalCategoriaId(
+      (filtroCategoriaId !== 'todas' ? filtroCategoriaId : categoriaId) ||
+        categorias[0]?.id ||
+        '',
+    );
     setModalEsquema(esquemas[0].nombre);
     setModalNotas('');
     setModalPrincipal(alineaciones.length === 0);
@@ -624,6 +684,7 @@ export function GestorAlineaciones({
           setAlineacionActivaId(res.alineacion.id);
           setNombre(res.alineacion.nombre);
           setCategoriaId(catFinal);
+          if (catFinal) setFiltroCategoriaId(catFinal);
           setEsquema(res.alineacion.esquema);
           setNotas(notasFinal);
           setEsPrincipal(prinFinal);
@@ -703,6 +764,7 @@ export function GestorAlineaciones({
         const prinFinal = Boolean(res.alineacion.esPrincipal);
         setNombre(res.alineacion.nombre);
         setCategoriaId(catFinal);
+        if (catFinal && filtroCategoriaId !== 'todas') setFiltroCategoriaId(catFinal);
         setEsquema(res.alineacion.esquema);
         setNotas(notasFinal);
         setEsPrincipal(prinFinal);
@@ -968,12 +1030,12 @@ export function GestorAlineaciones({
   }
 
   const titularesAsignados = slots.filter((s) => s.miembroId).length;
-  const totalPaginasAlineaciones = Math.max(1, Math.ceil(alineaciones.length / 10));
+  const totalPaginasAlineaciones = Math.max(1, Math.ceil(alineacionesFiltradas.length / 10));
   const paginaAlineacionesSegura = Math.min(paginaAlineaciones, totalPaginasAlineaciones);
   const alineacionesPaginadas = useMemo(() => {
     const inicio = (paginaAlineacionesSegura - 1) * 10;
-    return alineaciones.slice(inicio, inicio + 10);
-  }, [alineaciones, paginaAlineacionesSegura]);
+    return alineacionesFiltradas.slice(inicio, inicio + 10);
+  }, [alineacionesFiltradas, paginaAlineacionesSegura]);
   const slotActivo = slotSeleccionado !== null ? slots[slotSeleccionado] ?? null : null;
   const jugadorArrastrado =
     arrastre?.activo && slots[arrastre.origenIndice]?.miembroId
@@ -997,9 +1059,9 @@ export function GestorAlineaciones({
       {
         id: 'acciones',
         etiqueta: 'PLANTILLAS TÁCTICAS',
-        titulo: 'Seleccionar o crear alineación',
+        titulo: 'Filtrar, seleccionar o crear alineación',
         descripcion:
-          'Con «Seleccionar alineación» alternas entre tus formaciones guardadas o marcas la principal para el Inicio. Con «+ Nueva» creas otra alineación para cualquier categoría del club.',
+          'Con el filtro de categoría actualizas al instante la lista de jugadores, la cancha y tus alineaciones disponibles. Usa «Seleccionar alineación» para cargar otra o «+ Nueva» para crearla.',
         obtenerElemento: () => accionesBarraRef.current,
         preferenciaPosicion: 'abajo',
       },
@@ -1210,6 +1272,18 @@ export function GestorAlineaciones({
           </div>
 
           <div ref={accionesBarraRef} className="kancha-alineacion-hud-botones__grupo">
+            <SelectorPersonalizado
+              ariaLabel="Filtrar por categoría"
+              barra
+              icono={<IconoFiltro />}
+              valor={filtroCategoriaId}
+              alCambiar={manejarCambiarFiltroCategoria}
+              opciones={[
+                { valor: 'todas', etiqueta: 'Todas las categorías' },
+                ...categorias.map((c) => ({ valor: c.id, etiqueta: c.nombre })),
+              ]}
+            />
+
             <button
               type="button"
               onClick={() => setModalSelectorAbierto(true)}
@@ -1306,7 +1380,9 @@ export function GestorAlineaciones({
                               ? 'EN ESTA POSICIÓN'
                               : asignadoOtro
                                 ? 'MOVER DE POSICIÓN'
-                                : j.posicion || j.categoriaNombre}
+                                : j.posicion || 'Sin posición'}
+                            {' · '}
+                            {j.categoriaNombre}
                           </small>
                         </span>
                         {puedeGestionar && (
@@ -1515,14 +1591,20 @@ export function GestorAlineaciones({
       <ModalKancha
         abierto={modalSelectorAbierto}
         alCerrar={() => setModalSelectorAbierto(false)}
-        etiqueta={`PLANTILLAS DEL CLUB (${alineaciones.length})`}
+        etiqueta={
+          filtroCategoriaId === 'todas'
+            ? `PLANTILLAS DEL CLUB (${alineacionesFiltradas.length})`
+            : `${categoriaFiltroNombre.toUpperCase()} (${alineacionesFiltradas.length})`
+        }
         titulo="Seleccionar Alineación"
         ariaLabel="Seleccionar alineación"
         ancho="ancha"
       >
-        {alineaciones.length === 0 ? (
+        {alineacionesFiltradas.length === 0 ? (
           <div className="kancha-vacio" style={{ marginBottom: '0.85rem' }}>
-            Todavía no has guardado alineaciones en este club. Crea una nueva para empezar.
+            {filtroCategoriaId === 'todas'
+              ? 'Todavía no has guardado alineaciones en este club. Crea una nueva para empezar.'
+              : `No hay alineaciones guardadas en «${categoriaFiltroNombre}». Crea una nueva para esta categoría.`}
           </div>
         ) : (
           <>
@@ -1591,9 +1673,9 @@ export function GestorAlineaciones({
               })}
             </div>
 
-            {alineaciones.length > 10 && (
+            {alineacionesFiltradas.length > 10 && (
               <PaginacionTabla
-                totalItems={alineaciones.length}
+                totalItems={alineacionesFiltradas.length}
                 paginaActual={paginaAlineacionesSegura}
                 porPagina={10}
                 alCambiarPagina={setPaginaAlineaciones}
@@ -1647,6 +1729,19 @@ export function GestorAlineaciones({
             </label>
 
             <label>
+              Notas tácticas
+              <input
+                type="text"
+                value={modalNotas}
+                onChange={(e) => setModalNotas(e.target.value)}
+                placeholder="Ej: Presión alta 15 min"
+                maxLength={300}
+              />
+            </label>
+          </div>
+
+          <div className="par">
+            <label>
               Categoría / Equipo
               <SelectorPersonalizado
                 ariaLabel="Categoría o equipo"
@@ -1655,9 +1750,7 @@ export function GestorAlineaciones({
                 opciones={categorias.map((c) => ({ valor: c.id, etiqueta: c.nombre }))}
               />
             </label>
-          </div>
 
-          <div className="par">
             <label>
               Formación / Esquema
               <SelectorPersonalizado
@@ -1668,17 +1761,6 @@ export function GestorAlineaciones({
                   valor: e.nombre,
                   etiqueta: `${e.nombre} (${e.slots.length})`,
                 }))}
-              />
-            </label>
-
-            <label>
-              Notas tácticas
-              <input
-                type="text"
-                value={modalNotas}
-                onChange={(e) => setModalNotas(e.target.value)}
-                placeholder="Ej: Presión alta 15 min"
-                maxLength={300}
               />
             </label>
           </div>
