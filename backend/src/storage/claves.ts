@@ -37,6 +37,10 @@ export function claveLogoClub(clubId: string, extension: string): string {
   return `clubes/${clubId}/logo/${randomUUID()}.${extension}`;
 }
 
+export function claveGasto(clubId: string, extension: string): string {
+  return `clubes/${clubId}/gastos/${randomUUID()}.${extension}`;
+}
+
 export function claveAlineacion(clubId: string, alineacionId: string, extension: string): string {
   return `clubes/${clubId}/alineaciones/${alineacionId}/${randomUUID()}.${extension}`;
 }

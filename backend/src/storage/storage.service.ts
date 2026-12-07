@@ -2,7 +2,7 @@ import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common'
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { createHash } from 'node:crypto';
-import { claveJugador, claveUsuario, extensionDe, type CarpetaJugador } from './claves';
+import { claveGasto, claveJugador, claveUsuario, extensionDe, type CarpetaJugador } from './claves';
 import { archivos, type DatosOcr } from '../database/schema';
 import { DB, type Database } from '../database/database.module';
 import { PROPOSITOS_DOCUMENTO, type SubirDocumentoDto } from './dto/subir-documento.dto';
@@ -175,6 +175,26 @@ export class StorageService {
       { clave: claveJugador(clubId, miembroId, carpeta, extension), clubId, miembroId, carpeta },
     );
     return resultado;
+  }
+
+  /** Comprobante de un gasto del club (clubes/{clubId}/gastos/). La autorización la resuelve quien llama. */
+  async subirComprobanteGasto(
+    usuarioId: string,
+    clubId: string,
+    archivo: { nombreArchivo: string; tipoMime: string; contenidoBase64: string },
+  ) {
+    const buffer = Buffer.from(archivo.contenidoBase64, 'base64');
+    if (buffer.length === 0 || buffer.length > TAMANO_MAXIMO_DOCUMENTO) {
+      throw new BadRequestException('El archivo está vacío o supera el tamaño máximo de 7 MB.');
+    }
+    if (!coincideFirma(buffer, archivo.tipoMime)) {
+      throw new BadRequestException('El archivo no es una imagen o PDF válido.');
+    }
+    const extension = extensionDe(archivo.nombreArchivo, archivo.tipoMime === 'application/pdf' ? 'pdf' : 'jpg');
+    return this.subirDirecto(usuarioId, buffer, archivo.nombreArchivo, archivo.tipoMime, 'comprobante_gasto', {
+      clave: claveGasto(clubId, extension),
+      clubId,
+    });
   }
 
   /**

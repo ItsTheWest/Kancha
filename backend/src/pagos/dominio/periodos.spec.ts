@@ -4,6 +4,7 @@ import {
   calcularVencimiento,
   clavePeriodo,
   diaSemanaISO,
+  esFechaValida,
   fechaCaracas,
   minutosCaracas,
   periodoAEmitir,
@@ -37,6 +38,14 @@ describe('fechas en hora de Venezuela', () => {
     assert.deepEqual(semanaISO('2026-01-01'), { anio: 2026, semana: 1 });
     assert.deepEqual(semanaISO('2027-01-01'), { anio: 2026, semana: 53 });
     assert.deepEqual(semanaISO('2024-12-30'), { anio: 2025, semana: 1 });
+  });
+
+  it('esFechaValida distingue fechas reales de imposibles', () => {
+    assert.equal(esFechaValida('2026-12-31'), true);
+    assert.equal(esFechaValida('2028-02-29'), true);
+    for (const mala of ['2026-02-29', '2026-02-31', '2026-13-01', '2026-00-10', '2026-12-32', '26-01-01', 'hoy', '', null, undefined, 20261201]) {
+      assert.equal(esFechaValida(mala), false, String(mala));
+    }
   });
 
   it('rechaza fechas inexistentes', () => {

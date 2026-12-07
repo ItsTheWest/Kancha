@@ -43,6 +43,17 @@ function partes(fecha: string): { y: number; m: number; d: number } {
 
 const aISO = (fecha: Date): string => fecha.toISOString().slice(0, 10);
 
+/** True si es una fecha real 'YYYY-MM-DD' (rechaza 2026-02-31 o 2026-13-45). */
+export function esFechaValida(fecha: unknown): fecha is string {
+  if (typeof fecha !== 'string') return false;
+  try {
+    partes(fecha);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function ultimoDiaDelMes(y: number, m: number): number {
   return new Date(Date.UTC(y, m, 0)).getUTCDate();
 }
