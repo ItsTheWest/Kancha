@@ -6297,7 +6297,7 @@ input[type='month'] {
   flex-direction: column;
   justify-content: space-between;
   width: 100%;
-  min-height: 470px;
+  min-height: 330px;
   padding: 1.35rem 1.25rem 1.2rem;
   background: linear-gradient(155deg, var(--superficie) 0%, var(--fondo) 100%);
   border: 1px solid var(--borde);
@@ -6348,8 +6348,8 @@ input[type='month'] {
 }
 
 .kancha-carnet-avatar {
-  width: 88px;
-  height: 88px;
+  width: 76px;
+  height: 76px;
   border: 2px solid var(--color-club-primario, #e10600);
   background: var(--fondo);
   display: flex;

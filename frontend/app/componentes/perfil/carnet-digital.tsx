@@ -1,10 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import QRCode from 'qrcode';
 import type { DetallePerfilCompleto } from '../../../lib/api';
-import { formatearTelefono, telefonoInternacional } from '../../../lib/datos-personales';
+import { formatearFecha, formatearTelefono, telefonoInternacional } from '../../../lib/datos-personales';
 import {
   IconoAlerta,
   IconoBalon,
@@ -18,6 +17,15 @@ interface Props {
   perfilCompleto: DetallePerfilCompleto;
 }
 
+function Dato({ etiqueta, valor }: { etiqueta: string; valor: string }) {
+  return (
+    <div className="min-w-0">
+      <span className="kancha-panel__etiqueta">{etiqueta}</span>
+      <div className="truncate text-xs font-bold text-[var(--texto)]">{valor}</div>
+    </div>
+  );
+}
+
 export function CarnetDigital({ perfilCompleto }: Props) {
   const { usuario, representante, membresias } = perfilCompleto;
   const clubPrincipal = membresias[0] || null;
@@ -29,12 +37,9 @@ export function CarnetDigital({ perfilCompleto }: Props) {
   useEffect(() => {
     const enlaceValidacion = `${window.location.origin}/carnet/${usuario.codigoPublico}`;
     QRCode.toDataURL(enlaceValidacion, {
-      width: 220,
+      width: 320,
       margin: 1,
-      color: {
-        dark: '#0b0f14',
-        light: '#ffffff',
-      },
+      color: { dark: '#0b0f14', light: '#ffffff' },
     })
       .then((url) => setQrUrl(url))
       .catch((err) => console.error('Error generando QR:', err));
@@ -44,7 +49,7 @@ export function CarnetDigital({ perfilCompleto }: Props) {
     <div className="kancha-carnet-contenedor">
       <div className="kancha-carnet-escena">
         <div className={`kancha-carnet-tarjeta${vistaReverso ? ' volteada' : ''}`}>
-          {/* ANVERSO VERTICAL: CREDENCIAL Y DATOS DEL ATLETA */}
+          {/* ANVERSO COMPACTO: identidad a primera vista */}
           <div className="kancha-carnet-cara kancha-carnet-cara--frente">
             <div className="kancha-carnet-cinta" aria-hidden="true" />
 
@@ -82,8 +87,7 @@ export function CarnetDigital({ perfilCompleto }: Props) {
               </span>
             </div>
 
-            {/* Avatar centrado + Nombre y Tags */}
-            <div className="my-4 flex flex-col items-center text-center">
+            <div className="flex items-center gap-3.5 py-2">
               <div className="kancha-carnet-avatar">
                 {usuario.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -99,58 +103,30 @@ export function CarnetDigital({ perfilCompleto }: Props) {
                 )}
               </div>
 
-              <h2 className="kancha-titulo-equipo mt-3 mb-0 text-[1.4rem] leading-tight text-[var(--texto)]">
-                {usuario.nombres} {usuario.apellidos}
-              </h2>
-
-              <div className="mt-2 flex flex-wrap items-center justify-center gap-1.5">
-                <span className="kancha-badge base">
-                  DORSAL #{clubPrincipal?.numeroCamiseta ?? '—'}
-                </span>
-                <span className="kancha-badge">
-                  {(clubPrincipal?.posicion || usuario.rol || 'ATLETA').toUpperCase()}
-                </span>
-                {usuario.deporte && (
-                  <span className="kancha-badge inline-flex items-center gap-1">
-                    <PelotaDeporteSVG deporte={usuario.deporte} size={12} />
-                    {etiquetaDeporte(usuario.deporte).toUpperCase()}
+              <div className="min-w-0 flex-1">
+                <h2 className="kancha-titulo-equipo m-0 text-[1.25rem] leading-tight text-[var(--texto)]">
+                  {usuario.nombres} {usuario.apellidos}
+                </h2>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  <span className="kancha-badge base">
+                    #{clubPrincipal?.numeroCamiseta ?? '—'}
                   </span>
-                )}
-              </div>
-            </div>
-
-            {/* Datos clave del atleta en formato vertical */}
-            <div className="grid grid-cols-2 gap-2 border-y border-[var(--borde)] py-2.5 text-left">
-              <div>
-                <span className="kancha-panel__etiqueta">CÉDULA / ID</span>
-                <div className="text-xs font-bold text-[var(--texto)]">
-                  {usuario.cedula || 'Sin registrar'}
-                </div>
-              </div>
-              <div>
-                <span className="kancha-panel__etiqueta">NACIMIENTO</span>
-                <div className="text-xs font-bold text-[var(--texto)]">
-                  {usuario.fechaNacimiento || 'Sin especificar'}
-                </div>
-              </div>
-              <div>
-                <span className="kancha-panel__etiqueta">CONDICIÓN</span>
-                <div className="text-xs font-bold text-[var(--texto)]">
-                  {usuario.esMenor ? 'Menor de edad' : 'Mayor de edad'}
-                </div>
-              </div>
-              <div>
-                <span className="kancha-panel__etiqueta">ROL</span>
-                <div className="text-xs font-bold capitalize text-[var(--texto)]">
-                  {usuario.rol === 'propietario' ? 'Propietario' : 'Atleta'}
+                  <span className="kancha-badge">
+                    {(clubPrincipal?.posicion || usuario.rol || 'ATLETA').toUpperCase()}
+                  </span>
+                  {usuario.deporte && (
+                    <span className="kancha-badge inline-flex items-center gap-1">
+                      <PelotaDeporteSVG deporte={usuario.deporte} size={12} />
+                      {etiquetaDeporte(usuario.deporte).toUpperCase()}
+                    </span>
+                  )}
                 </div>
               </div>
             </div>
 
-            {/* Pie del carnet: Código Público y QR */}
-            <div className="mt-3 flex items-end justify-between gap-3">
+            <div className="flex items-end justify-between gap-3 border-t border-[var(--borde)] pt-2.5">
               <div>
-                <span className="kancha-panel__etiqueta">ID PÚBLICO DEL ATLETA</span>
+                <span className="kancha-panel__etiqueta">ID PÚBLICO</span>
                 <div className="font-mono text-base font-extrabold tracking-widest text-[var(--ok)]">
                   #{usuario.codigoPublico}
                 </div>
@@ -160,104 +136,78 @@ export function CarnetDigital({ perfilCompleto }: Props) {
                   </span>
                 )}
               </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/kancha-k.png" alt="Kancha" className="h-9 w-9 shrink-0 object-contain" />
+            </div>
+          </div>
 
+          {/* REVERSO: datos personales, representante y QR */}
+          <div className="kancha-carnet-cara kancha-carnet-cara--reverso">
+            <div className="kancha-carnet-cinta" aria-hidden="true" />
+
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <span className="kancha-panel__etiqueta">REVERSO OFICIAL</span>
+                <h3 className="kancha-titulo-equipo m-0 text-base text-[var(--texto)]">
+                  Datos del Atleta
+                </h3>
+              </div>
+              <span className="kancha-badge">#{usuario.codigoPublico}</span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-x-3 gap-y-2 border-y border-[var(--borde)] py-2.5">
+              <Dato etiqueta="CÉDULA / ID" valor={usuario.cedula || 'Sin registrar'} />
+              <Dato
+                etiqueta="NACIMIENTO"
+                valor={formatearFecha(usuario.fechaNacimiento) || 'Sin especificar'}
+              />
+              <Dato
+                etiqueta="CONDICIÓN"
+                valor={usuario.esMenor ? 'Menor de edad' : 'Mayor de edad'}
+              />
+              <Dato
+                etiqueta="ROL"
+                valor={usuario.rol === 'propietario' ? 'Propietario' : 'Atleta'}
+              />
+              <Dato etiqueta="TELÉFONO" valor={formatearTelefono(usuario.telefono) || 'No registrado'} />
+              <Dato etiqueta="CORREO" valor={usuario.correo} />
+            </div>
+
+            <div className="flex items-center gap-3">
               {qrUrl && (
                 <div className="shrink-0 bg-white p-1.5 shadow-sm">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={qrUrl}
                     alt={`QR de ${usuario.nombres}`}
-                    className="block h-16 w-16"
+                    className="block h-[104px] w-[104px]"
                   />
                 </div>
               )}
-            </div>
-          </div>
-
-          {/* REVERSO VERTICAL: FICHA COMPLETA, CONTACTO Y CONTROL PARENTAL */}
-          <div className="kancha-carnet-cara kancha-carnet-cara--reverso">
-            <div className="kancha-carnet-cinta" aria-hidden="true" />
-
-            <div>
-              <div className="flex items-center justify-between gap-2 border-b border-[var(--borde)] pb-2.5">
-                <div>
-                  <span className="kancha-panel__etiqueta">REVERSO OFICIAL</span>
-                  <h3 className="kancha-titulo-equipo m-0 text-lg text-[var(--texto)]">
-                    Datos del Atleta
-                  </h3>
-                </div>
-                <span className="kancha-badge">#{usuario.codigoPublico}</span>
+              <div className="min-w-0 text-[0.7rem] leading-snug text-[var(--texto-suave)]">
+                {usuario.esMenor && representante ? (
+                  <>
+                    <span className="kancha-panel__etiqueta">REPRESENTANTE</span>
+                    <div className="text-xs font-bold text-[var(--texto)]">
+                      {representante.nombres} {representante.apellidos}
+                    </div>
+                    <a
+                      href={`tel:+${telefonoInternacional(representante.telefono)}`}
+                      className="font-bold text-[var(--ok)] no-underline"
+                    >
+                      {formatearTelefono(representante.telefono)}
+                    </a>
+                    <div className="mt-1">Escanea el QR para validar este carnet.</div>
+                  </>
+                ) : (
+                  'Escanea el QR para validar la autenticidad pública de este carnet.'
+                )}
               </div>
-
-              <div className="mt-3 flex flex-col gap-2 text-xs">
-                <div className="flex items-center justify-between gap-2 border-b border-[var(--borde)]/60 pb-1.5">
-                  <span className="text-[var(--texto-suave)]">Nombre completo</span>
-                  <strong className="text-right text-[var(--texto)]">
-                    {usuario.nombres} {usuario.apellidos}
-                  </strong>
-                </div>
-                <div className="flex items-center justify-between gap-2 border-b border-[var(--borde)]/60 pb-1.5">
-                  <span className="text-[var(--texto-suave)]">Correo</span>
-                  <strong className="truncate text-right text-[var(--texto)]">{usuario.correo}</strong>
-                </div>
-                <div className="flex items-center justify-between gap-2 border-b border-[var(--borde)]/60 pb-1.5">
-                  <span className="text-[var(--texto-suave)]">Teléfono</span>
-                  <strong className="text-right text-[var(--texto)]">
-                    {usuario.telefono || 'No registrado'}
-                  </strong>
-                </div>
-                <div className="flex items-center justify-between gap-2 border-b border-[var(--borde)]/60 pb-1.5">
-                  <span className="text-[var(--texto-suave)]">Cédula / ID</span>
-                  <strong className="text-right text-[var(--texto)]">
-                    {usuario.cedula || 'Sin registrar'}
-                  </strong>
-                </div>
-                <div className="flex items-center justify-between gap-2 border-b border-[var(--borde)]/60 pb-1.5">
-                  <span className="text-[var(--texto-suave)]">Nacimiento</span>
-                  <strong className="text-right text-[var(--texto)]">
-                    {usuario.fechaNacimiento || 'Sin especificar'}
-                  </strong>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[var(--texto-suave)]">Verificación</span>
-                  <span className={`kancha-badge ${verificado ? 'ok' : 'alerta'}`}>
-                    {verificado ? 'VERIFICADO' : 'PENDIENTE'}
-                  </span>
-                </div>
-              </div>
-
-              {usuario.esMenor && representante ? (
-                <div className="mt-3.5 border border-[var(--borde)] bg-[var(--fondo)] p-3">
-                  <span className="kancha-panel__etiqueta">REPRESENTANTE LEGAL AVALADO</span>
-                  <div className="mt-1 text-xs font-bold text-[var(--texto)]">
-                    {representante.nombres} {representante.apellidos}
-                  </div>
-                  <div className="text-[0.72rem] text-[var(--texto-suave)]">
-                    C.I.: {representante.cedula}
-                  </div>
-                  <a
-                    href={`tel:+${telefonoInternacional(representante.telefono)}`}
-                    className="mt-1.5 inline-block text-xs font-bold text-[var(--ok)] no-underline"
-                  >
-                    Emergencia: {formatearTelefono(representante.telefono)}
-                  </a>
-                </div>
-              ) : (
-                <div className="mt-3.5 border border-[var(--borde)] bg-[var(--fondo)] p-3 text-[0.74rem] leading-relaxed text-[var(--texto-suave)]">
-                  Credencial deportiva expedida por Kancha para competencias, torneos y control de
-                  plantilla.
-                </div>
-              )}
-            </div>
-
-            <div className="mt-3 border-t border-dashed border-[var(--borde)] pt-2.5 text-center text-[0.68rem] text-[var(--texto-suave)]">
-              Escanea el QR del anverso para validar autenticidad pública.
             </div>
           </div>
         </div>
       </div>
 
-      {/* Acciones bajo la tarjeta: Voltear + único botón de Verificación (o Imprimir si ya está verificado) */}
       <div className="flex w-full flex-wrap items-center gap-2.5">
         <button
           type="button"
@@ -270,17 +220,7 @@ export function CarnetDigital({ perfilCompleto }: Props) {
           </span>
         </button>
 
-        {!verificado ? (
-          <Link
-            href="/perfil/verificacion"
-            className="boton boton-chico flex-1 no-underline"
-          >
-            <span className="inline-flex items-center justify-center gap-1.5">
-              <IconoVerificacion width={15} height={15} />
-              <span>Verificar identidad</span>
-            </span>
-          </Link>
-        ) : (
+        {verificado && (
           <button
             type="button"
             onClick={() => window.print()}
