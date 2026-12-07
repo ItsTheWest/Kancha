@@ -196,6 +196,7 @@ export function ShellPrivado({
     pagos: [
       { href: '/pagos', etiqueta: 'PAGOS DE JUGADORES', activo: ruta === '/pagos' },
       { href: '/pagos/conceptos', etiqueta: 'CONCEPTOS DE PAGOS', activo: ruta.startsWith('/pagos/conceptos') },
+      { href: '/pagos/cobro', etiqueta: 'CUENTAS Y TASAS', activo: ruta.startsWith('/pagos/cobro') },
     ],
     torneo: [
       { href: '/torneos', etiqueta: 'COMPETENCIAS', activo: ruta === '/torneos' },

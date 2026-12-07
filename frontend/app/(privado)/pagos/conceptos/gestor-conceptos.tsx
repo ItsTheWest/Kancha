@@ -6,22 +6,18 @@ import {
   ETIQUETA_ALCANCE,
   ETIQUETA_CATEGORIA_GASTO,
   ETIQUETA_FRECUENCIA,
-  ETIQUETA_METODO,
   describirFrecuencia,
   describirVencimiento,
   formatearFechaCorta,
-  formatearFechaHora,
   formatearMonto,
   formatearTasa,
   hoyCaracas,
   type AlcanceConcepto,
   type CategoriaGasto,
   type ConceptoPago,
-  type CuentaCobro,
   type Destinatario,
   type Frecuencia,
   type GastoClub,
-  type MetodoPago,
   type ModoVencimiento,
   type MonedaBase,
   type MonedaPago,
@@ -29,20 +25,15 @@ import {
   type ResumenTasas,
 } from '../../../../lib/pagos';
 import {
-  actualizarConfiguracionAction,
   anularGastoAction,
   consultarGastosAction,
   crearGastoAction,
   definirDestinatariosAction,
-  definirTasaPersonalizadaAction,
   eliminarConceptoAction,
-  eliminarCuentaAction,
   emitirPeriodicosAction,
   generarCargosAction,
   guardarConceptoAction,
-  guardarCuentaAction,
   obtenerDestinatariosAction,
-  sincronizarTasasAction,
 } from '../../../acciones/pagos';
 import { IconoBuscar, IconoEditar, IconoEliminar, IconoVer } from '../../../componentes/deporte/iconos-deporte';
 import { BotonDeportivo } from '../../../componentes/ui/boton-deportivo';
@@ -54,14 +45,13 @@ import { SelectorPersonalizado } from '../../../componentes/ui/selector-personal
 import { ContenedorCarga, SkeletonFilasTabla } from '../../../componentes/ui/skeleton';
 import { useToast } from '../../../componentes/ui/toast-deportivo';
 
-export type PestanaConceptos = 'generales' | 'jugadores' | 'gastos' | 'cobro';
+export type PestanaConceptos = 'generales' | 'jugadores' | 'gastos';
 
 interface Props {
   clubId: string;
   pestanaInicial: PestanaConceptos;
   conceptosIniciales: ConceptoPago[];
-  tasasIniciales: ResumenTasas | null;
-  cuentasIniciales: CuentaCobro[];
+  tasas: ResumenTasas | null;
   gastosIniciales: Pagina<GastoClub>;
   categorias: CategoriaClub[];
   jugadores: MiembroPlantilla[];
@@ -90,8 +80,7 @@ export function GestorConceptos({
   clubId,
   pestanaInicial,
   conceptosIniciales,
-  tasasIniciales,
-  cuentasIniciales,
+  tasas,
   gastosIniciales,
   categorias,
   jugadores,
@@ -99,8 +88,6 @@ export function GestorConceptos({
   const { mostrarToast } = useToast();
   const [pestana, setPestana] = useState<PestanaConceptos>(pestanaInicial);
   const [conceptos, setConceptos] = useState(conceptosIniciales);
-  const [tasas, setTasas] = useState(tasasIniciales);
-  const [cuentas, setCuentas] = useState(cuentasIniciales);
 
   const [modalConcepto, setModalConcepto] = useState<{ concepto: ConceptoPago | null; alcance: AlcanceConcepto } | null>(null);
   const [destinatariosDe, setDestinatariosDe] = useState<ConceptoPago | null>(null);
@@ -157,7 +144,6 @@ export function GestorConceptos({
     { id: 'generales', etiqueta: 'Conceptos generales' },
     { id: 'jugadores', etiqueta: 'Por jugador' },
     { id: 'gastos', etiqueta: 'Gastos del club' },
-    { id: 'cobro', etiqueta: 'Cómo cobramos' },
   ];
 
   return (
@@ -220,17 +206,6 @@ export function GestorConceptos({
 
       {pestana === 'gastos' && (
         <PanelGastos clubId={clubId} moneda={moneda} tasas={tasas} gastosIniciales={gastosIniciales} />
-      )}
-
-      {pestana === 'cobro' && (
-        <PanelCobro
-          clubId={clubId}
-          tasas={tasas}
-          alCambiarTasas={setTasas}
-          cuentas={cuentas}
-          alCambiarCuentas={setCuentas}
-          hayConceptos={conceptos.length > 0}
-        />
       )}
 
       <ModalConcepto
@@ -343,7 +318,7 @@ function TablaConceptos({
                 {c.alcance === 'categoria' ? `Categoría ${c.categoriaNombre ?? ''}`.trim() : ETIQUETA_ALCANCE[c.alcance]}
                 {c.totalDestinatarios > 0 && (
                   <small className="block">
-                    {c.alcance === 'jugadores' ? `${c.totalDestinatarios} jugador(es)` : `${c.totalDestinatarios} con beca`}
+                    {c.alcance === 'jugadores' ? `${c.totalDestinatarios} jugador(es)` : `${c.totalDestinatarios} con monto distinto`}
                   </small>
                 )}
               </td>
@@ -362,7 +337,7 @@ function TablaConceptos({
                   <button type="button" className="boton boton-secundario boton-chico" onClick={() => alGenerar(c)} disabled={!c.activo || c.montoBase <= 0}>
                     Generar
                   </button>
-                  <button type="button" className="kancha-btn-icono" title={c.alcance === 'jugadores' ? 'Jugadores y becas' : 'Becas y descuentos'} aria-label={`Jugadores y becas de ${c.nombre}`} onClick={() => alDestinatarios(c)}>
+                  <button type="button" className="kancha-btn-icono" title={c.alcance === 'jugadores' ? 'Jugadores y montos' : 'Montos especiales y becas'} aria-label={`Jugadores y montos de ${c.nombre}`} onClick={() => alDestinatarios(c)}>
                     <IconoVer />
                   </button>
                   <button type="button" className="kancha-btn-icono" title="Editar" aria-label={`Editar ${c.nombre}`} onClick={() => alEditar(c)}>
@@ -493,6 +468,8 @@ function ModalConcepto({
     >
       <form onSubmit={enviar} className="formulario" noValidate>
         <CajaError texto={error} />
+
+        <p className="kancha-form-seccion">Datos del concepto</p>
         <div className="par">
           <label>
             Nombre *
@@ -503,12 +480,16 @@ function ModalConcepto({
             <SelectorPersonalizado ariaLabel="Tipo de concepto" valor={tipo} alCambiar={setTipo} deshabilitado={Boolean(editando?.esSistema)} opciones={TIPOS_CONCEPTO} />
           </label>
         </div>
+        <label>
+          Descripción (opcional)
+          <input type="text" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} maxLength={300} placeholder="Para qué se cobra" />
+        </label>
 
+        <p className="kancha-form-seccion">Monto y frecuencia</p>
         <div className="par">
           <label>
             Monto ({moneda === 'USD' ? '$ dólares' : '€ euros'})
             <input type="text" inputMode="decimal" value={monto} onChange={(e) => setMonto(e.target.value)} placeholder="0,00" />
-            <small className="suave">Moneda de cobro del club. Se convierte a bolívares con la tasa del día de pago.</small>
           </label>
           <label>
             Frecuencia
@@ -520,7 +501,6 @@ function ModalConcepto({
             />
           </label>
         </div>
-
         {frecuencia !== 'unico' && (
           <label>
             {etiquetaDia} en que se genera el cargo
@@ -536,10 +516,12 @@ function ModalConcepto({
             )}
           </label>
         )}
+        <small className="suave -mt-2">El monto se convierte a bolívares con la tasa del día en que el jugador paga.</small>
 
+        <p className="kancha-form-seccion">Vencimiento</p>
         <div className="par">
           <label>
-            Vencimiento
+            ¿Vence?
             <SelectorPersonalizado
               ariaLabel="Modo de vencimiento"
               valor={vencModo}
@@ -551,14 +533,17 @@ function ModalConcepto({
               ]}
             />
           </label>
-          {vencModo !== 'ninguno' && (
+          {vencModo !== 'ninguno' ? (
             <label>
               {vencModo === 'dia_fijo' ? 'Día del mes en que vence' : 'Días para pagar'}
               <input type="number" min={vencModo === 'dia_fijo' ? 1 : 0} max={vencModo === 'dia_fijo' ? 31 : 366} value={vencValor} onChange={(e) => setVencValor(e.target.value)} />
             </label>
+          ) : (
+            <span className="suave self-end pb-2 text-xs">Sin fecha límite: nunca figurará como vencido.</span>
           )}
         </div>
 
+        <p className="kancha-form-seccion">A quién se cobra</p>
         <div className="par">
           <label>
             Aplica a
@@ -576,11 +561,23 @@ function ModalConcepto({
             </label>
           )}
         </div>
+        <small className="suave -mt-2">
+          {alcance === 'jugadores'
+            ? 'Después de guardar, elige los jugadores con el botón «Jugadores y montos» de la tabla.'
+            : 'Si algún jugador debe pagar un monto distinto (más o menos), asígnalo luego con «Jugadores y montos» sin cambiar el monto general.'}
+        </small>
 
-        <label>
-          Descripción (opcional)
-          <input type="text" value={descripcion} onChange={(e) => setDescripcion(e.target.value)} maxLength={300} />
-        </label>
+        <div className="border border-[var(--borde)] bg-[var(--fondo)] px-3 py-2 text-sm">
+          {monto.trim() && num(monto) > 0 ? (
+            <>
+              Se cobrará <strong>{formatearMonto(num(monto), moneda)}</strong> · {describirFrecuencia({ frecuencia, diaEmision: Math.trunc(num(dia) || 1) }).toLowerCase()} ·{' '}
+              {describirVencimiento({ vencimientoModo: vencModo, vencimientoValor: vencValor.trim() === '' ? null : Math.trunc(num(vencValor)) }).toLowerCase()}.
+            </>
+          ) : (
+            <span className="suave">Define el monto para ver el resumen del cobro.</span>
+          )}
+        </div>
+
         <label className="kancha-check-compacto">
           <input type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} />
           <span>Concepto activo (genera cargos)</span>
@@ -602,8 +599,9 @@ function ModalConcepto({
 // ============================================================================
 interface FilaDestinatario {
   incluido: boolean;
-  tipo: 'ninguno' | 'porcentaje' | 'monto';
+  tipo: 'ninguno' | 'porcentaje' | 'monto' | 'fijo';
   valor: string;
+  motivo: string;
 }
 
 function ModalDestinatarios({
@@ -641,7 +639,7 @@ function ModalDestinatarios({
       if (!res.ok) return setError(res.error);
       const mapa: Record<string, FilaDestinatario> = {};
       res.datos.forEach((d: Destinatario) => {
-        mapa[d.miembroId] = { incluido: true, tipo: d.descuentoTipo, valor: d.descuentoValor ? String(d.descuentoValor) : '' };
+        mapa[d.miembroId] = { incluido: true, tipo: d.descuentoTipo, valor: d.descuentoValor ? String(d.descuentoValor) : '', motivo: d.motivo ?? '' };
       });
       setFilas(mapa);
     });
@@ -655,27 +653,32 @@ function ModalDestinatarios({
     return jugadores.filter((j) => !q || `${j.nombres} ${j.apellidos} ${j.categoriaNombre}`.toLowerCase().includes(q));
   }, [jugadores, busqueda]);
 
-  const fila = (id: string): FilaDestinatario => filas[id] ?? { incluido: false, tipo: 'ninguno', valor: '' };
+  const fila = (id: string): FilaDestinatario => filas[id] ?? { incluido: false, tipo: 'ninguno', valor: '', motivo: '' };
   const cambiar = (id: string, parte: Partial<FilaDestinatario>) => setFilas((prev) => ({ ...prev, [id]: { ...fila(id), ...parte } }));
 
   async function guardar() {
     if (!concepto) return;
     setError(null);
-    const entradas: Array<{ miembroId: string; descuentoTipo: string; descuentoValor: number }> = [];
+    const entradas: Array<{ miembroId: string; descuentoTipo: string; descuentoValor: number; motivo?: string }> = [];
     for (const j of jugadores) {
       const f = fila(j.id);
       const tieneDescuento = f.tipo !== 'ninguno';
       if (soloJugadores ? !f.incluido : !tieneDescuento) continue;
       const valor = tieneDescuento ? num(f.valor || '0') : 0;
-      if (tieneDescuento && !(valor > 0)) return setError(`Indica el descuento de ${j.nombres} ${j.apellidos}.`);
+      if (tieneDescuento && !(valor > 0)) return setError(`Indica el ${f.tipo === 'fijo' ? 'monto especial' : 'descuento'} de ${j.nombres} ${j.apellidos}.`);
       if (f.tipo === 'porcentaje' && valor > 100) return setError('Un porcentaje no puede superar 100.');
-      entradas.push({ miembroId: j.id, descuentoTipo: f.tipo, descuentoValor: valor });
+      entradas.push({ miembroId: j.id, descuentoTipo: f.tipo, descuentoValor: valor, motivo: tieneDescuento && f.motivo.trim() ? f.motivo.trim() : undefined });
     }
     setGuardando(true);
     try {
       const res = await definirDestinatariosAction(clubId, concepto.id, entradas);
       if (!res.ok) return setError(res.error);
-      mostrarToast({ tipo: 'exito', titulo: 'GUARDADO', mensaje: soloJugadores ? `${entradas.length} jugador(es) elegidos.` : `${entradas.length} beca(s) o descuento(s).` });
+      const ajustados = res.datos.cargosActualizados;
+      mostrarToast({
+        tipo: 'exito',
+        titulo: 'GUARDADO',
+        mensaje: `${soloJugadores ? `${entradas.length} jugador(es) elegidos` : `${entradas.length} monto(s) especial(es) o beca(s)`}${ajustados > 0 ? ` · ${ajustados} cargo(s) del periodo actualizados` : ''}.`,
+      });
       alGuardar(concepto.id, entradas.length);
     } finally {
       setGuardando(false);
@@ -686,16 +689,16 @@ function ModalDestinatarios({
     <ModalKancha
       abierto={Boolean(concepto)}
       alCerrar={alCerrar}
-      etiqueta={soloJugadores ? 'JUGADORES DEL CONCEPTO' : 'BECAS Y DESCUENTOS'}
+      etiqueta={soloJugadores ? 'JUGADORES DEL CONCEPTO' : 'MONTOS ESPECIALES Y BECAS'}
       titulo={concepto?.nombre ?? ''}
-      ariaLabel="Destinatarios y becas"
+      ariaLabel="Jugadores y montos"
       ancho="ancha"
       deshabilitarCerrar={guardando}
     >
       <p className="suave mt-0 text-sm">
         {soloJugadores
-          ? 'Marca los jugadores a quienes se les cobra este concepto. Opcionalmente asigna un descuento a cada uno.'
-          : 'El concepto se cobra a todos los jugadores del alcance elegido. Aquí asignas becas o descuentos a jugadores concretos; un descuento del 100% no genera cargo.'}
+          ? 'Marca los jugadores a quienes se les cobra este concepto. A cada uno puedes darle un descuento o un monto distinto.'
+          : 'Todos pagan el monto general del concepto. Aquí defines excepciones: un descuento, una beca (100% = no se cobra) o un monto especial, que puede ser mayor o menor. Se actualizan los cargos de este periodo que aún no tienen pagos; los ya abonados y los de meses anteriores no cambian.'}
       </p>
       <CajaError texto={error} />
       <div className="kancha-buscador-wrap my-2">
@@ -704,7 +707,7 @@ function ModalDestinatarios({
       </div>
 
       {cargando ? (
-        <ContenedorCarga etiqueta="Cargando jugadores"><SkeletonFilasTabla filas={4} columnas={3} /></ContenedorCarga>
+        <ContenedorCarga etiqueta="Cargando jugadores"><SkeletonFilasTabla filas={4} columnas={4} /></ContenedorCarga>
       ) : visibles.length === 0 ? (
         <div className="kancha-vacio">No hay jugadores activos para mostrar.</div>
       ) : (
@@ -714,8 +717,9 @@ function ModalDestinatarios({
               <tr>
                 {soloJugadores && <th>INCLUIR</th>}
                 <th>JUGADOR</th>
-                <th>DESCUENTO</th>
+                <th>AJUSTE</th>
                 <th>VALOR</th>
+                <th>MOTIVO</th>
               </tr>
             </thead>
             <tbody>
@@ -734,14 +738,15 @@ function ModalDestinatarios({
                     </td>
                     <td style={{ minWidth: '10rem' }}>
                       <SelectorPersonalizado
-                        ariaLabel={`Descuento de ${j.nombres}`}
+                        ariaLabel={`Ajuste de ${j.nombres}`}
                         compacto
                         valor={f.tipo}
                         alCambiar={(v) => cambiar(j.id, { tipo: v as FilaDestinatario['tipo'], incluido: f.incluido || v !== 'ninguno' })}
                         opciones={[
-                          { valor: 'ninguno', etiqueta: 'Sin descuento' },
-                          { valor: 'porcentaje', etiqueta: 'Porcentaje (%)' },
-                          { valor: 'monto', etiqueta: 'Monto fijo' },
+                          { valor: 'ninguno', etiqueta: 'Monto normal' },
+                          { valor: 'fijo', etiqueta: 'Monto especial' },
+                          { valor: 'porcentaje', etiqueta: 'Descuento (%)' },
+                          { valor: 'monto', etiqueta: 'Descuento (monto)' },
                         ]}
                       />
                     </td>
@@ -753,8 +758,20 @@ function ModalDestinatarios({
                         disabled={f.tipo === 'ninguno'}
                         value={f.valor}
                         onChange={(e) => cambiar(j.id, { valor: e.target.value })}
-                        aria-label={`Valor del descuento de ${j.nombres}`}
-                        placeholder={f.tipo === 'porcentaje' ? '25' : '5,00'}
+                        aria-label={`Valor del ajuste de ${j.nombres}`}
+                        placeholder={f.tipo === 'porcentaje' ? '25' : f.tipo === 'fijo' ? '45,00' : '5,00'}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        type="text"
+                        className="campo w-44"
+                        disabled={f.tipo === 'ninguno'}
+                        value={f.motivo}
+                        maxLength={200}
+                        onChange={(e) => cambiar(j.id, { motivo: e.target.value })}
+                        aria-label={`Motivo del ajuste de ${j.nombres}`}
+                        placeholder="Ej: categoría superior"
                       />
                     </td>
                   </tr>
@@ -1169,309 +1186,6 @@ function ModalGasto({
         <div className="kancha-modal-pie">
           <button type="button" className="boton boton-secundario boton-chico" onClick={alCerrar} disabled={guardando}>Cancelar</button>
           <BotonDeportivo type="submit" cargando={guardando} texto="Registrar gasto" textoCargando="Registrando" className="boton boton-chico" />
-        </div>
-      </form>
-    </ModalKancha>
-  );
-}
-
-// ============================================================================
-// Cómo cobramos: moneda, tasa y cuentas de cobro
-// ============================================================================
-function PanelCobro({
-  clubId,
-  tasas,
-  alCambiarTasas,
-  cuentas,
-  alCambiarCuentas,
-  hayConceptos,
-}: {
-  clubId: string;
-  tasas: ResumenTasas | null;
-  alCambiarTasas: (t: ResumenTasas) => void;
-  cuentas: CuentaCobro[];
-  alCambiarCuentas: (c: CuentaCobro[]) => void;
-  hayConceptos: boolean;
-}) {
-  const { mostrarToast } = useToast();
-  const [tasaPropia, setTasaPropia] = useState(tasas?.personalizada ? String(tasas.personalizada.promedio) : '');
-  const [guardando, setGuardando] = useState(false);
-  const [sincronizando, setSincronizando] = useState(false);
-  const [modalCuenta, setModalCuenta] = useState<{ cuenta: CuentaCobro | null } | null>(null);
-  const [cuentaPorEliminar, setCuentaPorEliminar] = useState<CuentaCobro | null>(null);
-  const [eliminando, setEliminando] = useState(false);
-
-  async function cambiarConfig(cambios: { monedaCobro?: MonedaBase; tipoTasa?: 'bcv' | 'personalizada' }) {
-    setGuardando(true);
-    const res = await actualizarConfiguracionAction(clubId, cambios);
-    setGuardando(false);
-    if (!res.ok) return mostrarToast({ tipo: 'error', titulo: 'NO SE PUDO CAMBIAR', mensaje: res.error });
-    alCambiarTasas(res.datos);
-    mostrarToast({ tipo: 'exito', titulo: 'CONFIGURACIÓN GUARDADA', mensaje: 'La forma de cobro del club fue actualizada.' });
-  }
-
-  async function guardarTasa() {
-    const valor = num(tasaPropia);
-    if (!(valor > 0)) return mostrarToast({ tipo: 'error', titulo: 'TASA NO VÁLIDA', mensaje: 'Ingresa un número mayor a cero.' });
-    setGuardando(true);
-    const res = await definirTasaPersonalizadaAction(clubId, valor);
-    setGuardando(false);
-    if (!res.ok) return mostrarToast({ tipo: 'error', titulo: 'NO SE PUDO GUARDAR', mensaje: res.error });
-    alCambiarTasas(res.datos);
-    mostrarToast({ tipo: 'exito', titulo: 'TASA DEL CLUB GUARDADA', mensaje: `${formatearTasa(valor)} Bs por ${res.datos.monedaCobro}.` });
-  }
-
-  async function sincronizar() {
-    setSincronizando(true);
-    const res = await sincronizarTasasAction(clubId);
-    setSincronizando(false);
-    if (!res.ok) return mostrarToast({ tipo: 'error', titulo: 'NO SE PUDO ACTUALIZAR', mensaje: res.error });
-    alCambiarTasas(res.datos.resumen);
-    mostrarToast({
-      tipo: res.datos.nuevas > 0 ? 'exito' : 'info',
-      titulo: res.datos.nuevas > 0 ? 'TASA ACTUALIZADA' : 'SIN NOVEDADES',
-      mensaje: res.datos.nuevas > 0 ? 'Se guardó la nueva cotización del BCV.' : 'El BCV todavía no publicó una cotización nueva.',
-    });
-  }
-
-  async function confirmarEliminarCuenta() {
-    if (!cuentaPorEliminar) return;
-    setEliminando(true);
-    const res = await eliminarCuentaAction(clubId, cuentaPorEliminar.id);
-    setEliminando(false);
-    if (!res.ok) return mostrarToast({ tipo: 'error', titulo: 'NO SE PUDO ELIMINAR', mensaje: res.error });
-    alCambiarCuentas(cuentas.filter((c) => c.id !== cuentaPorEliminar.id));
-    setCuentaPorEliminar(null);
-  }
-
-  const oficial = (m: MonedaBase) => tasas?.oficiales[m] ?? null;
-
-  return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      {/* Moneda y tasa */}
-      <div className="flex flex-col gap-3 border border-[var(--borde)] p-4">
-        <span className="kancha-panel__etiqueta">MONEDA Y TASA DE CAMBIO</span>
-        {!tasas ? (
-          <div className="kancha-vacio">No se pudo cargar la configuración.</div>
-        ) : (
-          <>
-            {tasas.sinTasa && <div className="aviso" role="alert">No hay una tasa vigente. {tasas.tipoTasa === 'personalizada' ? 'Define la tasa del club.' : 'Pulsa «Actualizar tasa ahora».'}</div>}
-            {tasas.desactualizada && !tasas.sinTasa && <div className="aviso" role="alert">La tasa del BCV lleva varios días sin actualizarse.</div>}
-
-            <label className="text-sm">
-              El club cobra en
-              <SelectorPersonalizado
-                ariaLabel="Moneda de cobro"
-                valor={tasas.monedaCobro}
-                alCambiar={(v) => v !== tasas.monedaCobro && void cambiarConfig({ monedaCobro: v as MonedaBase })}
-                deshabilitado={guardando}
-                opciones={[{ valor: 'USD', etiqueta: 'Dólares ($)' }, { valor: 'EUR', etiqueta: 'Euros (€)' }]}
-              />
-              {hayConceptos && <small className="suave">No se puede cambiar mientras haya cargos pendientes o parciales.</small>}
-            </label>
-
-            <label className="text-sm">
-              Tasa para convertir a bolívares
-              <SelectorPersonalizado
-                ariaLabel="Tipo de tasa"
-                valor={tasas.tipoTasa}
-                alCambiar={(v) => v !== tasas.tipoTasa && void cambiarConfig({ tipoTasa: v as 'bcv' | 'personalizada' })}
-                deshabilitado={guardando}
-                opciones={[{ valor: 'bcv', etiqueta: 'Tasa oficial del BCV' }, { valor: 'personalizada', etiqueta: 'Tasa del club (personalizada)' }]}
-              />
-            </label>
-
-            <div className="flex flex-wrap items-end gap-2 text-sm">
-              <label className="flex-1">
-                Tasa del club (Bs. por {tasas.monedaCobro})
-                <input type="text" inputMode="decimal" className="campo mt-1 w-full" value={tasaPropia} onChange={(e) => setTasaPropia(e.target.value)} placeholder="Ej: 950,00" />
-              </label>
-              <button type="button" className="boton boton-secundario boton-chico" onClick={guardarTasa} disabled={guardando}>Guardar tasa</button>
-            </div>
-            {tasas.personalizada && <small className="suave">Última tasa del club: {formatearTasa(tasas.personalizada.promedio)} Bs · {formatearFechaHora(tasas.personalizada.vigenteDesde)}</small>}
-
-            <div className="border-t border-[var(--borde)] pt-3">
-              <span className="kancha-panel__etiqueta">TASA OFICIAL DEL BCV</span>
-              <ul className="m-0 mt-1 list-none p-0 text-sm">
-                {(['USD', 'EUR'] as MonedaBase[]).map((m) => (
-                  <li key={m} className="flex justify-between gap-2">
-                    <span>1 {m === 'USD' ? 'dólar' : 'euro'}</span>
-                    <strong>{oficial(m) ? `${formatearTasa(oficial(m)!.promedio)} Bs` : 'Sin datos'}</strong>
-                    <small className="suave">{oficial(m) ? `vigente ${formatearFechaCorta(oficial(m)!.vigenteDesde)}` : ''}</small>
-                  </li>
-                ))}
-              </ul>
-              <p className="suave mb-2 text-xs">Se actualiza sola cada noche (9:00 p. m., hora de Venezuela) desde ve.dolarapi.com.</p>
-              <button type="button" className="boton boton-secundario boton-chico" onClick={sincronizar} disabled={sincronizando}>
-                {sincronizando ? 'Actualizando…' : 'Actualizar tasa ahora'}
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* Cuentas de cobro */}
-      <div className="flex flex-col gap-3 border border-[var(--borde)] p-4">
-        <div className="flex items-center justify-between gap-2">
-          <span className="kancha-panel__etiqueta">CUENTAS DE COBRO</span>
-          <button type="button" className="boton boton-chico kancha-btn-crear-rapido" onClick={() => setModalCuenta({ cuenta: null })}>+ Agregar cuenta</button>
-        </div>
-        <p className="suave m-0 text-sm">Los jugadores ven estas cuentas para saber a dónde pagar.</p>
-        {cuentas.length === 0 ? (
-          <div className="kancha-vacio">Aún no hay cuentas. Agrega tu pago móvil, transferencia, Zelle o efectivo.</div>
-        ) : (
-          <ul className="m-0 flex list-none flex-col gap-2 p-0">
-            {cuentas.map((c) => (
-              <li key={c.id} className="flex items-start justify-between gap-2 border border-[var(--borde)] bg-[var(--fondo)] p-2.5 text-sm">
-                <div className="flex flex-col gap-0.5">
-                  <span className="flex items-center gap-2">
-                    <strong>{ETIQUETA_METODO[c.metodo]}</strong>
-                    {!c.activa && <span className="kancha-badge alerta">INACTIVA</span>}
-                  </span>
-                  <span>{c.titular}{c.banco ? ` · ${c.banco}` : ''}</span>
-                  <span className="suave">{c.identificador}{c.documentoTitular ? ` · ${c.documentoTitular}` : ''}</span>
-                  {c.instrucciones && <small className="suave">{c.instrucciones}</small>}
-                </div>
-                <div className="kancha-tabla__acciones">
-                  <button type="button" className="kancha-btn-icono" title="Editar" aria-label={`Editar cuenta ${c.titular}`} onClick={() => setModalCuenta({ cuenta: c })}><IconoEditar /></button>
-                  <button type="button" className="kancha-btn-icono peligro" title="Eliminar" aria-label={`Eliminar cuenta ${c.titular}`} onClick={() => setCuentaPorEliminar(c)}><IconoEliminar /></button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      <ModalCuenta
-        datos={modalCuenta}
-        clubId={clubId}
-        alCerrar={() => setModalCuenta(null)}
-        alGuardar={(c) => {
-          alCambiarCuentas(cuentas.some((x) => x.id === c.id) ? cuentas.map((x) => (x.id === c.id ? c : x)) : [...cuentas, c]);
-          setModalCuenta(null);
-        }}
-      />
-      <ModalConfirmacion
-        abierto={Boolean(cuentaPorEliminar)}
-        alCerrar={() => setCuentaPorEliminar(null)}
-        alConfirmar={confirmarEliminarCuenta}
-        titulo="Eliminar cuenta de cobro"
-        mensaje={<>¿Eliminar la cuenta de <strong>{cuentaPorEliminar?.titular}</strong>? Los jugadores dejarán de verla.</>}
-        textoConfirmar="Eliminar"
-        textoCargando="Eliminando"
-        cargando={eliminando}
-        variante="peligro"
-      />
-    </div>
-  );
-}
-
-function ModalCuenta({
-  datos,
-  clubId,
-  alCerrar,
-  alGuardar,
-}: {
-  datos: { cuenta: CuentaCobro | null } | null;
-  clubId: string;
-  alCerrar: () => void;
-  alGuardar: (c: CuentaCobro) => void;
-}) {
-  const { mostrarToast } = useToast();
-  const [metodo, setMetodo] = useState<MetodoPago>('pago_movil');
-  const [titular, setTitular] = useState('');
-  const [banco, setBanco] = useState('');
-  const [identificador, setIdentificador] = useState('');
-  const [documento, setDocumento] = useState('');
-  const [instrucciones, setInstrucciones] = useState('');
-  const [activa, setActiva] = useState(true);
-  const [guardando, setGuardando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const editando = datos?.cuenta ?? null;
-
-  useEffect(() => {
-    if (!datos) return;
-    const c = datos.cuenta;
-    setMetodo(c?.metodo ?? 'pago_movil');
-    setTitular(c?.titular ?? '');
-    setBanco(c?.banco ?? '');
-    setIdentificador(c?.identificador ?? '');
-    setDocumento(c?.documentoTitular ?? '');
-    setInstrucciones(c?.instrucciones ?? '');
-    setActiva(c?.activa ?? true);
-    setError(null);
-  }, [datos]);
-
-  async function enviar(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    if (!titular.trim()) return setError('Indica el titular de la cuenta.');
-    if (!identificador.trim()) return setError('Indica el teléfono, la cuenta o el correo para pagar.');
-    setGuardando(true);
-    try {
-      const res = await guardarCuentaAction(clubId, editando?.id ?? null, {
-        metodo,
-        titular: titular.trim(),
-        banco: banco.trim() || undefined,
-        identificador: identificador.trim(),
-        documentoTitular: documento.trim() || undefined,
-        instrucciones: instrucciones.trim() || undefined,
-        activa,
-      });
-      if (!res.ok) return setError(res.error);
-      mostrarToast({ tipo: 'exito', titulo: editando ? 'CUENTA ACTUALIZADA' : 'CUENTA AGREGADA', mensaje: res.datos.titular });
-      alGuardar(res.datos);
-    } finally {
-      setGuardando(false);
-    }
-  }
-
-  return (
-    <ModalKancha abierto={Boolean(datos)} alCerrar={alCerrar} etiqueta="CÓMO COBRAMOS" titulo={editando ? 'Editar cuenta de cobro' : 'Nueva cuenta de cobro'} ariaLabel="Cuenta de cobro" ancho="ancha" deshabilitarCerrar={guardando}>
-      <form onSubmit={enviar} className="formulario" noValidate>
-        <CajaError texto={error} />
-        <div className="par">
-          <label>
-            Método
-            <SelectorPersonalizado
-              ariaLabel="Método de cobro"
-              valor={metodo}
-              alCambiar={(v) => setMetodo(v as MetodoPago)}
-              opciones={(Object.keys(ETIQUETA_METODO) as MetodoPago[]).map((m) => ({ valor: m, etiqueta: ETIQUETA_METODO[m] }))}
-            />
-          </label>
-          <label>
-            Titular *
-            <input type="text" value={titular} onChange={(e) => setTitular(e.target.value)} maxLength={120} autoFocus />
-          </label>
-        </div>
-        <div className="par">
-          <label>
-            Banco (opcional)
-            <input type="text" value={banco} onChange={(e) => setBanco(e.target.value)} maxLength={80} />
-          </label>
-          <label>
-            {metodo === 'pago_movil' ? 'Teléfono *' : metodo === 'zelle' ? 'Correo de Zelle *' : metodo === 'efectivo' ? 'Dónde pagar *' : 'Nº de cuenta o dato *'}
-            <input type="text" value={identificador} onChange={(e) => setIdentificador(e.target.value)} maxLength={120} />
-          </label>
-        </div>
-        <div className="par">
-          <label>
-            Cédula o RIF del titular (opcional)
-            <input type="text" value={documento} onChange={(e) => setDocumento(e.target.value)} maxLength={40} />
-          </label>
-          <label>
-            Instrucciones (opcional)
-            <input type="text" value={instrucciones} onChange={(e) => setInstrucciones(e.target.value)} maxLength={300} />
-          </label>
-        </div>
-        <label className="kancha-check-compacto">
-          <input type="checkbox" checked={activa} onChange={(e) => setActiva(e.target.checked)} />
-          <span>Cuenta activa (visible para los jugadores)</span>
-        </label>
-        <div className="kancha-modal-pie">
-          <button type="button" className="boton boton-secundario boton-chico" onClick={alCerrar} disabled={guardando}>Cancelar</button>
-          <BotonDeportivo type="submit" cargando={guardando} texto={editando ? 'Guardar cambios' : 'Agregar cuenta'} textoCargando="Guardando" className="boton boton-chico" />
         </div>
       </form>
     </ModalKancha>

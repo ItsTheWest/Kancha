@@ -162,7 +162,7 @@ export function GestorPagos({ clubId, estadisticasIniciales, pagosIniciales, tas
           {tasas.sinTasa
             ? 'No hay una tasa de cambio vigente: no se podrán registrar pagos en bolívares.'
             : 'La tasa del BCV lleva varios días sin actualizarse.'}{' '}
-          <Link href="/pagos/conceptos">Revisa «Cómo cobramos»</Link>.
+          <Link href="/pagos/cobro">Revisa «Cuentas y tasas»</Link>.
         </div>
       )}
 

@@ -57,6 +57,7 @@ function consulta(filtros: Record<string, string | number | boolean | undefined>
 const refrescar = () => {
   revalidatePath('/pagos');
   revalidatePath('/pagos/conceptos');
+  revalidatePath('/pagos/cobro');
 };
 
 // ----------------------------------------------------------------------------
@@ -216,9 +217,9 @@ export async function eliminarConceptoAction(clubId: string, conceptoId: string)
 export async function definirDestinatariosAction(
   clubId: string,
   conceptoId: string,
-  destinatarios: Array<{ miembroId: string; descuentoTipo?: string; descuentoValor?: number }>,
-): Promise<Resultado<Destinatario[]>> {
-  const r = await llamar<Destinatario[]>(`/clubes/${clubId}/pagos/conceptos/${conceptoId}/destinatarios`, {
+  destinatarios: Array<{ miembroId: string; descuentoTipo?: string; descuentoValor?: number; motivo?: string }>,
+): Promise<Resultado<{ destinatarios: Destinatario[]; cargosActualizados: number }>> {
+  const r = await llamar<{ destinatarios: Destinatario[]; cargosActualizados: number }>(`/clubes/${clubId}/pagos/conceptos/${conceptoId}/destinatarios`, {
     metodo: 'PUT',
     cuerpo: { destinatarios },
   });

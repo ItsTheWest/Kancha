@@ -186,7 +186,7 @@ body:has(.kancha-shell) {
   margin-top: 0.15rem;
 }
 
-input,
+input:where(:not([type='checkbox']):not([type='radio'])),
 select {
   width: 100%;
   padding: 0.72rem 0.85rem;
@@ -5022,6 +5022,7 @@ input[type='month'] {
   color: var(--texto);
 }
 
+.kancha-buscador-wrap .kancha-buscador,
 .kancha-crud-filtros .kancha-buscador {
   width: 100%;
   max-width: none;
@@ -6412,4 +6413,41 @@ input[type='month'] {
   min-height: 0;
   display: flex;
   flex-direction: column;
+}
+
+/* Casillas dentro de formularios: en línea y alineadas a la izquierda (el estilo de .formulario label las apilaba). */
+.formulario label.kancha-check-compacto,
+.formulario label.kancha-check-principal {
+  display: inline-flex;
+  grid-template-columns: none;
+  justify-self: start;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--texto);
+}
+
+.formulario label.kancha-check-compacto input,
+.formulario label.kancha-check-principal input {
+  width: auto;
+  flex-shrink: 0;
+}
+
+/* Encabezado de sección dentro de un formulario largo. */
+.kancha-form-seccion {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.35rem 0 -0.25rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--texto-suave);
+  text-transform: uppercase;
+}
+
+.kancha-form-seccion::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--borde);
 }

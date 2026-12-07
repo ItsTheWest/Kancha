@@ -67,8 +67,9 @@ export interface ConceptoPago {
 export interface Destinatario {
   conceptoId: string;
   miembroId: string;
-  descuentoTipo: 'ninguno' | 'porcentaje' | 'monto';
+  descuentoTipo: 'ninguno' | 'porcentaje' | 'monto' | 'fijo';
   descuentoValor: number;
+  motivo: string | null;
 }
 
 export interface CargoPago {
@@ -87,6 +88,7 @@ export interface CargoPago {
   saldoBase: number;
   emitidoEn: string;
   fechaVencimiento: string | null;
+  notaAjuste: string | null;
   estado: EstadoCargo;
   vencido: boolean;
 }
@@ -294,7 +296,7 @@ const MENSAJES: Record<string, string> = {
   miembro_requerido: 'Elige el jugador que realizó el pago.',
   destinatario_duplicado: 'Hay jugadores repetidos en la lista.',
   porcentaje_invalido: 'El porcentaje de descuento no puede superar 100.',
-  descuento_invalido: 'Indica un valor de descuento mayor a cero.',
+  descuento_invalido: 'Indica un valor mayor a cero para el descuento o el monto especial.',
   cargo_cerrado: 'El cargo ya está pagado o anulado.',
   cargo_ya_anulado: 'El cargo ya estaba anulado.',
   cargo_con_pagos: 'El cargo ya recibió pagos. Revierte primero esos pagos.',

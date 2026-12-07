@@ -6,7 +6,6 @@ import { requerirSesion } from '../../../../lib/sesion';
 import { obtenerCategoriasClub, obtenerMisClubes, obtenerPlantillaClub } from '../../../acciones/clubes';
 import {
   obtenerConceptosClub,
-  obtenerCuentasCobro,
   obtenerGastosClub,
   obtenerResumenTasas,
 } from '../../../acciones/pagos';
@@ -19,7 +18,7 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-const PESTANAS: PestanaConceptos[] = ['generales', 'jugadores', 'gastos', 'cobro'];
+const PESTANAS: PestanaConceptos[] = ['generales', 'jugadores', 'gastos'];
 
 export default async function PaginaConceptos({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   await requerirSesion();
@@ -35,10 +34,9 @@ export default async function PaginaConceptos({ searchParams }: { searchParams: 
     clubActivo.esPropietario || clubActivo.roles.some((r) => r === 'Administrador' || r === 'Tesorero');
   if (!puedeGestionar) redirect('/');
 
-  const [conceptos, tasas, cuentas, gastos, categorias, plantilla] = await Promise.all([
+  const [conceptos, tasas, gastos, categorias, plantilla] = await Promise.all([
     obtenerConceptosClub(clubActivo.id),
     obtenerResumenTasas(clubActivo.id),
-    obtenerCuentasCobro(clubActivo.id),
     obtenerGastosClub(clubActivo.id, { porPagina: 10 }),
     obtenerCategoriasClub(clubActivo.id),
     obtenerPlantillaClub(clubActivo.id),
@@ -51,8 +49,7 @@ export default async function PaginaConceptos({ searchParams }: { searchParams: 
         clubId={clubActivo.id}
         pestanaInicial={PESTANAS.includes(tab as PestanaConceptos) ? (tab as PestanaConceptos) : 'generales'}
         conceptosIniciales={conceptos}
-        tasasIniciales={tasas}
-        cuentasIniciales={cuentas}
+        tasas={tasas}
         gastosIniciales={gastos}
         categorias={categorias}
         jugadores={jugadores}
