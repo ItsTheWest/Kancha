@@ -1,8 +1,8 @@
 import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
-import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { createHash } from 'node:crypto';
-import { claveUsuario, extensionDe, type CarpetaJugador } from './claves';
+import { claveJugador, claveUsuario, extensionDe, type CarpetaJugador } from './claves';
 import { archivos, type DatosOcr } from '../database/schema';
 import { DB, type Database } from '../database/database.module';
 import { PROPOSITOS_DOCUMENTO, type SubirDocumentoDto } from './dto/subir-documento.dto';
@@ -19,6 +19,7 @@ function coincideFirma(buffer: Buffer, tipoMime: string): boolean {
   if (tipoMime === 'image/webp') {
     return buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP';
   }
+  if (tipoMime === 'application/pdf') return buffer.toString('ascii', 0, 4) === '%PDF';
   return false;
 }
 
@@ -137,6 +138,50 @@ export class StorageService {
     );
 
     return { urlPublica, cedulasDetectadas: datosOcr?.cedulas ?? null };
+  }
+
+  /**
+   * Sube un archivo a la carpeta de un jugador (documentos o comprobantes de pago)
+   * validando su firma real. La autorización la resuelve quien llama.
+   */
+  async subirArchivoJugador(
+    usuarioId: string,
+    clubId: string,
+    miembroId: string,
+    carpeta: CarpetaJugador,
+    archivo: { nombreArchivo: string; tipoMime: string; contenidoBase64: string },
+  ) {
+    const buffer = Buffer.from(archivo.contenidoBase64, 'base64');
+    if (buffer.length === 0 || buffer.length > TAMANO_MAXIMO_DOCUMENTO) {
+      throw new BadRequestException('El archivo está vacío o supera el tamaño máximo de 7 MB.');
+    }
+    if (!coincideFirma(buffer, archivo.tipoMime)) {
+      throw new BadRequestException('El archivo no es una imagen o PDF válido.');
+    }
+
+    const extension = extensionDe(
+      archivo.nombreArchivo,
+      archivo.tipoMime === 'application/pdf' ? 'pdf' : 'jpg',
+    );
+    const proposito = carpeta === 'comprobantes' ? 'comprobante_pago' : 'documento_jugador';
+    const resultado = await this.subirDirecto(
+      usuarioId,
+      buffer,
+      archivo.nombreArchivo,
+      archivo.tipoMime,
+      proposito,
+      { clave: claveJugador(clubId, miembroId, carpeta, extension), clubId, miembroId, carpeta },
+    );
+    return resultado;
+  }
+
+  async eliminarObjeto(clave: string): Promise<void> {
+    if (!this.s3Client) return;
+    try {
+      await this.s3Client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: clave }));
+    } catch (error) {
+      this.logger.warn(`[Storage] No se pudo borrar ${clave} de R2: ${(error as Error).message}`);
+    }
   }
 
   async subirDirecto(
