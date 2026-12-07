@@ -6404,3 +6404,12 @@ input[type='month'] {
     opacity: 0.5;
   }
 }
+
+/* El contenedor de carga debe comportarse como el <main> que reemplaza: ocupar todo el ancho y alto. */
+.kancha-carga {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}

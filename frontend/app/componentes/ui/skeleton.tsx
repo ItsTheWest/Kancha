@@ -34,7 +34,13 @@ export function ContenedorCarga({
   style?: CSSProperties;
 }) {
   return (
-    <div role="status" aria-busy="true" aria-live="polite" className={className} style={style}>
+    <div
+      role="status"
+      aria-busy="true"
+      aria-live="polite"
+      className={`kancha-carga ${className ?? ""}`.trim()}
+      style={style}
+    >
       <span className="sr-only">{etiqueta}…</span>
       {children}
     </div>
