@@ -294,3 +294,14 @@ export function IconoArchivo(props: IconoProps) {
     </svg>
   );
 }
+
+export function IconoPagos(props: IconoProps) {
+  return (
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...props}>
+      <rect x="2.5" y="6" width="19" height="13" rx="2" />
+      <path d="M2.5 10h19" />
+      <circle cx="16.5" cy="14.5" r="1.6" />
+      <path d="M5.5 3.5h11" />
+    </svg>
+  );
+}

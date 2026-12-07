@@ -12,6 +12,7 @@ import {
   IconoInicio,
   IconoKanchaK,
   IconoLuna,
+  IconoPagos,
   IconoPaleta,
   IconoPerfil,
   IconoSalir,
@@ -34,10 +35,11 @@ interface ShellPrivadoProps {
 
 const CLAVE_TEMA_MODO = 'kancha-tema-sistema';
 
-type SeccionTablero = 'inicio' | 'club' | 'torneo' | 'perfil';
+type SeccionTablero = 'inicio' | 'club' | 'pagos' | 'torneo' | 'perfil';
 
 function detectarSeccion(ruta: string): SeccionTablero {
   if (ruta.startsWith('/clubes')) return 'club';
+  if (ruta.startsWith('/pagos')) return 'pagos';
   if (ruta.startsWith('/torneos')) return 'torneo';
   if (ruta.startsWith('/perfil')) return 'perfil';
   return 'inicio';
@@ -47,6 +49,8 @@ function tituloPorSeccion(seccion: SeccionTablero): string {
   switch (seccion) {
     case 'club':
       return 'MI CLUB';
+    case 'pagos':
+      return 'PAGOS';
     case 'torneo':
       return 'TORNEOS';
     case 'perfil':
@@ -130,6 +134,12 @@ export function ShellPrivado({
         clubActivo?.roles.includes('Entrenador'),
     );
 
+  // Cobros y pagos: administrador, tesorero y propietario del club.
+  const esGestorDePagos = Boolean(
+    clubActivo &&
+      (clubActivo.esPropietario || clubActivo.roles.some((r) => r === 'Administrador' || r === 'Tesorero')),
+  );
+
   const seccionActiva = detectarSeccion(ruta);
   const tituloHeader = tituloPorSeccion(seccionActiva);
 
@@ -143,9 +153,14 @@ export function ShellPrivado({
             etiqueta: 'MI CLUB',
             Icono: IconoClub,
           },
+          ...(esGestorDePagos
+            ? [{ id: 'pagos' as const, href: '/pagos', etiqueta: 'PAGOS', Icono: IconoPagos }]
+            : []),
           { id: 'torneo' as const, href: '/torneos', etiqueta: 'TORNEO', Icono: IconoTrofeo },
         ]
-      : []),
+      : esGestorDePagos
+        ? [{ id: 'pagos' as const, href: '/pagos', etiqueta: 'PAGOS', Icono: IconoPagos }]
+        : []),
     { id: 'perfil' as const, href: '/perfil', etiqueta: 'PERFIL', Icono: IconoPerfil },
   ];
 
@@ -178,6 +193,10 @@ export function ShellPrivado({
             : []),
         ]
       : [{ href: '/clubes/nuevo', etiqueta: 'CREAR MI CLUB', activo: ruta.startsWith('/clubes/nuevo') }],
+    pagos: [
+      { href: '/pagos', etiqueta: 'PAGOS DE JUGADORES', activo: ruta === '/pagos' },
+      { href: '/pagos/conceptos', etiqueta: 'CONCEPTOS DE PAGOS', activo: ruta.startsWith('/pagos/conceptos') },
+    ],
     torneo: [
       { href: '/torneos', etiqueta: 'COMPETENCIAS', activo: ruta === '/torneos' },
       { href: '/torneos?tab=fixture', etiqueta: 'FIXTURE', activo: false },

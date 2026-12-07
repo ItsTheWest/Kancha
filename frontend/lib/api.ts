@@ -157,7 +157,7 @@ export interface RespuestaApi<T> {
 }
 
 interface Opciones {
-  metodo?: 'GET' | 'POST' | 'DELETE' | 'PATCH';
+  metodo?: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH';
   token?: string;
   cuerpo?: unknown;
   ip?: string;
