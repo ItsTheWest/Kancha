@@ -19,6 +19,7 @@ import {
   rolesClub,
   usuarios,
 } from '../database/schema';
+import { StorageService } from '../storage/storage.service';
 import { ClubesService } from './clubes.service';
 import type { ActualizarMiembroDto } from './dto/actualizar-miembro.dto';
 import type { CrearMiembroManualDto } from './dto/crear-miembro-manual.dto';
@@ -40,6 +41,7 @@ export class MiembrosService {
   constructor(
     @Inject(DB) private readonly db: Database,
     private readonly clubesService: ClubesService,
+    private readonly storage: StorageService,
   ) {}
 
   private async resolverCategoriaId(clubId: string, categoriaId?: string): Promise<string | null> {
@@ -114,6 +116,7 @@ export class MiembrosService {
         usuarioCodigoPublico: usuarios.codigoPublico,
         usuarioAvatarUrl: usuarios.avatarUrl,
         fotoClubUrl: fotoClub.urlPublica,
+        fotoClubClave: fotoClub.clave,
         usuarioEstadoVerificacion: usuarios.estadoVerificacion,
         rolNombre: rolesClub.nombre,
       })
@@ -148,6 +151,8 @@ export class MiembrosService {
           // La foto de la cuenta del jugador manda; la de plantilla es el respaldo.
           avatarUrl: f.usuarioAvatarUrl ?? f.fotoClubUrl ?? null,
           fotoClubUrl: f.fotoClubUrl ?? null,
+          _fotoClave: f.fotoClubClave ?? null,
+          _avatarPropio: Boolean(f.usuarioAvatarUrl),
           vinculado,
           verificado: f.usuarioEstadoVerificacion === 'verificado',
           esCreador: Boolean(f.usuarioId && f.usuarioId === club.creadorId),
@@ -159,6 +164,19 @@ export class MiembrosService {
         mapa.get(f.id).roles.push(f.rolNombre);
       }
     }
+
+    // El bucket es privado: la foto de plantilla se sirve con URL firmada temporal.
+    await Promise.all(
+      Array.from(mapa.values()).map(async (m) => {
+        if (m._fotoClave) {
+          const url = await this.storage.urlLectura(m._fotoClave, m.fotoClubUrl);
+          m.fotoClubUrl = url;
+          if (!m._avatarPropio) m.avatarUrl = url;
+        }
+        delete m._fotoClave;
+        delete m._avatarPropio;
+      }),
+    );
 
     const rolesDisponibles = await this.db
       .select({ id: rolesClub.id, nombre: rolesClub.nombre, descripcion: rolesClub.descripcion })

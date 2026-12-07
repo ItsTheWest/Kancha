@@ -163,18 +163,22 @@ export class ArchivosClubService {
         tipoMime: archivos.tipoMime,
         tamanoBytes: archivos.tamanoBytes,
         urlPublica: archivos.urlPublica,
+        clave: archivos.clave,
         creadoEn: archivos.creadoEn,
       })
       .from(archivos)
       .where(and(...condiciones))
       .orderBy(desc(archivos.creadoEn));
 
-    return filas.map((f) => ({
+    return Promise.all(
+      filas.map(async ({ clave, ...f }) => ({
       ...f,
+      urlPublica: await this.storage.urlLectura(clave, f.urlPublica),
       // Los documentos de identidad de la cuenta no tienen `carpeta`: viven en documentos.
       carpeta: f.carpeta ?? ('documentos' as const),
       nombre: f.nombre ?? f.proposito.replace(/_/g, ' '),
-    }));
+      })),
+    );
   }
 
   async subirArchivo(
@@ -186,14 +190,14 @@ export class ArchivosClubService {
     const miembro = await this.obtenerMiembro(clubId, miembroId);
     await this.asegurarAccesoJugador(clubId, miembro, usuarioId);
 
-    const { urlPublica } = await this.storage.subirArchivoJugador(
+    const { clave, urlPublica: urlGuardada } = await this.storage.subirArchivoJugador(
       usuarioId,
       clubId,
       miembroId,
       dto.carpeta,
       dto,
     );
-    return { urlPublica };
+    return { urlPublica: await this.storage.urlLectura(clave, urlGuardada) };
   }
 
   /**
@@ -234,7 +238,7 @@ export class ArchivosClubService {
       await this.db.delete(archivos).where(eq(archivos.id, anterior.id));
       await this.storage.eliminarObjeto(anterior.clave);
     }
-    return { urlPublica: nueva.urlPublica };
+    return { urlPublica: await this.storage.urlLectura(nueva.clave, nueva.urlPublica) };
   }
 
   async eliminarArchivo(clubId: string, archivoId: string, usuarioId: string) {

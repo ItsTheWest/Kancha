@@ -1,5 +1,5 @@
 import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
-import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { createHash } from 'node:crypto';
 import { claveJugador, claveUsuario, extensionDe, type CarpetaJugador } from './claves';
@@ -175,6 +175,20 @@ export class StorageService {
       { clave: claveJugador(clubId, miembroId, carpeta, extension), clubId, miembroId, carpeta },
     );
     return resultado;
+  }
+
+  /**
+   * URL para ver un archivo. Los archivos del club (cédulas, comprobantes, fotos) viven en
+   * un bucket privado: se firma una URL de lectura temporal. Si hay un dominio público
+   * configurado (R2_PUBLIC_URL) se usa ese; sin R2 se devuelve la URL guardada.
+   */
+  async urlLectura(clave: string, respaldo: string): Promise<string> {
+    const dominioPublico = process.env.R2_PUBLIC_URL?.replace(/\/$/, '');
+    if (dominioPublico) return `${dominioPublico}/${clave}`;
+    if (!this.s3Client) return respaldo;
+    return getSignedUrl(this.s3Client, new GetObjectCommand({ Bucket: this.bucket, Key: clave }), {
+      expiresIn: 6 * 60 * 60,
+    });
   }
 
   async eliminarObjeto(clave: string): Promise<void> {
