@@ -56,6 +56,7 @@ function consulta(filtros: Record<string, string | number | boolean | undefined>
 
 const refrescar = () => {
   revalidatePath('/pagos');
+  revalidatePath('/pagos/registrar');
   revalidatePath('/pagos/conceptos');
   revalidatePath('/pagos/cobro');
 };
@@ -268,6 +269,7 @@ export interface EntradaPago {
   montoPagado: number;
   referencia?: string;
   fechaPago?: string;
+  cargoIds?: string[];
   notas?: string;
   aprobar?: boolean;
   tasaManual?: number;

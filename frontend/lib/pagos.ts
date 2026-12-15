@@ -80,9 +80,12 @@ export interface CargoPago {
   categoriaNombre: string;
   conceptoId: string;
   conceptoNombre: string;
+  conceptoFrecuencia?: Frecuencia;
+  conceptoTipo?: ConceptoPago['tipo'];
   descripcion: string;
   periodo: string;
   moneda: MonedaBase;
+  montoBrutoBase?: number;
   montoBase: number;
   descuentoBase: number;
   montoPagadoBase: number;
@@ -252,6 +255,53 @@ export const ETIQUETA_CATEGORIA_GASTO: Record<CategoriaGasto, string> = {
   otro: 'Otro',
 };
 
+const MESES_LARGO = [
+  'Enero',
+  'Febrero',
+  'Marzo',
+  'Abril',
+  'Mayo',
+  'Junio',
+  'Julio',
+  'Agosto',
+  'Septiembre',
+  'Octubre',
+  'Noviembre',
+  'Diciembre',
+];
+
+export function formatearPeriodoCargo(periodo: string, frecuencia?: Frecuencia): string {
+  if (periodo === 'unico' || frecuencia === 'unico') return 'Cargo único';
+  const mensual = /^(\d{4})-(\d{2})$/.exec(periodo);
+  if (mensual) {
+    const mes = Number(mensual[2]);
+    const nombreMes = MESES_LARGO[mes - 1];
+    if (nombreMes) return `${nombreMes} ${mensual[1]}`;
+  }
+  const semanal = /^(\d{4})-W(\d{2})$/.exec(periodo);
+  if (semanal) return `Semana ${Number(semanal[2])} · ${semanal[1]}`;
+  const trimestral = /^(\d{4})-T(\d)$/.exec(periodo);
+  if (trimestral) return `Trimestre ${trimestral[2]} · ${trimestral[1]}`;
+  if (/^\d{4}$/.test(periodo)) return `Año ${periodo}`;
+  return periodo;
+}
+
+export function resolverTasaPago(params: {
+  monedaPago: MonedaPago;
+  monedaBase: MonedaBase;
+  tasaBaseEnBs: number | null;
+  oficiales: { USD: number | null; EUR: number | null };
+  tasaManual?: number;
+}): number | null {
+  const { monedaPago, monedaBase, tasaBaseEnBs, oficiales, tasaManual } = params;
+  if (monedaPago === monedaBase) return 1;
+  if (tasaManual && tasaManual > 0) return tasaManual;
+  if (monedaPago === 'VES') return tasaBaseEnBs && tasaBaseEnBs > 0 ? tasaBaseEnBs : null;
+  const origen = oficiales[monedaPago];
+  const destino = oficiales[monedaBase];
+  return origen && destino ? destino / origen : null;
+}
+
 /**
  * Vista previa del equivalente en moneda base de un pago, con las mismas reglas que el servidor.
  * Devuelve null si falta una tasa.
@@ -264,19 +314,60 @@ export function convertirABase(params: {
   oficiales: { USD: number | null; EUR: number | null };
   tasaManual?: number;
 }): { montoBase: number; tasa: number } | null {
-  const { monto, monedaPago, monedaBase } = params;
+  const { monto } = params;
   if (!(monto > 0)) return null;
-  let tasa: number | null;
-  if (monedaPago === monedaBase) tasa = 1;
-  else if (params.tasaManual && params.tasaManual > 0) tasa = params.tasaManual;
-  else if (monedaPago === 'VES') tasa = params.tasaBaseEnBs;
-  else {
-    const origen = params.oficiales[monedaPago];
-    const destino = params.oficiales[monedaBase];
-    tasa = origen && destino ? destino / origen : null;
-  }
+  const tasa = resolverTasaPago(params);
   if (!tasa || tasa <= 0) return null;
   return { montoBase: Math.round((monto / tasa) * 100) / 100, tasa };
+}
+
+export function convertirDesdeBase(params: {
+  montoBase: number;
+  monedaPago: MonedaPago;
+  monedaBase: MonedaBase;
+  tasaBaseEnBs: number | null;
+  oficiales: { USD: number | null; EUR: number | null };
+  tasaManual?: number;
+}): number | null {
+  if (!(params.montoBase > 0)) return null;
+  const tasa = resolverTasaPago(params);
+  if (!tasa || tasa <= 0) return null;
+  return Math.round(params.montoBase * tasa * 100) / 100;
+}
+
+/** Misma lógica que `repartirPago` del servidor para previsualizar en tiempo real. */
+export function simularRepartoCargos(
+  montoBase: number,
+  cargos: CargoPago[],
+  sugeridos: string[] = [],
+): { aplicaciones: Record<string, number>; sobrante: number } {
+  const aCent = (v: number) => Math.round(v * 100);
+  let restante = aCent(montoBase);
+  const aplicaciones: Record<string, number> = {};
+  if (restante <= 0) return { aplicaciones, sobrante: 0 };
+
+  const abiertos = cargos.filter((c) => c.estado === 'pendiente' || c.estado === 'parcial');
+  const sugeridosSet = new Set(sugeridos);
+  const porSugerencia = sugeridos
+    .map((id) => abiertos.find((c) => c.id === id))
+    .filter((c): c is CargoPago => Boolean(c));
+  const resto = abiertos
+    .filter((c) => !sugeridosSet.has(c.id))
+    .sort((a, b) => {
+      const fa = a.fechaVencimiento ?? a.emitidoEn;
+      const fb = b.fechaVencimiento ?? b.emitidoEn;
+      return fa < fb ? -1 : fa > fb ? 1 : a.emitidoEn < b.emitidoEn ? -1 : a.emitidoEn > b.emitidoEn ? 1 : 0;
+    });
+
+  for (const cargo of [...porSugerencia, ...resto]) {
+    if (restante <= 0) break;
+    const saldo = aCent(cargo.saldoBase);
+    if (saldo <= 0) continue;
+    const aplicar = Math.min(restante, saldo);
+    aplicaciones[cargo.id] = aplicar / 100;
+    restante -= aplicar;
+  }
+  return { aplicaciones, sobrante: restante / 100 };
 }
 
 // ----------------------------------------------------------------------------

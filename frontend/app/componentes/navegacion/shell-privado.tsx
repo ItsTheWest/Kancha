@@ -195,6 +195,7 @@ export function ShellPrivado({
       : [{ href: '/clubes/nuevo', etiqueta: 'CREAR MI CLUB', activo: ruta.startsWith('/clubes/nuevo') }],
     pagos: [
       { href: '/pagos', etiqueta: 'PAGOS DE JUGADORES', activo: ruta === '/pagos' },
+      { href: '/pagos/registrar', etiqueta: 'REGISTRAR PAGO', activo: ruta.startsWith('/pagos/registrar') },
       { href: '/pagos/conceptos', etiqueta: 'CONCEPTOS DE PAGOS', activo: ruta.startsWith('/pagos/conceptos') },
       { href: '/pagos/cobro', etiqueta: 'CUENTAS Y TASAS', activo: ruta.startsWith('/pagos/cobro') },
     ],

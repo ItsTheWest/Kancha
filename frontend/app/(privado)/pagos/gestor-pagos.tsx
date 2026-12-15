@@ -1,20 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { CategoriaClub, MiembroPlantilla } from '../../../lib/api';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { CategoriaClub } from '../../../lib/api';
 import { soloDecimal } from '../../../lib/datos-personales';
 import {
   ETIQUETA_METODO,
-  convertirABase,
   formatearFechaCorta,
   formatearFechaHora,
   formatearMonto,
   formatearTasa,
-  hoyCaracas,
   type EstadisticasPagos,
   type MetodoPago,
-  type MonedaPago,
   type Pagina,
   type PagoRegistro,
   type ResumenTasas,
@@ -24,14 +21,12 @@ import {
   consultarPagosAction,
   obtenerEstadisticasPagos,
   rechazarPagoAction,
-  registrarPagoAction,
   reversarPagoAction,
 } from '../../acciones/pagos';
 import { IconoArchivo, IconoBuscar, IconoVer } from '../../componentes/deporte/iconos-deporte';
 import { BotonDeportivo } from '../../componentes/ui/boton-deportivo';
 import { ModalKancha } from '../../componentes/ui/modal-kancha';
 import { PaginacionTabla } from '../../componentes/ui/paginacion-tabla';
-import { SelectorFecha } from '../../componentes/ui/selector-fecha';
 import { SelectorPersonalizado } from '../../componentes/ui/selector-personalizado';
 import { ContenedorCarga, SkeletonFilasTabla } from '../../componentes/ui/skeleton';
 import { useToast } from '../../componentes/ui/toast-deportivo';
@@ -42,11 +37,9 @@ interface Props {
   pagosIniciales: Pagina<PagoRegistro>;
   tasas: ResumenTasas | null;
   categorias: CategoriaClub[];
-  jugadores: MiembroPlantilla[];
 }
 
 const POR_PAGINA = 10;
-const TAMANO_MAXIMO = 7 * 1024 * 1024;
 
 const CLASE_ESTADO: Record<PagoRegistro['estado'], string> = {
   pendiente: 'kancha-badge alerta',
@@ -58,15 +51,6 @@ const ETIQUETA_ESTADO: Record<PagoRegistro['estado'], string> = {
   aprobado: 'APROBADO',
   rechazado: 'RECHAZADO',
 };
-
-function aBase64(archivo: File): Promise<string> {
-  return new Promise((resolver, rechazar) => {
-    const lector = new FileReader();
-    lector.onload = () => resolver(String(lector.result).split(',')[1] ?? '');
-    lector.onerror = () => rechazar(lector.error);
-    lector.readAsDataURL(archivo);
-  });
-}
 
 function TarjetaEstadistica({
   titulo,
@@ -90,7 +74,7 @@ function TarjetaEstadistica({
   );
 }
 
-export function GestorPagos({ clubId, estadisticasIniciales, pagosIniciales, tasas, categorias, jugadores }: Props) {
+export function GestorPagos({ clubId, estadisticasIniciales, pagosIniciales, tasas, categorias }: Props) {
   const { mostrarToast } = useToast();
 
   const [estadisticas, setEstadisticas] = useState(estadisticasIniciales);
@@ -104,7 +88,6 @@ export function GestorPagos({ clubId, estadisticasIniciales, pagosIniciales, tas
   const [pagina, setPagina] = useState(1);
 
   const [detalle, setDetalle] = useState<PagoRegistro | null>(null);
-  const [registrando, setRegistrando] = useState(false);
 
   const moneda = estadisticas?.moneda ?? tasas?.monedaCobro ?? 'USD';
   const primeraCarga = useRef(true);
@@ -255,13 +238,9 @@ export function GestorPagos({ clubId, estadisticasIniciales, pagosIniciales, tas
               ]}
             />
           </div>
-          <BotonDeportivo
-            type="button"
-            onClick={() => setRegistrando(true)}
-            cargando={false}
-            texto="+ Registrar pago"
-            className="boton boton-chico kancha-btn-crear-rapido"
-          />
+          <Link href="/pagos/registrar" className="boton boton-chico kancha-btn-crear-rapido">
+            + Registrar pago
+          </Link>
         </div>
 
         {cargando && datos.items.length === 0 ? (
@@ -353,19 +332,6 @@ export function GestorPagos({ clubId, estadisticasIniciales, pagosIniciales, tas
         alCambiar={async (actualizado) => {
           setDetalle(actualizado);
           await refrescarTodo();
-        }}
-      />
-
-      <ModalRegistrarPago
-        abierto={registrando}
-        clubId={clubId}
-        jugadores={jugadores}
-        tasas={tasas}
-        alCerrar={() => setRegistrando(false)}
-        alRegistrar={async () => {
-          setRegistrando(false);
-          setPagina(1);
-          await refrescarTodo(1);
         }}
       />
     </section>
@@ -606,251 +572,6 @@ function ModalVistaPrevia({
           </>
         )}
       </div>
-    </ModalKancha>
-  );
-}
-
-// ============================================================================
-// Registrar un pago (el tesorero lo carga a nombre de un jugador)
-// ============================================================================
-function ModalRegistrarPago({
-  abierto,
-  clubId,
-  jugadores,
-  tasas,
-  alCerrar,
-  alRegistrar,
-}: {
-  abierto: boolean;
-  clubId: string;
-  jugadores: MiembroPlantilla[];
-  tasas: ResumenTasas | null;
-  alCerrar: () => void;
-  alRegistrar: () => Promise<void>;
-}) {
-  const { mostrarToast } = useToast();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [miembroId, setMiembroId] = useState('');
-  const [metodo, setMetodo] = useState<MetodoPago>('pago_movil');
-  const [monedaPago, setMonedaPago] = useState<MonedaPago>('VES');
-  const [monto, setMonto] = useState('');
-  const [referencia, setReferencia] = useState('');
-  const [fecha, setFecha] = useState(hoyCaracas());
-  const [notas, setNotas] = useState('');
-  const [archivo, setArchivo] = useState<File | null>(null);
-  const [aprobar, setAprobar] = useState(true);
-  const [tasaManual, setTasaManual] = useState('');
-  const [guardando, setGuardando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const monedaBase = tasas?.monedaCobro ?? 'USD';
-
-  useEffect(() => {
-    if (!abierto) return;
-    setMiembroId('');
-    setMetodo('pago_movil');
-    setMonedaPago('VES');
-    setMonto('');
-    setReferencia('');
-    setFecha(hoyCaracas());
-    setNotas('');
-    setArchivo(null);
-    setAprobar(true);
-    setTasaManual('');
-    setError(null);
-  }, [abierto]);
-
-  const numero = Number(monto.replace(',', '.'));
-  const vista = useMemo(
-    () =>
-      convertirABase({
-        monto: numero,
-        monedaPago,
-        monedaBase,
-        tasaBaseEnBs: tasas?.tasaVigente?.promedio ?? null,
-        oficiales: { USD: tasas?.oficiales.USD?.promedio ?? null, EUR: tasas?.oficiales.EUR?.promedio ?? null },
-        tasaManual: tasaManual.trim() ? Number(tasaManual.replace(',', '.')) : undefined,
-      }),
-    [numero, monedaPago, monedaBase, tasas, tasaManual],
-  );
-
-  async function enviar(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    if (!miembroId) return setError('Elige el jugador que realizó el pago.');
-    if (!(numero > 0)) return setError('Indica un monto mayor a cero.');
-    if (archivo && archivo.size > TAMANO_MAXIMO) return setError('El comprobante supera los 7 MB.');
-    if (['pago_movil', 'transferencia', 'zelle'].includes(metodo) && !referencia.trim()) {
-      return setError('Indica el número de referencia del pago.');
-    }
-
-    setGuardando(true);
-    try {
-      const res = await registrarPagoAction(clubId, {
-        miembroId,
-        metodo,
-        monedaPago,
-        montoPagado: numero,
-        referencia: referencia.trim() || undefined,
-        fechaPago: fecha || undefined,
-        notas: notas.trim() || undefined,
-        aprobar,
-        tasaManual: monedaPago !== monedaBase && tasaManual.trim() ? Number(tasaManual.replace(',', '.')) : undefined,
-        comprobante: archivo ? { nombreArchivo: archivo.name, tipoMime: archivo.type, contenidoBase64: await aBase64(archivo) } : undefined,
-      });
-      if (!res.ok) return setError(res.error);
-      mostrarToast({
-        tipo: 'exito',
-        titulo: res.datos.estado === 'aprobado' ? 'PAGO REGISTRADO Y APROBADO' : 'PAGO REGISTRADO',
-        mensaje: `${res.datos.miembroNombre} · ${formatearMonto(res.datos.montoPagado, res.datos.monedaPago)}`,
-      });
-      await alRegistrar();
-    } finally {
-      setGuardando(false);
-    }
-  }
-
-  return (
-    <ModalKancha
-      abierto={abierto}
-      alCerrar={alCerrar}
-      etiqueta="TESORERÍA"
-      titulo="Registrar pago"
-      ariaLabel="Registrar pago"
-      ancho="ancha"
-      deshabilitarCerrar={guardando}
-    >
-      <form onSubmit={enviar} className="formulario" noValidate>
-        {error && (
-          <div role="alert" className="border border-[#ef4444] bg-[rgba(239,68,68,0.1)] px-3 py-2 text-sm text-[#ef4444]">
-            {error}
-          </div>
-        )}
-
-        <label>
-          Jugador *
-          <SelectorPersonalizado
-            ariaLabel="Jugador"
-            valor={miembroId}
-            alCambiar={setMiembroId}
-            placeholder="Elige un jugador…"
-            opciones={jugadores.map((j) => ({ valor: j.id, etiqueta: `${j.nombres} ${j.apellidos}`.trim(), detalle: j.categoriaNombre }))}
-          />
-        </label>
-
-        <div className="par">
-          <label>
-            Método *
-            <SelectorPersonalizado
-              ariaLabel="Método de pago"
-              valor={metodo}
-              alCambiar={(v) => {
-                setMetodo(v as MetodoPago);
-                if (v === 'zelle') setMonedaPago('USD');
-                if (v === 'pago_movil') setMonedaPago('VES');
-              }}
-              opciones={(Object.keys(ETIQUETA_METODO) as MetodoPago[]).map((m) => ({ valor: m, etiqueta: ETIQUETA_METODO[m] }))}
-            />
-          </label>
-          <label>
-            Moneda del pago *
-            <SelectorPersonalizado
-              ariaLabel="Moneda del pago"
-              valor={monedaPago}
-              alCambiar={(v) => setMonedaPago(v as MonedaPago)}
-              opciones={[
-                { valor: 'VES', etiqueta: 'Bolívares (Bs.)' },
-                { valor: 'USD', etiqueta: 'Dólares ($)' },
-                { valor: 'EUR', etiqueta: 'Euros (€)' },
-              ]}
-            />
-          </label>
-        </div>
-
-        <div className="par">
-          <label>
-            Monto *
-            <input type="text" inputMode="decimal" value={monto} onChange={(e) => setMonto(soloDecimal(e.target.value, 2))} placeholder="0,00" />
-          </label>
-          <label>
-            Referencia {['pago_movil', 'transferencia', 'zelle'].includes(metodo) ? '*' : '(opcional)'}
-            <input type="text" value={referencia} onChange={(e) => setReferencia(e.target.value)} maxLength={60} placeholder="Nº de referencia" />
-          </label>
-        </div>
-
-        {monto && (
-          <div className="border border-[var(--borde)] bg-[var(--fondo)] px-3 py-2 text-sm">
-            {vista ? (
-              <>
-                {monedaPago === monedaBase ? (
-                  <>Se abonará <strong>{formatearMonto(vista.montoBase, monedaBase)}</strong> a la deuda del jugador.</>
-                ) : (
-                  <>
-                    Equivale a <strong>{formatearMonto(vista.montoBase, monedaBase)}</strong>{' '}
-                    <span className="suave">
-                      (tasa {formatearTasa(vista.tasa)}
-                      {monedaPago === 'VES' && tasas?.tasaVigente ? ` · ${tasas.tasaVigente.fuente === 'oficial' ? 'BCV' : 'del club'}` : ''})
-                    </span>
-                  </>
-                )}
-              </>
-            ) : (
-              <span className="text-[#f59e0b]">No hay tasa disponible para convertir este pago.</span>
-            )}
-          </div>
-        )}
-
-        {monedaPago !== monedaBase && (
-          <label>
-            Tasa acordada (opcional)
-            <input type="text" inputMode="decimal" value={tasaManual} onChange={(e) => setTasaManual(soloDecimal(e.target.value, 6))} placeholder="Solo si difiere de la vigente" />
-          </label>
-        )}
-
-        <div className="par">
-          <label>
-            Fecha del pago
-            <SelectorFecha valor={fecha} alCambiar={setFecha} />
-          </label>
-          <label>
-            Notas (opcional)
-            <input type="text" value={notas} onChange={(e) => setNotas(e.target.value)} maxLength={300} />
-          </label>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <input
-            ref={inputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp,application/pdf"
-            className="hidden"
-            onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
-          />
-          <button type="button" className="boton boton-secundario boton-chico" onClick={() => inputRef.current?.click()} disabled={guardando}>
-            {archivo ? 'Cambiar comprobante' : 'Adjuntar comprobante'}
-          </button>
-          {archivo && (
-            <span className="text-sm">
-              {archivo.name}{' '}
-              <button type="button" className="kancha-btn-inline" onClick={() => setArchivo(null)}>
-                Quitar
-              </button>
-            </span>
-          )}
-        </div>
-
-        <label className="kancha-check-compacto">
-          <input type="checkbox" checked={aprobar} onChange={(e) => setAprobar(e.target.checked)} />
-          <span>Aprobar al registrar (el pago ya está verificado)</span>
-        </label>
-
-        <div className="kancha-modal-pie">
-          <button type="button" className="boton boton-secundario boton-chico" onClick={alCerrar} disabled={guardando}>
-            Cancelar
-          </button>
-          <BotonDeportivo type="submit" cargando={guardando} texto="Registrar pago" textoCargando="Registrando" className="boton boton-chico" />
-        </div>
-      </form>
     </ModalKancha>
   );
 }

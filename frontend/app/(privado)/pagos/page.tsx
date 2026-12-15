@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { COOKIE_CLUB_ACTIVO } from '../../../lib/cookies';
 import { requerirSesion } from '../../../lib/sesion';
-import { obtenerCategoriasClub, obtenerMisClubes, obtenerPlantillaClub } from '../../acciones/clubes';
+import { obtenerCategoriasClub, obtenerMisClubes } from '../../acciones/clubes';
 import { obtenerEstadisticasPagos, obtenerPagosClub, obtenerResumenTasas } from '../../acciones/pagos';
 import { GestorPagos } from './gestor-pagos';
 
@@ -28,15 +28,12 @@ export default async function PaginaPagos() {
   // Dinero y comprobantes: solo administración y tesorería.
   if (!puedeGestionar) redirect('/');
 
-  const [estadisticas, pagos, tasas, categorias, plantilla] = await Promise.all([
+  const [estadisticas, pagos, tasas, categorias] = await Promise.all([
     obtenerEstadisticasPagos(clubActivo.id),
     obtenerPagosClub(clubActivo.id, { porPagina: 10 }),
     obtenerResumenTasas(clubActivo.id),
     obtenerCategoriasClub(clubActivo.id),
-    obtenerPlantillaClub(clubActivo.id),
   ]);
-
-  const jugadores = plantilla.miembros.filter((m) => m.estado === 'activo' && m.roles.includes('Jugador'));
 
   return (
     <main className="kancha-hub kancha-form-recto">
@@ -46,7 +43,6 @@ export default async function PaginaPagos() {
         pagosIniciales={pagos}
         tasas={tasas}
         categorias={categorias}
-        jugadores={jugadores}
       />
     </main>
   );

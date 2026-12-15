@@ -29,6 +29,8 @@ type FilaCargo = {
   miembroNombre: string;
   categoriaNombre: string | null;
   conceptoNombre: string;
+  conceptoFrecuencia: typeof conceptosPago.$inferSelect.frecuencia;
+  conceptoTipo: typeof conceptosPago.$inferSelect.tipo;
 };
 
 @Injectable()
@@ -50,6 +52,8 @@ export class CargosService {
       categoriaNombre: f.categoriaNombre ?? 'General',
       conceptoId: c.conceptoId,
       conceptoNombre: f.conceptoNombre,
+      conceptoFrecuencia: f.conceptoFrecuencia,
+      conceptoTipo: f.conceptoTipo,
       descripcion: c.descripcion,
       periodo: c.periodo,
       moneda: c.moneda,
@@ -73,6 +77,8 @@ export class CargosService {
         miembroNombre: nombreMiembroSql,
         categoriaNombre: categorias.nombre,
         conceptoNombre: conceptosPago.nombre,
+        conceptoFrecuencia: conceptosPago.frecuencia,
+        conceptoTipo: conceptosPago.tipo,
       })
       .from(cargos)
       .innerJoin(miembrosClub, eq(miembrosClub.id, cargos.miembroId))
