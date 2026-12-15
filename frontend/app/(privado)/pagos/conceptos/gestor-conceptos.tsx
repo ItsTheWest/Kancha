@@ -336,7 +336,12 @@ function TablaConceptos({
               </td>
               <td className="text-right">
                 <div className="kancha-tabla__acciones">
-                  <button type="button" className="boton boton-secundario boton-chico" onClick={() => alGenerar(c)} disabled={!c.activo || c.montoBase <= 0}>
+                  <button
+                    type="button"
+                    className="kancha-btn-accion-tabla"
+                    onClick={() => alGenerar(c)}
+                    disabled={!c.activo || c.montoBase <= 0}
+                  >
                     Generar
                   </button>
                   <button type="button" className="kancha-btn-icono" title={c.alcance === 'jugadores' ? 'Jugadores y montos' : 'Montos especiales y becas'} aria-label={`Jugadores y montos de ${c.nombre}`} onClick={() => alDestinatarios(c)}>
@@ -1413,16 +1418,19 @@ function ModalGasto({
             )}
           </label>
         </div>
-        <div className="par">
-          <label>
-            Fecha del gasto
-            <SelectorFecha valor={fecha} alCambiar={setFecha} />
-          </label>
-          <label>
-            Notas (opcional)
-            <input type="text" value={notas} onChange={(e) => setNotas(e.target.value)} maxLength={300} />
-          </label>
-        </div>
+        <label>
+          Fecha del gasto
+          <SelectorFecha
+            valor={fecha}
+            alCambiar={setFecha}
+            anioMin={2020}
+            anioMax={Number(hoyCaracas().slice(0, 4))}
+          />
+        </label>
+        <label>
+          Notas (opcional)
+          <input type="text" value={notas} onChange={(e) => setNotas(e.target.value)} maxLength={300} />
+        </label>
         <div className="flex flex-wrap items-center gap-3">
           <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="hidden" onChange={(e) => setArchivo(e.target.files?.[0] ?? null)} />
           <button type="button" className="boton boton-secundario boton-chico" onClick={() => inputRef.current?.click()} disabled={guardando}>

@@ -608,6 +608,8 @@ function ModalCuenta({
                 }}
                 conError={Boolean(errores.banco)}
                 opciones={OPCIONES_BANCO}
+                buscable
+                placeholderBusqueda="Buscar banco o código…"
               />
               {bancoSeleccionado === VALOR_OTRO_BANCO && (
                 <input

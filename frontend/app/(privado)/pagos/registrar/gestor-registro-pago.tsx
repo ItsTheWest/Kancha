@@ -102,6 +102,7 @@ export function GestorRegistroPago({
   const [error, setError] = useState<string | null>(null);
 
   const monedaBase = tasas?.monedaCobro ?? 'USD';
+  const anioActual = Number(hoyCaracas().slice(0, 4));
 
   const conceptosPorId = useMemo(() => {
     const mapa = new Map<string, ConceptoPago>();
@@ -392,210 +393,224 @@ export function GestorRegistroPago({
   }
 
   return (
-    <div className="grid items-start gap-3 lg:grid-cols-[minmax(22rem,27rem)_minmax(0,1fr)]">
-      {/* Lado izquierdo: formulario fijo / sticky */}
-      <aside className="kancha-panel lg:sticky lg:top-[calc(104px+0.65rem)] lg:max-h-[calc(100dvh-104px-1.6rem)] lg:overflow-y-auto">
-        <div className="mb-3 flex items-start justify-between gap-2">
+    <div className="grid gap-3 lg:h-[calc(100dvh-104px-1.55rem)] lg:min-h-0 lg:grid-cols-[minmax(22rem,27rem)_minmax(0,1fr)] lg:overflow-hidden">
+      {/* Lado izquierdo: contenedor fijo con scroll interno */}
+      <aside className="kancha-panel kancha-panel--scroll-interno">
+        <div className="mb-3 flex shrink-0 items-start justify-between gap-2">
           <div>
             <span className="kancha-panel__etiqueta">TESORERÍA</span>
-            <h1 className="kancha-panel__titulo">Registrar pago</h1>
+            <h1 className="kancha-titulo-equipo kancha-panel__titulo">Registrar pago</h1>
           </div>
           <Link href="/pagos" className="boton boton-secundario boton-chico shrink-0">
             ← Volver
           </Link>
         </div>
 
-        <form onSubmit={enviar} className="formulario" noValidate>
-          {error && (
-            <div role="alert" className="border border-[#ef4444] bg-[rgba(239,68,68,0.1)] px-3 py-2 text-sm text-[#ef4444]">
-              {error}
-            </div>
-          )}
+        <form onSubmit={enviar} className="flex min-h-0 flex-1 flex-col" noValidate>
+          <div className="kancha-scroll-interno kancha-scroll-interno--libre-movil formulario content-start pb-1">
+            {error && (
+              <div role="alert" className="border border-[#ef4444] bg-[rgba(239,68,68,0.1)] px-3 py-2 text-sm text-[#ef4444]">
+                {error}
+              </div>
+            )}
 
-          <label>
-            Jugador *
-            <SelectorPersonalizado
-              ariaLabel="Jugador"
-              valor={miembroId}
-              alCambiar={cambiarJugador}
-              placeholder="Elige un jugador…"
-              opciones={jugadores.map((j) => ({
-                valor: j.id,
-                etiqueta: `${j.nombres} ${j.apellidos}`.trim(),
-                detalle: j.categoriaNombre,
-              }))}
-            />
-          </label>
-
-          <div className="par">
             <label>
-              Método *
+              Jugador *
               <SelectorPersonalizado
-                ariaLabel="Método de pago"
-                valor={metodo}
-                alCambiar={(v) => {
-                  setMetodo(v as MetodoPago);
-                  if (v === 'zelle') setMonedaPago('USD');
-                  if (v === 'pago_movil') setMonedaPago('VES');
-                }}
-                opciones={(Object.keys(ETIQUETA_METODO) as MetodoPago[]).map((m) => ({
-                  valor: m,
-                  etiqueta: ETIQUETA_METODO[m],
+                ariaLabel="Jugador"
+                valor={miembroId}
+                alCambiar={cambiarJugador}
+                placeholder="Elige un jugador…"
+                buscable
+                placeholderBusqueda="Buscar jugador o división…"
+                opciones={jugadores.map((j) => ({
+                  valor: j.id,
+                  etiqueta: `${j.nombres} ${j.apellidos}`.trim(),
+                  detalle: j.categoriaNombre,
                 }))}
               />
             </label>
-            <label>
-              Moneda del pago *
-              <SelectorPersonalizado
-                ariaLabel="Moneda del pago"
-                valor={monedaPago}
-                alCambiar={(v) => setMonedaPago(v as MonedaPago)}
-                opciones={[
-                  { valor: 'VES', etiqueta: 'Bolívares (Bs.)' },
-                  { valor: 'USD', etiqueta: 'Dólares ($)' },
-                  { valor: 'EUR', etiqueta: 'Euros (€)' },
-                ]}
-              />
-            </label>
-          </div>
 
-          <div className="par">
-            <label>
-              <span className="flex items-center justify-between gap-2">
-                <span>Monto *</span>
-                {seleccionados.length > 0 && !montoSincronizado && (
-                  <button
-                    type="button"
-                    className="kancha-btn-inline text-xs"
-                    onClick={igualarMontoASeleccion}
-                  >
-                    Igualar selección
-                  </button>
-                )}
-              </span>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={monto}
-                onChange={(e) => {
-                  setMontoSincronizado(false);
-                  setMonto(soloDecimal(e.target.value, 2));
-                }}
-                placeholder="0,00"
-              />
-            </label>
-            <label>
-              Referencia {['pago_movil', 'transferencia', 'zelle'].includes(metodo) ? '*' : '(opcional)'}
-              <input
-                type="text"
-                value={referencia}
-                onChange={(e) => setReferencia(e.target.value)}
-                maxLength={60}
-                placeholder="Nº de referencia"
-              />
-            </label>
-          </div>
+            <div className="par">
+              <label>
+                Método *
+                <SelectorPersonalizado
+                  ariaLabel="Método de pago"
+                  valor={metodo}
+                  alCambiar={(v) => {
+                    setMetodo(v as MetodoPago);
+                    if (v === 'zelle') setMonedaPago('USD');
+                    if (v === 'pago_movil') setMonedaPago('VES');
+                  }}
+                  opciones={(Object.keys(ETIQUETA_METODO) as MetodoPago[]).map((m) => ({
+                    valor: m,
+                    etiqueta: ETIQUETA_METODO[m],
+                  }))}
+                />
+              </label>
+              <label>
+                Moneda del pago *
+                <SelectorPersonalizado
+                  ariaLabel="Moneda del pago"
+                  valor={monedaPago}
+                  alCambiar={(v) => setMonedaPago(v as MonedaPago)}
+                  opciones={[
+                    { valor: 'VES', etiqueta: 'Bolívares (Bs.)' },
+                    { valor: 'USD', etiqueta: 'Dólares ($)' },
+                    { valor: 'EUR', etiqueta: 'Euros (€)' },
+                  ]}
+                />
+              </label>
+            </div>
 
-          {monto && (
-            <div className="border border-[var(--borde)] bg-[var(--fondo)] px-3 py-2 text-sm">
-              {vista ? (
-                <div className="flex flex-col gap-1">
-                  <div>
-                    {monedaPago === monedaBase ? (
-                      <>
-                        Se abonará <strong>{formatearMonto(vista.montoBase, monedaBase)}</strong> a la deuda del jugador.
-                      </>
-                    ) : (
-                      <>
-                        Equivale a <strong>{formatearMonto(vista.montoBase, monedaBase)}</strong>{' '}
-                        <span className="suave">
-                          (tasa {formatearTasa(vista.tasa)}
-                          {monedaPago === 'VES' && tasas?.tasaVigente
-                            ? ` · ${tasas.tasaVigente.fuente === 'oficial' ? 'BCV' : 'del club'}`
-                            : ''}
-                          )
-                        </span>
-                      </>
+            <div className="par">
+              <label>
+                <span className="flex items-center justify-between gap-2">
+                  <span>Monto *</span>
+                  {seleccionados.length > 0 && !montoSincronizado && (
+                    <button
+                      type="button"
+                      className="kancha-btn-inline text-xs"
+                      onClick={igualarMontoASeleccion}
+                    >
+                      Igualar selección
+                    </button>
+                  )}
+                </span>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={monto}
+                  onChange={(e) => {
+                    setMontoSincronizado(false);
+                    setMonto(soloDecimal(e.target.value, 2));
+                  }}
+                  placeholder="0,00"
+                />
+              </label>
+              <label>
+                Referencia {['pago_movil', 'transferencia', 'zelle'].includes(metodo) ? '*' : '(opcional)'}
+                <input
+                  type="text"
+                  value={referencia}
+                  onChange={(e) => setReferencia(e.target.value)}
+                  maxLength={60}
+                  placeholder="Nº de referencia"
+                />
+              </label>
+            </div>
+
+            {monto && (
+              <div className="border border-[var(--borde)] bg-[var(--fondo)] px-3 py-2 text-sm">
+                {vista ? (
+                  <div className="flex flex-col gap-1">
+                    <div>
+                      {monedaPago === monedaBase ? (
+                        <>
+                          Se abonará <strong>{formatearMonto(vista.montoBase, monedaBase)}</strong> a la deuda del jugador.
+                        </>
+                      ) : (
+                        <>
+                          Equivale a <strong>{formatearMonto(vista.montoBase, monedaBase)}</strong>{' '}
+                          <span className="suave">
+                            (tasa {formatearTasa(vista.tasa)}
+                            {monedaPago === 'VES' && tasas?.tasaVigente
+                              ? ` · ${tasas.tasaVigente.fuente === 'oficial' ? 'BCV' : 'del club'}`
+                              : ''}
+                            )
+                          </span>
+                        </>
+                      )}
+                    </div>
+                    {miembroId && resumenJugador.cantAbiertos > 0 && resumenPreview && (
+                      <small className={resumenPreview.excede ? 'text-[#ef4444]' : 'suave'}>
+                        {resumenPreview.excede
+                          ? `El monto supera la deuda abierta (${formatearMonto(resumenJugador.totalDeuda, monedaBase)}).`
+                          : [
+                              resumenPreview.completos > 0 ? `${resumenPreview.completos} periodo(s) completos` : '',
+                              resumenPreview.parciales > 0 ? `${resumenPreview.parciales} abono parcial` : '',
+                            ]
+                              .filter(Boolean)
+                              .join(' + ')}
+                      </small>
+                    )}
+                    {miembroId && !cargandoCargos && resumenJugador.cantAbiertos === 0 && (
+                      <small className="text-[#f59e0b]">Este jugador no tiene cargos pendientes para aplicar el pago.</small>
                     )}
                   </div>
-                  {miembroId && resumenJugador.cantAbiertos > 0 && resumenPreview && (
-                    <small className={resumenPreview.excede ? 'text-[#ef4444]' : 'suave'}>
-                      {resumenPreview.excede
-                        ? `El monto supera la deuda abierta (${formatearMonto(resumenJugador.totalDeuda, monedaBase)}).`
-                        : [
-                            resumenPreview.completos > 0 ? `${resumenPreview.completos} periodo(s) completos` : '',
-                            resumenPreview.parciales > 0 ? `${resumenPreview.parciales} abono parcial` : '',
-                          ]
-                            .filter(Boolean)
-                            .join(' + ')}
-                    </small>
-                  )}
-                  {miembroId && !cargandoCargos && resumenJugador.cantAbiertos === 0 && (
-                    <small className="text-[#f59e0b]">Este jugador no tiene cargos pendientes para aplicar el pago.</small>
-                  )}
-                </div>
-              ) : (
-                <span className="text-[#f59e0b]">No hay tasa disponible para convertir este pago.</span>
-              )}
-            </div>
-          )}
+                ) : (
+                  <span className="text-[#f59e0b]">No hay tasa disponible para convertir este pago.</span>
+                )}
+              </div>
+            )}
 
-          {monedaPago !== monedaBase && (
-            <label>
-              Tasa acordada (opcional)
-              <input
-                type="text"
-                inputMode="decimal"
-                value={tasaManual}
-                onChange={(e) => setTasaManual(soloDecimal(e.target.value, 6))}
-                placeholder="Solo si difiere de la vigente"
-              />
-            </label>
-          )}
+            {monedaPago !== monedaBase && (
+              <label>
+                Tasa acordada (opcional)
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={tasaManual}
+                  onChange={(e) => setTasaManual(soloDecimal(e.target.value, 6))}
+                  placeholder="Solo si difiere de la vigente"
+                />
+              </label>
+            )}
 
-          <div className="par">
             <label>
               Fecha del pago
-              <SelectorFecha valor={fecha} alCambiar={setFecha} />
+              <SelectorFecha
+                valor={fecha}
+                alCambiar={setFecha}
+                anioMin={2020}
+                anioMax={anioActual}
+              />
             </label>
+
             <label>
               Notas (opcional)
-              <input type="text" value={notas} onChange={(e) => setNotas(e.target.value)} maxLength={300} />
+              <input
+                type="text"
+                value={notas}
+                onChange={(e) => setNotas(e.target.value)}
+                maxLength={300}
+                placeholder="Observaciones del pago…"
+              />
+            </label>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <input
+                ref={inputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp,application/pdf"
+                className="hidden"
+                onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
+              />
+              <button
+                type="button"
+                className="boton boton-secundario boton-chico"
+                onClick={() => inputRef.current?.click()}
+                disabled={guardando}
+              >
+                {archivo ? 'Cambiar comprobante' : 'Adjuntar comprobante'}
+              </button>
+              {archivo && (
+                <span className="text-sm">
+                  {archivo.name}{' '}
+                  <button type="button" className="kancha-btn-inline" onClick={() => setArchivo(null)}>
+                    Quitar
+                  </button>
+                </span>
+              )}
+            </div>
+
+            <label className="kancha-check-compacto">
+              <input type="checkbox" checked={aprobar} onChange={(e) => setAprobar(e.target.checked)} />
+              <span>Aprobar al registrar (el pago ya está verificado)</span>
             </label>
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <input
-              ref={inputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp,application/pdf"
-              className="hidden"
-              onChange={(e) => setArchivo(e.target.files?.[0] ?? null)}
-            />
-            <button
-              type="button"
-              className="boton boton-secundario boton-chico"
-              onClick={() => inputRef.current?.click()}
-              disabled={guardando}
-            >
-              {archivo ? 'Cambiar comprobante' : 'Adjuntar comprobante'}
-            </button>
-            {archivo && (
-              <span className="text-sm">
-                {archivo.name}{' '}
-                <button type="button" className="kancha-btn-inline" onClick={() => setArchivo(null)}>
-                  Quitar
-                </button>
-              </span>
-            )}
-          </div>
-
-          <label className="kancha-check-compacto">
-            <input type="checkbox" checked={aprobar} onChange={(e) => setAprobar(e.target.checked)} />
-            <span>Aprobar al registrar (el pago ya está verificado)</span>
-          </label>
-
-          <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+          <div className="mt-2.5 flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-[var(--borde)] pt-2.5">
             <Link href="/pagos" className="boton boton-secundario boton-chico">
               Cancelar
             </Link>
@@ -610,12 +625,12 @@ export function GestorRegistroPago({
         </form>
       </aside>
 
-      {/* Lado derecho: meses / periodos pagados y por pagar del jugador */}
-      <section className="kancha-panel flex flex-col gap-3">
-        <div className="flex flex-wrap items-start justify-between gap-2">
+      {/* Lado derecho: contenedor fijo con scroll interno de meses/periodos */}
+      <section className="kancha-panel kancha-panel--scroll-interno">
+        <div className="flex shrink-0 flex-wrap items-start justify-between gap-2 pb-2.5">
           <div>
             <span className="kancha-panel__etiqueta">ESTADO DE CUENTA Y PERIODOS</span>
-            <h2 className="kancha-panel__titulo">
+            <h2 className="kancha-titulo-equipo kancha-panel__titulo">
               {jugadorActual ? `${jugadorActual.nombres} ${jugadorActual.apellidos}`.trim() : 'Selecciona un jugador'}
             </h2>
           </div>
@@ -625,293 +640,306 @@ export function GestorRegistroPago({
         </div>
 
         {!miembroId ? (
-          <div className="kancha-vacio">
-            Elige un jugador en el formulario de la izquierda para ver qué periodos ya tiene pagados, cuáles debe y
-            seleccionar meses completos o registrar un abono parcial.
+          <div className="kancha-scroll-interno kancha-scroll-interno--libre-movil">
+            <div className="kancha-vacio">
+              Elige un jugador en el formulario de la izquierda para ver qué periodos ya tiene pagados, cuáles debe y
+              seleccionar meses completos o registrar un abono parcial.
+            </div>
           </div>
         ) : cargandoCargos ? (
-          <ContenedorCarga etiqueta="Cargando periodos del jugador">
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              {Array.from({ length: 4 }, (_, i) => (
-                <Skeleton key={i} alto="4.25rem" />
-              ))}
-            </div>
-            <div className="mt-3 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
-              {Array.from({ length: 6 }, (_, i) => (
-                <Skeleton key={i} alto="6.5rem" />
-              ))}
-            </div>
-          </ContenedorCarga>
+          <div className="kancha-scroll-interno kancha-scroll-interno--libre-movil">
+            <ContenedorCarga etiqueta="Cargando periodos del jugador">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                {Array.from({ length: 4 }, (_, i) => (
+                  <Skeleton key={i} alto="4.25rem" />
+                ))}
+              </div>
+              <div className="mt-3 grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+                {Array.from({ length: 6 }, (_, i) => (
+                  <Skeleton key={i} alto="6.5rem" />
+                ))}
+              </div>
+            </ContenedorCarga>
+          </div>
         ) : errorCargos ? (
-          <div role="alert" className="border border-[#ef4444] bg-[rgba(239,68,68,0.1)] px-3 py-2 text-sm text-[#ef4444]">
-            {errorCargos}
+          <div className="kancha-scroll-interno kancha-scroll-interno--libre-movil">
+            <div role="alert" className="border border-[#ef4444] bg-[rgba(239,68,68,0.1)] px-3 py-2 text-sm text-[#ef4444]">
+              {errorCargos}
+            </div>
           </div>
         ) : cargos.length === 0 ? (
-          <div className="kancha-vacio">
-            Este jugador aún no tiene cargos emitidos. Puedes generarle cargos desde{' '}
-            <Link href="/pagos/conceptos" className="kancha-btn-inline">
-              Conceptos de pagos
-            </Link>
-            .
+          <div className="kancha-scroll-interno kancha-scroll-interno--libre-movil">
+            <div className="kancha-vacio">
+              Este jugador aún no tiene cargos emitidos. Puedes generarle cargos desde{' '}
+              <Link href="/pagos/conceptos" className="kancha-btn-inline">
+                Conceptos de pagos
+              </Link>
+              .
+            </div>
           </div>
         ) : (
           <>
-            {/* Resumen rápido del jugador */}
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              <div className="border border-[var(--borde)] bg-[var(--fondo)] p-2.5">
-                <span className="kancha-panel__etiqueta">PAGADO</span>
-                <strong className="kancha-titulo-equipo block text-lg text-[#10b981]">
-                  {formatearMonto(resumenJugador.totalPagado, monedaBase)}
-                </strong>
-                <small className="suave">{resumenJugador.cantPagados} periodo(s) pagado(s)</small>
-              </div>
-              <div className="border border-[var(--borde)] bg-[var(--fondo)] p-2.5">
-                <span className="kancha-panel__etiqueta">DEUDA PENDIENTE</span>
-                <strong className="kancha-titulo-equipo block text-lg">
-                  {formatearMonto(resumenJugador.totalDeuda, monedaBase)}
-                </strong>
-                <small className="suave">{resumenJugador.cantAbiertos} periodo(s) por pagar</small>
-              </div>
-              <div className="border border-[var(--borde)] bg-[var(--fondo)] p-2.5">
-                <span className="kancha-panel__etiqueta">VENCIDO</span>
-                <strong
-                  className={`kancha-titulo-equipo block text-lg ${
-                    resumenJugador.totalVencido > 0 ? 'text-[#ef4444]' : ''
-                  }`}
-                >
-                  {formatearMonto(resumenJugador.totalVencido, monedaBase)}
-                </strong>
-                <small className="suave">{resumenJugador.cantVencidos} vencido(s)</small>
-              </div>
-              <div className="border border-[var(--borde)] bg-[var(--fondo)] p-2.5">
-                <span className="kancha-panel__etiqueta">SELECCIONADO</span>
-                <strong className="kancha-titulo-equipo block text-lg">
-                  {formatearMonto(sumaSeleccionadaBase, monedaBase)}
-                </strong>
-                <small className="suave">
-                  {seleccionados.length > 0 ? `${seleccionados.length} elegido(s)` : 'Reparto automático'}
-                </small>
-              </div>
-            </div>
-
-            {/* Filtros y acciones rápidas */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--borde)] pb-2.5">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {(
-                  [
-                    { id: 'todos', etiqueta: `Todos (${cargos.length})` },
-                    { id: 'abiertos', etiqueta: `Por pagar (${resumenJugador.cantAbiertos})` },
-                    { id: 'pagados', etiqueta: `Pagados (${resumenJugador.cantPagados})` },
-                  ] as const
-                ).map((tab) => (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setFiltroEstado(tab.id)}
-                    className={`boton boton-chico ${filtroEstado === tab.id ? '' : 'boton-secundario'}`}
+            {/* Resumen y filtros fijos en la cabecera del panel derecho */}
+            <div className="flex shrink-0 flex-col gap-2.5 border-b border-[var(--borde)] pb-2.5">
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                <div className="border border-[var(--borde)] bg-[var(--fondo)] p-2.5">
+                  <span className="kancha-panel__etiqueta">PAGADO</span>
+                  <strong className="kancha-titulo-equipo block text-lg text-[#10b981]">
+                    {formatearMonto(resumenJugador.totalPagado, monedaBase)}
+                  </strong>
+                  <small className="suave">{resumenJugador.cantPagados} periodo(s) pagado(s)</small>
+                </div>
+                <div className="border border-[var(--borde)] bg-[var(--fondo)] p-2.5">
+                  <span className="kancha-panel__etiqueta">DEUDA PENDIENTE</span>
+                  <strong className="kancha-titulo-equipo block text-lg">
+                    {formatearMonto(resumenJugador.totalDeuda, monedaBase)}
+                  </strong>
+                  <small className="suave">{resumenJugador.cantAbiertos} periodo(s) por pagar</small>
+                </div>
+                <div className="border border-[var(--borde)] bg-[var(--fondo)] p-2.5">
+                  <span className="kancha-panel__etiqueta">VENCIDO</span>
+                  <strong
+                    className={`kancha-titulo-equipo block text-lg ${
+                      resumenJugador.totalVencido > 0 ? 'text-[#ef4444]' : ''
+                    }`}
                   >
-                    {tab.etiqueta}
-                  </button>
-                ))}
+                    {formatearMonto(resumenJugador.totalVencido, monedaBase)}
+                  </strong>
+                  <small className="suave">{resumenJugador.cantVencidos} vencido(s)</small>
+                </div>
+                <div className="border border-[var(--borde)] bg-[var(--fondo)] p-2.5">
+                  <span className="kancha-panel__etiqueta">SELECCIONADO</span>
+                  <strong className="kancha-titulo-equipo block text-lg">
+                    {formatearMonto(sumaSeleccionadaBase, monedaBase)}
+                  </strong>
+                  <small className="suave">
+                    {seleccionados.length > 0 ? `${seleccionados.length} elegido(s)` : 'Reparto automático'}
+                  </small>
+                </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                {frecuenciasPresentes.length > 1 && (
-                  <div className="flex flex-wrap items-center gap-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      { id: 'todos', etiqueta: `Todos (${cargos.length})` },
+                      { id: 'abiertos', etiqueta: `Por pagar (${resumenJugador.cantAbiertos})` },
+                      { id: 'pagados', etiqueta: `Pagados (${resumenJugador.cantPagados})` },
+                    ] as const
+                  ).map((tab) => (
                     <button
+                      key={tab.id}
                       type="button"
-                      onClick={() => setFiltroFrecuencia('todas')}
-                      className={`kancha-badge cursor-pointer ${filtroFrecuencia === 'todas' ? 'base' : ''}`}
+                      onClick={() => setFiltroEstado(tab.id)}
+                      className={`boton boton-chico ${filtroEstado === tab.id ? '' : 'boton-secundario'}`}
                     >
-                      Todas
+                      {tab.etiqueta}
                     </button>
-                    {frecuenciasPresentes.map((f) => (
-                      <button
-                        key={f}
-                        type="button"
-                        onClick={() => setFiltroFrecuencia(f)}
-                        className={`kancha-badge cursor-pointer ${filtroFrecuencia === f ? 'base' : ''}`}
-                      >
-                        {ETIQUETA_FRECUENCIA[f]}
-                      </button>
-                    ))}
-                  </div>
-                )}
+                  ))}
+                </div>
 
-                {resumenJugador.cantAbiertos > 0 && (
-                  <div className="flex items-center gap-2 text-xs">
-                    {seleccionados.length < resumenJugador.cantAbiertos && (
-                      <button type="button" className="kancha-btn-inline" onClick={seleccionarTodosAbiertos}>
-                        Seleccionar deuda
+                <div className="flex flex-wrap items-center gap-2">
+                  {frecuenciasPresentes.length > 1 && (
+                    <div className="flex flex-wrap items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setFiltroFrecuencia('todas')}
+                        className={`kancha-badge cursor-pointer ${filtroFrecuencia === 'todas' ? 'base' : ''}`}
+                      >
+                        Todas
                       </button>
-                    )}
-                    {seleccionados.length > 0 && (
-                      <button type="button" className="kancha-btn-inline" onClick={limpiarSeleccion}>
-                        Limpiar ({seleccionados.length})
-                      </button>
-                    )}
-                  </div>
-                )}
+                      {frecuenciasPresentes.map((f) => (
+                        <button
+                          key={f}
+                          type="button"
+                          onClick={() => setFiltroFrecuencia(f)}
+                          className={`kancha-badge cursor-pointer ${filtroFrecuencia === f ? 'base' : ''}`}
+                        >
+                          {ETIQUETA_FRECUENCIA[f]}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {resumenJugador.cantAbiertos > 0 && (
+                    <div className="flex items-center gap-2 text-xs">
+                      {seleccionados.length < resumenJugador.cantAbiertos && (
+                        <button type="button" className="kancha-btn-inline" onClick={seleccionarTodosAbiertos}>
+                          Seleccionar deuda
+                        </button>
+                      )}
+                      {seleccionados.length > 0 && (
+                        <button type="button" className="kancha-btn-inline" onClick={limpiarSeleccion}>
+                          Limpiar ({seleccionados.length})
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
               </div>
+
+              <p className="suave m-0 text-xs">
+                Haz clic en los periodos pendientes para pagar meses/periodos directos, o escribe cualquier monto a la
+                izquierda para registrar un pago por partes.
+              </p>
             </div>
 
-            <p className="suave m-0 text-xs">
-              Haz clic en los periodos pendientes para pagar meses/periodos directos, o escribe cualquier monto a la
-              izquierda para registrar un pago por partes.
-            </p>
+            {/* Listado scrollable dentro del contenedor derecho */}
+            <div className="kancha-scroll-interno kancha-scroll-interno--libre-movil pt-2.5">
+              {grupos.length === 0 ? (
+                <div className="kancha-vacio">No hay periodos que coincidan con el filtro elegido.</div>
+              ) : (
+                <div className="flex flex-col gap-4 pb-1">
+                  {grupos.map((grupo) => {
+                    const pagadosGrupo = grupo.items.filter((i) => i.estado === 'pagado').length;
+                    const abiertosGrupo = grupo.items.filter(esCargoAbierto).length;
 
-            {grupos.length === 0 ? (
-              <div className="kancha-vacio">No hay periodos que coincidan con el filtro elegido.</div>
-            ) : (
-              <div className="flex flex-col gap-4">
-                {grupos.map((grupo) => {
-                  const pagadosGrupo = grupo.items.filter((i) => i.estado === 'pagado').length;
-                  const abiertosGrupo = grupo.items.filter(esCargoAbierto).length;
-
-                  return (
-                    <div key={grupo.conceptoId} className="flex flex-col gap-2">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <h3 className="kancha-titulo-equipo m-0 text-base">{grupo.nombre}</h3>
-                          <span className="kancha-badge base">{ETIQUETA_FRECUENCIA[grupo.frecuencia].toUpperCase()}</span>
+                    return (
+                      <div key={grupo.conceptoId} className="flex flex-col gap-2">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <h3 className="kancha-titulo-equipo m-0 text-[1.08rem]">{grupo.nombre}</h3>
+                            <span className="kancha-badge base">{ETIQUETA_FRECUENCIA[grupo.frecuencia].toUpperCase()}</span>
+                          </div>
+                          <small className="suave">
+                            {pagadosGrupo} pagado(s) · {abiertosGrupo} pendiente(s)
+                          </small>
                         </div>
-                        <small className="suave">
-                          {pagadosGrupo} pagado(s) · {abiertosGrupo} pendiente(s)
-                        </small>
-                      </div>
 
-                      <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
-                        {grupo.items.map((c) => {
-                          const abierto = esCargoAbierto(c);
-                          const elegido = seleccionados.includes(c.id);
-                          const aplicado = previewReparto.aplicaciones[c.id] ?? 0;
-                          const porcentajePagado =
-                            c.montoBase > 0 ? Math.min(100, Math.round((c.montoPagadoBase / c.montoBase) * 100)) : 0;
-                          const cubreTodo = aplicado > 0 && Math.round(aplicado * 100) >= Math.round(c.saldoBase * 100);
-                          const restanteTrasPago = Math.max(0, Math.round((c.saldoBase - aplicado) * 100) / 100);
+                        <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+                          {grupo.items.map((c) => {
+                            const abierto = esCargoAbierto(c);
+                            const elegido = seleccionados.includes(c.id);
+                            const aplicado = previewReparto.aplicaciones[c.id] ?? 0;
+                            const porcentajePagado =
+                              c.montoBase > 0 ? Math.min(100, Math.round((c.montoPagadoBase / c.montoBase) * 100)) : 0;
+                            const cubreTodo =
+                              aplicado > 0 && Math.round(aplicado * 100) >= Math.round(c.saldoBase * 100);
+                            const restanteTrasPago = Math.max(0, Math.round((c.saldoBase - aplicado) * 100) / 100);
 
-                          return (
-                            <div
-                              key={c.id}
-                              role={abierto ? 'checkbox' : undefined}
-                              aria-checked={abierto ? elegido : undefined}
-                              tabIndex={abierto ? 0 : undefined}
-                              onClick={abierto ? () => alternarCargo(c) : undefined}
-                              onKeyDown={
-                                abierto
-                                  ? (ev) => {
-                                      if (ev.key === ' ' || ev.key === 'Enter') {
-                                        ev.preventDefault();
-                                        alternarCargo(c);
+                            return (
+                              <div
+                                key={c.id}
+                                role={abierto ? 'checkbox' : undefined}
+                                aria-checked={abierto ? elegido : undefined}
+                                tabIndex={abierto ? 0 : undefined}
+                                onClick={abierto ? () => alternarCargo(c) : undefined}
+                                onKeyDown={
+                                  abierto
+                                    ? (ev) => {
+                                        if (ev.key === ' ' || ev.key === 'Enter') {
+                                          ev.preventDefault();
+                                          alternarCargo(c);
+                                        }
                                       }
-                                    }
-                                  : undefined
-                              }
-                              className={`flex flex-col justify-between gap-2 border p-3 transition-colors ${
-                                c.estado === 'pagado'
-                                  ? 'border-[rgba(16,185,129,0.3)] bg-[rgba(16,185,129,0.05)]'
-                                  : elegido
-                                    ? 'cursor-pointer border-[var(--color-club-primario,#e10600)] bg-[color-mix(in_srgb,var(--color-club-primario,#e10600)_8%,var(--fondo))]'
-                                    : c.vencido
-                                      ? 'cursor-pointer border-[rgba(239,68,68,0.45)] bg-[var(--fondo)] hover:border-[var(--texto-suave)]'
-                                      : 'cursor-pointer border-[var(--borde)] bg-[var(--fondo)] hover:border-[var(--texto-suave)]'
-                              }`}
-                            >
-                              <div className="flex items-start justify-between gap-2">
-                                <div className="flex items-start gap-2">
-                                  {abierto && (
-                                    <input
-                                      type="checkbox"
-                                      checked={elegido}
-                                      onChange={() => alternarCargo(c)}
-                                      onClick={(ev) => ev.stopPropagation()}
-                                      aria-label={`Seleccionar ${c.descripcion}`}
-                                      className="mt-1 w-auto shrink-0"
-                                    />
-                                  )}
-                                  <div>
-                                    <strong className="kancha-titulo-equipo block text-sm leading-snug">
-                                      {formatearPeriodoCargo(c.periodo, grupo.frecuencia)}
-                                    </strong>
-                                    <small className="suave block text-xs">
-                                      {c.estado === 'pagado'
-                                        ? `Emitido ${formatearFechaCorta(c.emitidoEn)}`
-                                        : c.fechaVencimiento
-                                          ? `Vence ${formatearFechaCorta(c.fechaVencimiento)}`
-                                          : 'Sin vencimiento'}
-                                    </small>
+                                    : undefined
+                                }
+                                className={`flex flex-col justify-between gap-2 border p-3 transition-colors ${
+                                  c.estado === 'pagado'
+                                    ? 'border-[rgba(16,185,129,0.3)] bg-[rgba(16,185,129,0.05)]'
+                                    : elegido
+                                      ? 'cursor-pointer border-[var(--color-club-primario,#e10600)] bg-[color-mix(in_srgb,var(--color-club-primario,#e10600)_8%,var(--fondo))]'
+                                      : c.vencido
+                                        ? 'cursor-pointer border-[rgba(239,68,68,0.45)] bg-[var(--fondo)] hover:border-[var(--texto-suave)]'
+                                        : 'cursor-pointer border-[var(--borde)] bg-[var(--fondo)] hover:border-[var(--texto-suave)]'
+                                }`}
+                              >
+                                <div className="flex items-start justify-between gap-2">
+                                  <div className="flex items-start gap-2">
+                                    {abierto && (
+                                      <input
+                                        type="checkbox"
+                                        checked={elegido}
+                                        onChange={() => alternarCargo(c)}
+                                        onClick={(ev) => ev.stopPropagation()}
+                                        aria-label={`Seleccionar ${c.descripcion}`}
+                                        className="mt-1 w-auto shrink-0"
+                                      />
+                                    )}
+                                    <div>
+                                      <strong className="kancha-titulo-equipo block text-[0.98rem] leading-snug">
+                                        {formatearPeriodoCargo(c.periodo, grupo.frecuencia)}
+                                      </strong>
+                                      <small className="suave block text-xs">
+                                        {c.estado === 'pagado'
+                                          ? `Emitido ${formatearFechaCorta(c.emitidoEn)}`
+                                          : c.fechaVencimiento
+                                            ? `Vence ${formatearFechaCorta(c.fechaVencimiento)}`
+                                            : 'Sin vencimiento'}
+                                      </small>
+                                    </div>
                                   </div>
+
+                                  {c.estado === 'pagado' ? (
+                                    <span className="kancha-badge ok">PAGADO</span>
+                                  ) : c.estado === 'parcial' ? (
+                                    <span className="kancha-badge alerta">PARCIAL</span>
+                                  ) : c.vencido ? (
+                                    <span className="kancha-badge border-[rgba(239,68,68,0.4)] bg-[rgba(239,68,68,0.12)] text-[#ef4444]">
+                                      VENCIDO
+                                    </span>
+                                  ) : (
+                                    <span className="kancha-badge">PENDIENTE</span>
+                                  )}
                                 </div>
 
-                                {c.estado === 'pagado' ? (
-                                  <span className="kancha-badge ok">PAGADO</span>
-                                ) : c.estado === 'parcial' ? (
-                                  <span className="kancha-badge alerta">PARCIAL</span>
-                                ) : c.vencido ? (
-                                  <span className="kancha-badge border-[rgba(239,68,68,0.4)] bg-[rgba(239,68,68,0.12)] text-[#ef4444]">
-                                    VENCIDO
-                                  </span>
-                                ) : (
-                                  <span className="kancha-badge">PENDIENTE</span>
-                                )}
-                              </div>
-
-                              <div className="flex flex-col gap-1 text-xs">
-                                {c.estado === 'pagado' ? (
-                                  <div className="flex items-baseline justify-between">
-                                    <span className="suave">Cubierto</span>
-                                    <strong className="text-sm text-[#10b981]">
-                                      {formatearMonto(c.montoBase, c.moneda)}
-                                    </strong>
-                                  </div>
-                                ) : (
-                                  <>
+                                <div className="flex flex-col gap-1 text-xs">
+                                  {c.estado === 'pagado' ? (
                                     <div className="flex items-baseline justify-between">
-                                      <span className="suave">{c.estado === 'parcial' ? 'Saldo restante' : 'Monto'}</span>
-                                      <strong className="text-sm">{formatearMonto(c.saldoBase, c.moneda)}</strong>
+                                      <span className="suave">Cubierto</span>
+                                      <strong className="text-sm text-[#10b981]">
+                                        {formatearMonto(c.montoBase, c.moneda)}
+                                      </strong>
                                     </div>
-                                    {c.estado === 'parcial' && (
-                                      <>
-                                        <div className="flex items-center justify-between text-[11px] suave">
-                                          <span>Abonado {formatearMonto(c.montoPagadoBase, c.moneda)}</span>
-                                          <span>de {formatearMonto(c.montoBase, c.moneda)}</span>
-                                        </div>
-                                        <div className="h-1.5 w-full overflow-hidden bg-[var(--borde)]">
-                                          <div
-                                            className="h-full bg-[#f59e0b]"
-                                            style={{ width: `${porcentajePagado}%` }}
-                                          />
-                                        </div>
-                                      </>
-                                    )}
-                                  </>
-                                )}
+                                  ) : (
+                                    <>
+                                      <div className="flex items-baseline justify-between">
+                                        <span className="suave">{c.estado === 'parcial' ? 'Saldo restante' : 'Monto'}</span>
+                                        <strong className="text-sm">{formatearMonto(c.saldoBase, c.moneda)}</strong>
+                                      </div>
+                                      {c.estado === 'parcial' && (
+                                        <>
+                                          <div className="flex items-center justify-between text-[11px] suave">
+                                            <span>Abonado {formatearMonto(c.montoPagadoBase, c.moneda)}</span>
+                                            <span>de {formatearMonto(c.montoBase, c.moneda)}</span>
+                                          </div>
+                                          <div className="h-1.5 w-full overflow-hidden bg-[var(--borde)]">
+                                            <div
+                                              className="h-full bg-[#f59e0b]"
+                                              style={{ width: `${porcentajePagado}%` }}
+                                            />
+                                          </div>
+                                        </>
+                                      )}
+                                    </>
+                                  )}
 
-                                {c.notaAjuste && <small className="suave truncate">Ajuste: {c.notaAjuste}</small>}
+                                  {c.notaAjuste && <small className="suave truncate">Ajuste: {c.notaAjuste}</small>}
 
-                                {aplicado > 0 && (
-                                  <div
-                                    className={`mt-1 border px-2 py-1 text-[11px] font-semibold ${
-                                      cubreTodo
-                                        ? 'border-[rgba(16,185,129,0.35)] bg-[rgba(16,185,129,0.12)] text-[#10b981]'
-                                        : 'border-[rgba(245,158,11,0.35)] bg-[rgba(245,158,11,0.12)] text-[#f59e0b]'
-                                    }`}
-                                  >
-                                    {cubreTodo
-                                      ? `Aplica ${formatearMonto(aplicado, c.moneda)} · Quedará PAGADO`
-                                      : `Abona ${formatearMonto(aplicado, c.moneda)} · Restará ${formatearMonto(restanteTrasPago, c.moneda)}`}
-                                  </div>
-                                )}
+                                  {aplicado > 0 && (
+                                    <div
+                                      className={`mt-1 border px-2 py-1 text-[11px] font-semibold ${
+                                        cubreTodo
+                                          ? 'border-[rgba(16,185,129,0.35)] bg-[rgba(16,185,129,0.12)] text-[#10b981]'
+                                          : 'border-[rgba(245,158,11,0.35)] bg-[rgba(245,158,11,0.12)] text-[#f59e0b]'
+                                      }`}
+                                    >
+                                      {cubreTodo
+                                        ? `Aplica ${formatearMonto(aplicado, c.moneda)} · Quedará PAGADO`
+                                        : `Abona ${formatearMonto(aplicado, c.moneda)} · Restará ${formatearMonto(restanteTrasPago, c.moneda)}`}
+                                    </div>
+                                  )}
+                                </div>
                               </div>
-                            </div>
-                          );
-                        })}
+                            );
+                          })}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </>
         )}
       </section>

@@ -27,6 +27,30 @@
 
   * {
     box-sizing: border-box;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--texto-suave) 38%, transparent) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--texto-suave) 38%, transparent);
+    border-radius: 999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: var(--color-club-primario, var(--ok, #e10600));
+  }
+
+  *::-webkit-scrollbar-corner {
+    background: transparent;
   }
 
   html {
@@ -926,6 +950,10 @@ a {
   scrollbar-width: none;
 }
 
+.kancha-rail__nav::-webkit-scrollbar {
+  display: none;
+}
+
 .kancha-rail__tile {
   position: relative;
   width: 72px;
@@ -1409,6 +1437,10 @@ a {
   gap: 0.35rem;
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+.kancha-subnav__pista::-webkit-scrollbar {
+  display: none;
 }
 
 .kancha-subnav__tab {
@@ -4524,6 +4556,60 @@ input[type='month'] {
   border-radius: 0;
 }
 
+.selector-kancha__lista--con-busqueda {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  max-height: none;
+}
+
+.selector-kancha__busqueda {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.6rem;
+  border-bottom: 1px solid var(--borde);
+  background: var(--fondo);
+  flex-shrink: 0;
+}
+
+.selector-kancha__busqueda-icono {
+  color: var(--texto-suave);
+  flex-shrink: 0;
+}
+
+.selector-kancha__buscador {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--texto);
+  font-size: 0.84rem;
+  padding: 0.1rem 0;
+}
+
+.selector-kancha__buscador::placeholder {
+  color: var(--texto-suave);
+}
+
+.selector-kancha__opciones-scroll {
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.selector-kancha__vacio {
+  padding: 0.7rem 0.65rem;
+  font-size: 0.82rem;
+  color: var(--texto-suave);
+  text-align: center;
+}
+
 @keyframes kanchaSelectEntrar {
   from {
     opacity: 0;
@@ -4757,7 +4843,37 @@ input[type='month'] {
 
 .kancha-tabla__acciones {
   display: inline-flex;
+  align-items: center;
   gap: 0.35rem;
+}
+
+.kancha-btn-accion-tabla {
+  height: 30px;
+  padding: 0 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--borde);
+  border-radius: 0;
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.kancha-btn-accion-tabla:hover:not(:disabled) {
+  border-color: var(--color-club-primario, #e10600);
+  color: var(--sidebar-activo-texto, var(--ok));
+  background: color-mix(in srgb, var(--color-club-primario, #e10600) 8%, var(--superficie));
+}
+
+.kancha-btn-accion-tabla:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .kancha-tabla__jugador {
@@ -6130,6 +6246,13 @@ input[type='month'] {
 
   .kancha-scroll-interno {
     max-height: 290px;
+  }
+
+  .kancha-scroll-interno--libre-movil {
+    max-height: none;
+    overflow: visible;
+    margin-right: 0;
+    padding-right: 0;
   }
 
   .kancha-alineaciones-subgrid {
