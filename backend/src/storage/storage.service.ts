@@ -1,0 +1,185 @@
+import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
+import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { createHash, randomUUID } from 'node:crypto';
+import { archivos, type DatosOcr } from '../database/schema';
+import { DB, type Database } from '../database/database.module';
+import { PROPOSITOS_DOCUMENTO, type SubirDocumentoDto } from './dto/subir-documento.dto';
+import { OcrService } from './ocr.service';
+
+const TAMANO_MAXIMO_DOCUMENTO = 7 * 1024 * 1024;
+
+// Comprueba los "magic bytes" para no confiar solo en el MIME declarado.
+function coincideFirma(buffer: Buffer, tipoMime: string): boolean {
+  if (tipoMime === 'image/jpeg') return buffer.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff]));
+  if (tipoMime === 'image/png') {
+    return buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  }
+  if (tipoMime === 'image/webp') {
+    return buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP';
+  }
+  return false;
+}
+
+@Injectable()
+export class StorageService {
+  private readonly logger = new Logger(StorageService.name);
+  private readonly s3Client: S3Client | null = null;
+  private readonly bucket: string;
+  private readonly accountId: string;
+  private readonly publicBaseUrl: string;
+
+  constructor(
+    @Inject(DB)
+    private readonly db: Database,
+    private readonly ocr: OcrService,
+  ) {
+    this.accountId = process.env.R2_ACCOUNT_ID || '';
+    const accessKeyId = process.env.R2_ACCESS_KEY_ID || '';
+    const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY || '';
+    this.bucket = process.env.R2_BUCKET || 'kancha';
+
+    this.publicBaseUrl =
+      process.env.R2_PUBLIC_URL ||
+      (this.accountId
+        ? `https://${this.bucket}.${this.accountId}.r2.cloudflarestorage.com`
+        : '');
+
+    if (this.accountId && accessKeyId && secretAccessKey) {
+      this.s3Client = new S3Client({
+        region: 'auto',
+        endpoint: `https://${this.accountId}.r2.cloudflarestorage.com`,
+        credentials: {
+          accessKeyId,
+          secretAccessKey,
+        },
+      });
+      this.logger.log(`[Storage] Cloudflare R2 inicializado con bucket: ${this.bucket}`);
+    } else {
+      this.logger.warn('[Storage] Credenciales R2 no configuradas. Usando modo simulado/fallback.');
+    }
+  }
+
+  async generarPresignedUrl(
+    usuarioId: string,
+    nombreArchivo: string,
+    tipoMime: string,
+    tamanoBytes: number,
+    proposito: string,
+  ): Promise<{ uploadUrl: string; clave: string; urlPublica: string }> {
+    // Los documentos de identidad no se suben directo al bucket: el backend
+    // necesita sus bytes para el hash y el OCR (ver subirDocumento).
+    if ((PROPOSITOS_DOCUMENTO as readonly string[]).includes(proposito)) {
+      throw new BadRequestException('Los documentos de identidad se suben con /storage/documento.');
+    }
+    const extension = nombreArchivo.includes('.')
+      ? nombreArchivo.split('.').pop()
+      : 'bin';
+    const clave = `${proposito}/${usuarioId}/${randomUUID()}.${extension}`;
+
+    let uploadUrl = '';
+    const urlPublica = this.publicBaseUrl
+      ? `${this.publicBaseUrl}/${clave}`
+      : `/api/archivos/${clave}`;
+
+    if (this.s3Client) {
+      const command = new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: clave,
+        ContentType: tipoMime,
+      });
+
+      uploadUrl = await getSignedUrl(this.s3Client, command, { expiresIn: 900 });
+    } else {
+      // Si R2 no está configurado en entorno local, fallback a subida directa
+      uploadUrl = `/storage/subida-directa?clave=${encodeURIComponent(clave)}`;
+    }
+
+    // Registrar en tabla de archivos
+    await this.db.insert(archivos).values({
+      usuarioId,
+      clave,
+      urlPublica,
+      tipoMime,
+      tamanoBytes,
+      proposito,
+    });
+
+    return {
+      uploadUrl,
+      clave,
+      urlPublica,
+    };
+  }
+
+  /**
+   * Sube un documento de identidad pasando por el backend: valida que sea una
+   * imagen real, calcula el SHA-256 de sus bytes y, si es el anverso de una
+   * cédula, lee el número con OCR. Todo queda guardado en `archivos`.
+   */
+  async subirDocumento(usuarioId: string, dto: SubirDocumentoDto) {
+    const buffer = Buffer.from(dto.contenidoBase64, 'base64');
+    if (buffer.length === 0 || buffer.length > TAMANO_MAXIMO_DOCUMENTO) {
+      throw new BadRequestException('La imagen está vacía o supera el tamaño máximo de 7 MB.');
+    }
+    if (!coincideFirma(buffer, dto.tipoMime)) {
+      throw new BadRequestException('El archivo no es una imagen válida.');
+    }
+
+    const hashSha256 = createHash('sha256').update(buffer).digest('hex');
+    const datosOcr = dto.proposito === 'cedula_frontal' ? await this.ocr.leerCedula(buffer) : null;
+
+    const { urlPublica } = await this.subirDirecto(
+      usuarioId,
+      buffer,
+      dto.nombreArchivo,
+      dto.tipoMime,
+      dto.proposito,
+      { hashSha256, datosOcr },
+    );
+
+    return { urlPublica, cedulasDetectadas: datosOcr?.cedulas ?? null };
+  }
+
+  async subirDirecto(
+    usuarioId: string,
+    buffer: Buffer,
+    nombreOriginal: string,
+    tipoMime: string,
+    proposito: string,
+    extra: { hashSha256?: string; datosOcr?: DatosOcr | null } = {},
+  ): Promise<{ clave: string; urlPublica: string }> {
+    const extension = nombreOriginal.includes('.')
+      ? nombreOriginal.split('.').pop()
+      : 'jpg';
+    const clave = `${proposito}/${usuarioId}/${randomUUID()}.${extension}`;
+
+    if (this.s3Client) {
+      await this.s3Client.send(
+        new PutObjectCommand({
+          Bucket: this.bucket,
+          Key: clave,
+          Body: buffer,
+          ContentType: tipoMime,
+        }),
+      );
+    }
+
+    const urlPublica = this.publicBaseUrl
+      ? `${this.publicBaseUrl}/${clave}`
+      : `/api/archivos/${clave}`;
+
+    await this.db.insert(archivos).values({
+      usuarioId,
+      clave,
+      urlPublica,
+      tipoMime,
+      tamanoBytes: buffer.length,
+      proposito,
+      hashSha256: extra.hashSha256 ?? createHash('sha256').update(buffer).digest('hex'),
+      datosOcr: extra.datosOcr ?? null,
+    });
+
+    return { clave, urlPublica };
+  }
+}

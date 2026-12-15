@@ -1,0 +1,180 @@
+/* Carrusel de clips deportivos de las pantallas de acceso. */
+
+.carrusel {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  background: #05080c;
+  border-radius: 1.25rem;
+}
+
+.carrusel__slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+
+.carrusel__slide[data-activo='true'] {
+  opacity: 1;
+}
+
+.carrusel__medio {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.carrusel__velo {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(to top, rgb(5 8 12 / 0.88) 0%, rgb(5 8 12 / 0.35) 38%, transparent 65%),
+    linear-gradient(to bottom, rgb(5 8 12 / 0.35), transparent 22%);
+}
+
+.carrusel__texto {
+  position: absolute;
+  left: 2rem;
+  right: 2rem;
+  bottom: 5rem;
+  z-index: 2;
+}
+
+.carrusel__deporte {
+  display: inline-block;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-texto-boton-primario, #04130c);
+  background: var(--color-club-primario, #3ecf8e);
+  border-radius: 999px;
+}
+
+.carrusel__titular {
+  margin: 0.75rem 0 0;
+  max-width: 22ch;
+  font-size: clamp(1.6rem, 2.6vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.carrusel__pie {
+  position: absolute;
+  left: 2rem;
+  right: 2rem;
+  bottom: 1.5rem;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.carrusel__puntos {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.carrusel__punto {
+  position: relative;
+  width: 2.5rem;
+  height: 1.25rem; /* área de toque cómoda; la barra visible es el ::before */
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.carrusel__punto::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  background: rgb(255 255 255 / 0.3);
+  border-radius: 2px;
+}
+
+.carrusel__punto[data-activo='true']::before {
+  background: rgb(255 255 255 / 0.55);
+}
+
+.carrusel__punto:focus-visible {
+  outline: 2px solid var(--color-club-primario, #3ecf8e);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.carrusel__progreso {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  background: var(--color-club-primario, #3ecf8e);
+  border-radius: 2px;
+  animation: llenar linear forwards;
+}
+
+@keyframes llenar {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+.carrusel__credito {
+  font-size: 0.7rem;
+  color: rgb(255 255 255 / 0.65);
+  text-decoration: none;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.carrusel__credito:hover,
+.carrusel__credito:focus-visible {
+  color: #fff;
+  text-decoration: underline;
+}
+
+@media (max-width: 900px) {
+  .carrusel__texto {
+    left: 1.25rem;
+    right: 1.25rem;
+    bottom: 3.25rem;
+  }
+
+  .carrusel__titular {
+    font-size: 1.4rem;
+  }
+
+  .carrusel__pie {
+    left: 1.25rem;
+    right: 1.25rem;
+    bottom: 0.75rem;
+  }
+
+  .carrusel__credito {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carrusel__slide {
+    transition: none;
+  }
+}

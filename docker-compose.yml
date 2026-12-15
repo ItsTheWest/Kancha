@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-kancha_dev_password}
       POSTGRES_DB: ${POSTGRES_DB:-kancha}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "${POSTGRES_PORT:-55432}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -22,7 +22,7 @@ services:
     image: redis:7-alpine
     restart: unless-stopped
     ports:
-      - "${REDIS_PORT:-6379}:6379"
+      - "${REDIS_PORT:-56379}:6379"
     volumes:
       - redis_data:/data
     healthcheck:
@@ -38,8 +38,17 @@ services:
       PORT: 3001
       DATABASE_URL: ${DATABASE_URL:-postgres://kancha:kancha_dev_password@postgres:5432/kancha}
       REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      AUTH_JWT_SECRET: ${AUTH_JWT_SECRET:?define AUTH_JWT_SECRET en .env (cp .env.example .env)}
+      ACCESS_TOKEN_TTL: ${ACCESS_TOKEN_TTL:-10800}
+      REFRESH_TOKEN_TTL: ${REFRESH_TOKEN_TTL:-2592000}
+      REFRESH_FAMILY_TTL: ${REFRESH_FAMILY_TTL:-7776000}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:53000/api/auth/google/callback}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-Kancha <onboarding@resend.dev>}
     ports:
-      - "${BACKEND_PORT:-3001}:3001"
+      - "${BACKEND_PORT:-53001}:3001"
     depends_on:
       postgres:
         condition: service_healthy
@@ -53,16 +62,47 @@ services:
       start_period: 15s
 
   frontend:
+    profiles: ["deploy"]
     build: ./frontend
     restart: unless-stopped
     environment:
       BACKEND_INTERNAL_URL: ${BACKEND_INTERNAL_URL:-http://backend:3001}
+      SECURE_COOKIES: ${SECURE_COOKIES:-false}
+      PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:-http://localhost:53000}
     ports:
-      - "${FRONTEND_PORT:-3000}:3000"
+      - "${FRONTEND_PORT:-53000}:3000"
     depends_on:
       backend:
+        condition: service_healthy
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    restart: unless-stopped
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@kancha.dev}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-kancha_dev_password}
+    ports:
+      - "${PGADMIN_PORT:-55050}:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+      - ./pgadmin/servers.json:/pgadmin4/servers.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  redisinsight:
+    image: redis/redisinsight:latest
+    restart: unless-stopped
+    ports:
+      - "${REDISINSIGHT_PORT:-55540}:5540"
+    volumes:
+      - redisinsight_data:/data
+    depends_on:
+      redis:
         condition: service_healthy
 
 volumes:
   postgres_data:
   redis_data:
+  pgadmin_data:
+  redisinsight_data:

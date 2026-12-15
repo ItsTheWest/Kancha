@@ -4,19 +4,23 @@
   "private": true,
   "description": "Aplicación web de Kancha",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 53000",
     "build": "next build",
-    "start": "next start"
+    "start": "next start -p 53000"
   },
   "dependencies": {
     "next": "^16.4.6",
+    "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.6",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2"
   }
 }
