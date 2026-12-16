@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { formatearFechaCorta } from '../../../../lib/pagos';
 import {
   ETIQUETA_DEPORTE,
@@ -10,6 +10,8 @@ import {
   ETIQUETA_MODALIDAD,
   type EstadoTorneo,
   type TorneoDetalle,
+  type TorneoEquipo,
+  type TorneoPartido,
 } from '../../../../lib/torneos';
 import {
   eliminarTorneoAction,
@@ -20,7 +22,11 @@ import { BotonDeportivo } from '../../../componentes/ui/boton-deportivo';
 import { ModalConfirmacion } from '../../../componentes/ui/modal-confirmacion';
 import { useToast } from '../../../componentes/ui/toast-deportivo';
 import { ModalConfigurarTorneo } from '../modal-configurar-torneo';
+import { BracketTorneo } from './bracket-torneo';
+import { FixtureTorneo } from './fixture-torneo';
 import { GestorEquiposTorneo } from './gestor-equipos-torneo';
+import { ModalResultadoPartido } from './modal-resultado-partido';
+import { TablaTorneo } from './tabla-torneo';
 
 export type PestanaTorneo = 'resumen' | 'equipos' | 'tabla' | 'llaves' | 'fixture';
 
@@ -38,17 +44,36 @@ const CLASE_ESTADO: Record<EstadoTorneo, string> = {
   finalizado: 'kancha-badge base',
 };
 
+function pestanaPorDefecto(torneo: TorneoDetalle, solicitada: PestanaTorneo): PestanaTorneo {
+  if (solicitada !== 'resumen') {
+    if (solicitada === 'tabla' && torneo.modalidad === 'eliminatoria') return 'llaves';
+    if (solicitada === 'llaves' && torneo.modalidad === 'liga') return 'tabla';
+    return solicitada;
+  }
+  if (torneo.estado === 'borrador' || torneo.estado === 'inscripcion') return 'equipos';
+  if (torneo.modalidad === 'eliminatoria') return 'llaves';
+  if (torneo.modalidad === 'liga') return 'tabla';
+  return 'resumen';
+}
+
 export function VistaTorneo({ clubId, deporteClub, torneoInicial, pestanaInicial }: Props) {
   const router = useRouter();
   const { mostrarToast } = useToast();
   const [torneo, setTorneo] = useState(torneoInicial);
-  const [pestana, setPestana] = useState<PestanaTorneo>(
-    pestanaInicial === 'resumen' ? (torneoInicial.estado === 'en_curso' || torneoInicial.estado === 'finalizado' ? 'llaves' : 'equipos') : pestanaInicial,
+  const [pestana, setPestana] = useState<PestanaTorneo>(() =>
+    pestanaPorDefecto(torneoInicial, pestanaInicial),
   );
   const [modalConfig, setModalConfig] = useState(false);
+  const [partidoEditando, setPartidoEditando] = useState<TorneoPartido | null>(null);
   const [iniciando, setIniciando] = useState(false);
   const [confirmarEliminar, setConfirmarEliminar] = useState(false);
   const [eliminando, setEliminando] = useState(false);
+
+  const equiposPorId = useMemo(() => {
+    const mapa = new Map<string, TorneoEquipo>();
+    for (const eq of torneo.equipos) mapa.set(eq.id, eq);
+    return mapa;
+  }, [torneo.equipos]);
 
   async function recargar() {
     const res = await obtenerTorneoDetalle(clubId, torneo.id);
@@ -69,7 +94,13 @@ export function VistaTorneo({ clubId, deporteClub, torneoInicial, pestanaInicial
       titulo: 'TORNEO INICIADO',
       mensaje: 'Se generaron los partidos y el cuadro del torneo.',
     });
-    setPestana(res.datos.modalidad === 'eliminatoria' ? 'llaves' : 'tabla');
+    setPestana(
+      res.datos.modalidad === 'eliminatoria'
+        ? 'llaves'
+        : res.datos.modalidad === 'grupos_eliminatoria'
+          ? 'resumen'
+          : 'tabla',
+    );
   }
 
   async function confirmarBorrado() {
@@ -90,10 +121,15 @@ export function VistaTorneo({ clubId, deporteClub, torneoInicial, pestanaInicial
     torneo.equipos.length >= 2;
 
   const pestanas: Array<{ id: PestanaTorneo; etiqueta: string; visible: boolean }> = [
-    { id: 'equipos', etiqueta: `Equipos (${torneo.equipos.length})`, visible: true },
+    {
+      id: 'resumen',
+      etiqueta: 'Clasificación (Tablas + Llaves)',
+      visible: torneo.modalidad === 'grupos_eliminatoria',
+    },
     { id: 'tabla', etiqueta: 'Tablas', visible: torneo.modalidad !== 'eliminatoria' },
     { id: 'llaves', etiqueta: 'Rama / Llaves', visible: torneo.modalidad !== 'liga' },
     { id: 'fixture', etiqueta: `Fixture (${torneo.partidos.length})`, visible: true },
+    { id: 'equipos', etiqueta: `Equipos (${torneo.equipos.length})`, visible: true },
   ];
 
   return (
@@ -160,7 +196,11 @@ export function VistaTorneo({ clubId, deporteClub, torneoInicial, pestanaInicial
           )}
         </div>
 
-        <div role="tablist" aria-label="Vistas del torneo" className="flex flex-wrap gap-2 border-t border-[var(--borde)] pt-3">
+        <div
+          role="tablist"
+          aria-label="Vistas del torneo"
+          className="flex flex-wrap gap-2 border-t border-[var(--borde)] pt-3"
+        >
           {pestanas
             .filter((p) => p.visible)
             .map((p) => (
@@ -178,19 +218,64 @@ export function VistaTorneo({ clubId, deporteClub, torneoInicial, pestanaInicial
         </div>
       </div>
 
-      <div className="kancha-panel">
-        {pestana === 'equipos' && (
-          <GestorEquiposTorneo clubId={clubId} torneo={torneo} alActualizar={recargar} />
-        )}
-
-        {pestana !== 'equipos' && (
-          <div className="kancha-vacio">
-            {torneo.partidos.length === 0
-              ? 'Inscribe los equipos y pulsa «Iniciar torneo» para generar el calendario, las tablas y la rama de clasificación.'
-              : `Partidos generados: ${torneo.partidos.length}. En el siguiente paso se habilitará la vista visual completa de tablas, fixture y rama de llaves.`}
+      {pestana === 'resumen' && (
+        <div className="flex flex-col gap-3">
+          <div className="kancha-panel flex flex-col gap-3">
+            <span className="kancha-panel__etiqueta">FASE DE GRUPOS · TABLAS DE POSICIONES</span>
+            <TablaTorneo
+              clubId={clubId}
+              torneo={torneo}
+              alActualizar={setTorneo}
+              irALlaves={() => setPestana('llaves')}
+            />
           </div>
-        )}
-      </div>
+          <div className="kancha-panel flex flex-col gap-3">
+            <span className="kancha-panel__etiqueta">RAMA DE CLASIFICACIÓN · LLAVES ELIMINATORIAS</span>
+            <BracketTorneo
+              torneo={torneo}
+              equiposPorId={equiposPorId}
+              alEditarPartido={(p) => setPartidoEditando(p)}
+            />
+          </div>
+        </div>
+      )}
+
+      {pestana === 'tabla' && (
+        <div className="kancha-panel">
+          <TablaTorneo
+            clubId={clubId}
+            torneo={torneo}
+            alActualizar={setTorneo}
+            irALlaves={() => setPestana('llaves')}
+          />
+        </div>
+      )}
+
+      {pestana === 'llaves' && (
+        <div className="kancha-panel">
+          <BracketTorneo
+            torneo={torneo}
+            equiposPorId={equiposPorId}
+            alEditarPartido={(p) => setPartidoEditando(p)}
+          />
+        </div>
+      )}
+
+      {pestana === 'fixture' && (
+        <div className="kancha-panel">
+          <FixtureTorneo
+            torneo={torneo}
+            equiposPorId={equiposPorId}
+            alEditarPartido={(p) => setPartidoEditando(p)}
+          />
+        </div>
+      )}
+
+      {pestana === 'equipos' && (
+        <div className="kancha-panel">
+          <GestorEquiposTorneo clubId={clubId} torneo={torneo} alActualizar={recargar} />
+        </div>
+      )}
 
       <ModalConfigurarTorneo
         abierto={modalConfig}
@@ -201,6 +286,18 @@ export function VistaTorneo({ clubId, deporteClub, torneoInicial, pestanaInicial
         alGuardar={(actualizado) => {
           setTorneo(actualizado);
           setModalConfig(false);
+        }}
+      />
+
+      <ModalResultadoPartido
+        clubId={clubId}
+        torneoId={torneo.id}
+        partido={partidoEditando}
+        equiposPorId={equiposPorId}
+        alCerrar={() => setPartidoEditando(null)}
+        alGuardar={(actualizado) => {
+          setTorneo(actualizado);
+          setPartidoEditando(null);
         }}
       />
 
