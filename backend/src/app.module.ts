@@ -3,6 +3,7 @@ import { AuthModule } from './auth/auth.module';
 import { ClubesModule } from './clubes/clubes.module';
 import { DatabaseModule } from './database/database.module';
 import { HealthController } from './health/health.controller';
+import { PagosModule } from './pagos/pagos.module';
 import { PerfilModule } from './perfil/perfil.module';
 import { RedisModule } from './redis/redis.module';
 import { StorageModule } from './storage/storage.module';
@@ -15,6 +16,7 @@ import { StorageModule } from './storage/storage.module';
     ClubesModule,
     StorageModule,
     PerfilModule,
+    PagosModule,
   ],
   controllers: [HealthController],
 })

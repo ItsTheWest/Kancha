@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CategoriaClub, MiembroPlantilla, RolClubItem } from '../../../../lib/api';
 import {
   actualizarMiembroAction,
@@ -8,6 +8,8 @@ import {
   eliminarMiembroAction,
   vincularUsuarioClubAction,
 } from '../../../acciones/clubes';
+import { subirFotoJugadorAction } from '../../../acciones/archivos';
+import { prepararFotoCuadrada, type FotoPreparada } from '../../../../lib/imagen';
 import { BotonDeportivo } from '../../../componentes/ui/boton-deportivo';
 import { IconoJugadorCancha } from '../../../componentes/deporte/cancha-deporte';
 import {
@@ -84,6 +86,9 @@ export function GestorPlantilla({
   const [rolNombre, setRolNombre] = useState('Jugador');
   const [estadoJugador, setEstadoJugador] = useState<'activo' | 'inactivo' | 'suspendido'>('activo');
 
+  const [fotoPendiente, setFotoPendiente] = useState<FotoPreparada | null>(null);
+  const [procesandoFoto, setProcesandoFoto] = useState(false);
+  const inputFotoRef = useRef<HTMLInputElement>(null);
   const [guardando, setGuardando] = useState(false);
   const [eliminandoId, setEliminandoId] = useState<string | null>(null);
   const [miembroPorEliminar, setMiembroPorEliminar] = useState<MiembroPlantilla | null>(null);
@@ -121,6 +126,7 @@ export function GestorPlantilla({
   }, [miembrosFiltrados, paginaSegura]);
 
   function abrirModalCrear() {
+    setFotoPendiente(null);
     setMiembroEditando(null);
     setNombres('');
     setApellidos('');
@@ -151,6 +157,7 @@ export function GestorPlantilla({
   }
 
   function abrirModalEditar(m: MiembroPlantilla) {
+    setFotoPendiente(null);
     setMiembroEditando(m);
     setNombres(m.nombres);
     setApellidos(m.apellidos);
@@ -160,6 +167,41 @@ export function GestorPlantilla({
     setRolNombre(m.roles[0] ?? 'Jugador');
     setEstadoJugador(m.estado === 'invitado' ? 'activo' : m.estado);
     setModalAbierto(true);
+  }
+
+  async function manejarElegirFoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const archivo = e.target.files?.[0];
+    e.target.value = '';
+    if (!archivo) return;
+    setProcesandoFoto(true);
+    try {
+      setFotoPendiente(await prepararFotoCuadrada(archivo));
+    } catch {
+      mostrarToast({
+        tipo: 'error',
+        titulo: 'FOTO NO VÁLIDA',
+        mensaje: 'Elige una imagen JPG, PNG o WebP.',
+      });
+    } finally {
+      setProcesandoFoto(false);
+    }
+  }
+
+  // Sube la foto elegida (si hay) y devuelve la ficha con la foto ya aplicada.
+  async function aplicarFotoPendiente(m: MiembroPlantilla): Promise<MiembroPlantilla> {
+    if (!fotoPendiente) return m;
+    const res = await subirFotoJugadorAction(clubId, m.id, {
+      nombreArchivo: fotoPendiente.nombreArchivo,
+      tipoMime: fotoPendiente.tipoMime,
+      contenidoBase64: fotoPendiente.base64,
+    });
+    if (!res.ok) {
+      mostrarToast({ tipo: 'error', titulo: 'FOTO NO GUARDADA', mensaje: res.error });
+      return m;
+    }
+    // La foto de la cuenta vinculada manda sobre la de plantilla.
+    const propia = Boolean(m.avatarUrl && m.avatarUrl !== m.fotoClubUrl);
+    return { ...m, fotoClubUrl: res.urlPublica, avatarUrl: propia ? m.avatarUrl : res.urlPublica };
   }
 
   function cerrarModal() {
@@ -206,7 +248,8 @@ export function GestorPlantilla({
             mensaje: res.error,
           });
         } else {
-          setMiembros((prev) => prev.map((x) => (x.id === miembroEditando.id ? res.miembro : x)));
+          const conFoto = await aplicarFotoPendiente(res.miembro);
+          setMiembros((prev) => prev.map((x) => (x.id === miembroEditando.id ? conFoto : x)));
           setModalAbierto(false);
           mostrarToast({
             tipo: 'exito',
@@ -248,7 +291,8 @@ export function GestorPlantilla({
           mensaje: res.error,
         });
       } else {
-        setMiembros((prev) => [...prev, res.miembro]);
+        const conFoto = await aplicarFotoPendiente(res.miembro);
+        setMiembros((prev) => [...prev, conFoto]);
         setModalAbierto(false);
         mostrarToast({
           tipo: 'exito',
@@ -467,9 +511,20 @@ export function GestorPlantilla({
                       </div>
                     </td>
                     <td>
-                      <strong className="kancha-titulo-equipo" style={{ fontSize: '1.02rem' }}>
-                        {m.nombres} {m.apellidos}
-                      </strong>
+                      <span className="inline-flex items-center gap-2">
+                        {m.avatarUrl && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={m.avatarUrl}
+                            alt=""
+                            loading="lazy"
+                            className="h-8 w-8 shrink-0 rounded-full border border-[var(--borde)] object-cover"
+                          />
+                        )}
+                        <strong className="kancha-titulo-equipo" style={{ fontSize: '1.02rem' }}>
+                          {m.nombres} {m.apellidos}
+                        </strong>
+                      </span>
                     </td>
                     <td>
                       <span className="kancha-badge">{m.categoriaNombre.toUpperCase()}</span>
@@ -568,6 +623,61 @@ export function GestorPlantilla({
         deshabilitarCerrar={guardando}
       >
         <form onSubmit={manejarGuardarModal} className="formulario" noValidate>
+          <div className="flex items-center gap-3">
+            {fotoPendiente || miembroEditando?.avatarUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={fotoPendiente?.vistaPrevia ?? miembroEditando?.avatarUrl ?? ''}
+                alt="Foto del jugador"
+                className="h-16 w-16 shrink-0 rounded-full border border-[var(--borde)] object-cover"
+              />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border border-dashed border-[var(--borde)] text-[0.6rem] text-[var(--texto-suave)]"
+              >
+                SIN FOTO
+              </span>
+            )}
+            <div className="flex flex-col gap-1">
+              <span className="text-sm font-semibold">Foto del jugador (opcional)</span>
+              <div className="flex flex-wrap items-center gap-2">
+                <input
+                  ref={inputFotoRef}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="hidden"
+                  onChange={manejarElegirFoto}
+                />
+                <button
+                  type="button"
+                  onClick={() => inputFotoRef.current?.click()}
+                  disabled={procesandoFoto || guardando}
+                  className="boton boton-secundario boton-chico"
+                >
+                  {procesandoFoto ? 'Procesando…' : fotoPendiente ? 'Cambiar foto' : 'Elegir foto'}
+                </button>
+                {fotoPendiente && (
+                  <button
+                    type="button"
+                    onClick={() => setFotoPendiente(null)}
+                    disabled={guardando}
+                    className="kancha-btn-inline"
+                  >
+                    Quitar
+                  </button>
+                )}
+              </div>
+              <small className="suave">
+                {fotoPendiente
+                  ? `Se recorta a cuadrado y se comprime: ${Math.max(1, Math.round(fotoPendiente.bytes / 1024))} KB.`
+                  : miembroEditando?.vinculado
+                    ? 'Si el jugador tiene foto en su cuenta, esa es la que se muestra; esta queda de respaldo.'
+                    : 'Se guarda en la carpeta de documentos del jugador.'}
+              </small>
+            </div>
+          </div>
+
           {(!miembroEditando || !miembroEditando.vinculado) && (
             <div className="par">
               <label>

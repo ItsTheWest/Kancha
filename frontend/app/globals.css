@@ -27,6 +27,30 @@
 
   * {
     box-sizing: border-box;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--texto-suave) 38%, transparent) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--texto-suave) 38%, transparent);
+    border-radius: 999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: var(--color-club-primario, var(--ok, #e10600));
+  }
+
+  *::-webkit-scrollbar-corner {
+    background: transparent;
   }
 
   html {
@@ -186,7 +210,7 @@ body:has(.kancha-shell) {
   margin-top: 0.15rem;
 }
 
-input,
+input:where(:not([type='checkbox']):not([type='radio'])),
 select {
   width: 100%;
   padding: 0.72rem 0.85rem;
@@ -926,6 +950,10 @@ a {
   scrollbar-width: none;
 }
 
+.kancha-rail__nav::-webkit-scrollbar {
+  display: none;
+}
+
 .kancha-rail__tile {
   position: relative;
   width: 72px;
@@ -1409,6 +1437,10 @@ a {
   gap: 0.35rem;
   overflow-x: auto;
   scrollbar-width: none;
+}
+
+.kancha-subnav__pista::-webkit-scrollbar {
+  display: none;
 }
 
 .kancha-subnav__tab {
@@ -4524,6 +4556,60 @@ input[type='month'] {
   border-radius: 0;
 }
 
+.selector-kancha__lista--con-busqueda {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  max-height: none;
+}
+
+.selector-kancha__busqueda {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.6rem;
+  border-bottom: 1px solid var(--borde);
+  background: var(--fondo);
+  flex-shrink: 0;
+}
+
+.selector-kancha__busqueda-icono {
+  color: var(--texto-suave);
+  flex-shrink: 0;
+}
+
+.selector-kancha__buscador {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--texto);
+  font-size: 0.84rem;
+  padding: 0.1rem 0;
+}
+
+.selector-kancha__buscador::placeholder {
+  color: var(--texto-suave);
+}
+
+.selector-kancha__opciones-scroll {
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.selector-kancha__vacio {
+  padding: 0.7rem 0.65rem;
+  font-size: 0.82rem;
+  color: var(--texto-suave);
+  text-align: center;
+}
+
 @keyframes kanchaSelectEntrar {
   from {
     opacity: 0;
@@ -4757,7 +4843,37 @@ input[type='month'] {
 
 .kancha-tabla__acciones {
   display: inline-flex;
+  align-items: center;
   gap: 0.35rem;
+}
+
+.kancha-btn-accion-tabla {
+  height: 30px;
+  padding: 0 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--borde);
+  border-radius: 0;
+  background: var(--superficie);
+  color: var(--texto);
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.kancha-btn-accion-tabla:hover:not(:disabled) {
+  border-color: var(--color-club-primario, #e10600);
+  color: var(--sidebar-activo-texto, var(--ok));
+  background: color-mix(in srgb, var(--color-club-primario, #e10600) 8%, var(--superficie));
+}
+
+.kancha-btn-accion-tabla:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .kancha-tabla__jugador {
@@ -5022,6 +5138,7 @@ input[type='month'] {
   color: var(--texto);
 }
 
+.kancha-buscador-wrap .kancha-buscador,
 .kancha-crud-filtros .kancha-buscador {
   width: 100%;
   max-width: none;
@@ -6131,6 +6248,13 @@ input[type='month'] {
     max-height: 290px;
   }
 
+  .kancha-scroll-interno--libre-movil {
+    max-height: none;
+    overflow: visible;
+    margin-right: 0;
+    padding-right: 0;
+  }
+
   .kancha-alineaciones-subgrid {
     grid-template-columns: 1fr;
   }
@@ -6364,4 +6488,89 @@ input[type='month'] {
     transition: none;
   }
 }
+}
+/* ===== Skeletons de carga ===== */
+.kancha-skeleton {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--borde) 55%, transparent);
+}
+
+.kancha-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in srgb, var(--texto) 9%, transparent),
+    transparent
+  );
+  animation: kanchaSkeletonBarrido 1.5s ease-in-out infinite;
+}
+
+.kancha-skeleton--circulo {
+  border-radius: 50%;
+}
+
+@keyframes kanchaSkeletonBarrido {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kancha-skeleton::after {
+    animation: none;
+    transform: none;
+    opacity: 0.5;
+  }
+}
+
+/* El contenedor de carga debe comportarse como el <main> que reemplaza: ocupar todo el ancho y alto. */
+.kancha-carga {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Casillas dentro de formularios: en línea y alineadas a la izquierda (el estilo de .formulario label las apilaba). */
+.formulario label.kancha-check-compacto,
+.formulario label.kancha-check-principal {
+  display: inline-flex;
+  grid-template-columns: none;
+  justify-self: start;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--texto);
+}
+
+.formulario label.kancha-check-compacto input,
+.formulario label.kancha-check-principal input {
+  width: auto;
+  flex-shrink: 0;
+}
+
+/* Encabezado de sección dentro de un formulario largo. */
+.kancha-form-seccion {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.35rem 0 -0.25rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--texto-suave);
+  text-transform: uppercase;
+}
+
+.kancha-form-seccion::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--borde);
 }
