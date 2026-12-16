@@ -1,5 +1,5 @@
 import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { and, desc, eq, gte, ilike, inArray, lte, or, sql } from 'drizzle-orm';
+import { and, desc, eq, exists, gte, ilike, inArray, lte, or, sql } from 'drizzle-orm';
 import { DB } from '../database/database.module';
 import type { Database } from '../database/database.module';
 import {
@@ -36,6 +36,7 @@ export interface FiltrosPagos {
   metodo?: string;
   miembroId?: string;
   categoriaId?: string;
+  conceptoId?: string;
   q?: string;
   desde?: string;
   hasta?: string;
@@ -463,6 +464,25 @@ export class PagosService {
     }
     if (esUuid(filtros.miembroId)) condiciones.push(eq(pagos.miembroId, filtros.miembroId));
     if (esUuid(filtros.categoriaId)) condiciones.push(eq(miembrosClub.categoriaId, filtros.categoriaId));
+    if (esUuid(filtros.conceptoId)) {
+      condiciones.push(
+        or(
+          exists(
+            this.db
+              .select({ one: sql`1` })
+              .from(pagoAplicaciones)
+              .innerJoin(cargos, eq(cargos.id, pagoAplicaciones.cargoId))
+              .where(and(eq(pagoAplicaciones.pagoId, pagos.id), eq(cargos.conceptoId, filtros.conceptoId))),
+          ),
+          exists(
+            this.db
+              .select({ one: sql`1` })
+              .from(cargos)
+              .where(and(sql`${cargos.id} = any(${pagos.cargoIdsSugeridos})`, eq(cargos.conceptoId, filtros.conceptoId))),
+          ),
+        )!,
+      );
+    }
     if (filtros.desde && FECHA_ISO.test(filtros.desde)) condiciones.push(gte(pagos.fechaPago, filtros.desde));
     if (filtros.hasta && FECHA_ISO.test(filtros.hasta)) condiciones.push(lte(pagos.fechaPago, filtros.hasta));
     const q = filtros.q?.trim();

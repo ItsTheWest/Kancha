@@ -39,7 +39,6 @@ interface Props {
 }
 
 type FiltroEstadoCargo = 'todos' | 'abiertos' | 'pagados';
-type FiltroFrecuencia = 'todas' | Frecuencia;
 
 const TAMANO_MAXIMO = 7 * 1024 * 1024;
 const ORDEN_FRECUENCIA: Record<Frecuencia, number> = {
@@ -85,7 +84,7 @@ export function GestorRegistroPago({
   const [errorCargos, setErrorCargos] = useState<string | null>(null);
 
   const [filtroEstado, setFiltroEstado] = useState<FiltroEstadoCargo>('todos');
-  const [filtroFrecuencia, setFiltroFrecuencia] = useState<FiltroFrecuencia>('todas');
+  const [filtroConcepto, setFiltroConcepto] = useState('todos');
   const [seleccionados, setSeleccionados] = useState<string[]>([]);
   const [montoSincronizado, setMontoSincronizado] = useState(true);
 
@@ -146,7 +145,7 @@ export function GestorRegistroPago({
       setMonto('');
       setMontoSincronizado(true);
       setFiltroEstado('todos');
-      setFiltroFrecuencia('todas');
+      setFiltroConcepto('todos');
       setError(null);
       void cargarCargosJugador(nuevoId);
     },
@@ -299,17 +298,27 @@ export function GestorRegistroPago({
     return { completos, parciales, excede: previewReparto.sobrante > 0 };
   }, [previewReparto, cargos]);
 
-  const frecuenciasPresentes = useMemo(() => {
-    const set = new Set<Frecuencia>();
-    cargos.forEach((c) => set.add(frecuenciaDe(c)));
-    return [...set].sort((a, b) => ORDEN_FRECUENCIA[a] - ORDEN_FRECUENCIA[b]);
+  const conceptosPresentes = useMemo(() => {
+    const porId = new Map<string, { conceptoId: string; nombre: string; frecuencia: Frecuencia }>();
+    for (const c of cargos) {
+      if (!porId.has(c.conceptoId)) {
+        porId.set(c.conceptoId, {
+          conceptoId: c.conceptoId,
+          nombre: c.conceptoNombre,
+          frecuencia: frecuenciaDe(c),
+        });
+      }
+    }
+    return [...porId.values()].sort(
+      (a, b) => ORDEN_FRECUENCIA[a.frecuencia] - ORDEN_FRECUENCIA[b.frecuencia] || a.nombre.localeCompare(b.nombre),
+    );
   }, [cargos, frecuenciaDe]);
 
   const grupos = useMemo(() => {
     const filtrados = cargos.filter((c) => {
       if (filtroEstado === 'abiertos' && !esCargoAbierto(c)) return false;
       if (filtroEstado === 'pagados' && c.estado !== 'pagado') return false;
-      if (filtroFrecuencia !== 'todas' && frecuenciaDe(c) !== filtroFrecuencia) return false;
+      if (filtroConcepto !== 'todos' && c.conceptoId !== filtroConcepto) return false;
       return true;
     });
 
@@ -342,7 +351,7 @@ export function GestorRegistroPago({
       });
     }
     return lista;
-  }, [cargos, filtroEstado, filtroFrecuencia, frecuenciaDe]);
+  }, [cargos, filtroEstado, filtroConcepto, frecuenciaDe]);
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
@@ -739,26 +748,23 @@ export function GestorRegistroPago({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {frecuenciasPresentes.length > 1 && (
-                    <div className="flex flex-wrap items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => setFiltroFrecuencia('todas')}
-                        className={`kancha-badge cursor-pointer ${filtroFrecuencia === 'todas' ? 'base' : ''}`}
-                      >
-                        Todas
-                      </button>
-                      {frecuenciasPresentes.map((f) => (
-                        <button
-                          key={f}
-                          type="button"
-                          onClick={() => setFiltroFrecuencia(f)}
-                          className={`kancha-badge cursor-pointer ${filtroFrecuencia === f ? 'base' : ''}`}
-                        >
-                          {ETIQUETA_FRECUENCIA[f]}
-                        </button>
-                      ))}
-                    </div>
+                  {conceptosPresentes.length > 0 && (
+                    <SelectorPersonalizado
+                      ariaLabel="Filtrar por concepto"
+                      barra
+                      valor={filtroConcepto}
+                      alCambiar={setFiltroConcepto}
+                      buscable={conceptosPresentes.length > 6}
+                      placeholderBusqueda="Buscar concepto…"
+                      opciones={[
+                        { valor: 'todos', etiqueta: 'Todos los conceptos' },
+                        ...conceptosPresentes.map((c) => ({
+                          valor: c.conceptoId,
+                          etiqueta: c.nombre,
+                          detalle: ETIQUETA_FRECUENCIA[c.frecuencia],
+                        })),
+                      ]}
+                    />
                   )}
 
                   {resumenJugador.cantAbiertos > 0 && (

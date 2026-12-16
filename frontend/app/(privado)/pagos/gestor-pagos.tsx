@@ -5,13 +5,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CategoriaClub } from '../../../lib/api';
 import { soloDecimal } from '../../../lib/datos-personales';
 import {
+  ETIQUETA_FRECUENCIA,
   ETIQUETA_METODO,
   formatearFechaCorta,
   formatearFechaHora,
   formatearMonto,
   formatearTasa,
+  type ConceptoPago,
   type EstadisticasPagos,
-  type MetodoPago,
   type Pagina,
   type PagoRegistro,
   type ResumenTasas,
@@ -37,6 +38,7 @@ interface Props {
   pagosIniciales: Pagina<PagoRegistro>;
   tasas: ResumenTasas | null;
   categorias: CategoriaClub[];
+  conceptos: ConceptoPago[];
 }
 
 const POR_PAGINA = 10;
@@ -74,7 +76,7 @@ function TarjetaEstadistica({
   );
 }
 
-export function GestorPagos({ clubId, estadisticasIniciales, pagosIniciales, tasas, categorias }: Props) {
+export function GestorPagos({ clubId, estadisticasIniciales, pagosIniciales, tasas, categorias, conceptos }: Props) {
   const { mostrarToast } = useToast();
 
   const [estadisticas, setEstadisticas] = useState(estadisticasIniciales);
@@ -83,7 +85,7 @@ export function GestorPagos({ clubId, estadisticasIniciales, pagosIniciales, tas
 
   const [busqueda, setBusqueda] = useState('');
   const [filtroEstado, setFiltroEstado] = useState('todos');
-  const [filtroMetodo, setFiltroMetodo] = useState('todos');
+  const [filtroConcepto, setFiltroConcepto] = useState('todos');
   const [filtroCategoria, setFiltroCategoria] = useState('todas');
   const [pagina, setPagina] = useState(1);
 
@@ -100,7 +102,7 @@ export function GestorPagos({ clubId, estadisticasIniciales, pagosIniciales, tas
       const res = await consultarPagosAction(clubId, {
         q: busqueda.trim() || undefined,
         estado: filtroEstado,
-        metodo: filtroMetodo,
+        conceptoId: filtroConcepto,
         categoriaId: filtroCategoria,
         pagina: paginaPedida,
         porPagina: POR_PAGINA,
@@ -110,7 +112,7 @@ export function GestorPagos({ clubId, estadisticasIniciales, pagosIniciales, tas
       if (res.ok) setDatos(res.datos);
       else mostrarToast({ tipo: 'error', titulo: 'NO SE PUDO CARGAR', mensaje: res.error });
     },
-    [clubId, busqueda, filtroEstado, filtroMetodo, filtroCategoria, mostrarToast],
+    [clubId, busqueda, filtroEstado, filtroConcepto, filtroCategoria, mostrarToast],
   );
 
   // Cambiar un filtro vuelve a la primera página; la búsqueda espera a que se deje de escribir.
@@ -124,7 +126,7 @@ export function GestorPagos({ clubId, estadisticasIniciales, pagosIniciales, tas
       void recargar(1);
     }, 300);
     return () => clearTimeout(t);
-  }, [busqueda, filtroEstado, filtroMetodo, filtroCategoria, recargar]);
+  }, [busqueda, filtroEstado, filtroConcepto, filtroCategoria, recargar]);
 
   async function cambiarPagina(nueva: number) {
     setPagina(nueva);
@@ -218,13 +220,19 @@ export function GestorPagos({ clubId, estadisticasIniciales, pagosIniciales, tas
               ]}
             />
             <SelectorPersonalizado
-              ariaLabel="Filtrar por método"
+              ariaLabel="Filtrar por concepto"
               barra
-              valor={filtroMetodo}
-              alCambiar={setFiltroMetodo}
+              valor={filtroConcepto}
+              alCambiar={setFiltroConcepto}
+              buscable={conceptos.length > 6}
+              placeholderBusqueda="Buscar concepto…"
               opciones={[
-                { valor: 'todos', etiqueta: 'Todos los métodos' },
-                ...(Object.keys(ETIQUETA_METODO) as MetodoPago[]).map((m) => ({ valor: m, etiqueta: ETIQUETA_METODO[m] })),
+                { valor: 'todos', etiqueta: 'Todos los conceptos' },
+                ...conceptos.map((c) => ({
+                  valor: c.id,
+                  etiqueta: c.nombre,
+                  detalle: c.activo ? ETIQUETA_FRECUENCIA[c.frecuencia] : 'Inactivo',
+                })),
               ]}
             />
             <SelectorPersonalizado
@@ -249,7 +257,7 @@ export function GestorPagos({ clubId, estadisticasIniciales, pagosIniciales, tas
           </ContenedorCarga>
         ) : datos.items.length === 0 ? (
           <div className="kancha-vacio">
-            {busqueda || filtroEstado !== 'todos' || filtroMetodo !== 'todos' || filtroCategoria !== 'todas'
+            {busqueda || filtroEstado !== 'todos' || filtroConcepto !== 'todos' || filtroCategoria !== 'todas'
               ? 'Ningún pago coincide con los filtros.'
               : 'Todavía no hay pagos. Cuando un jugador reporte uno, o tú registres un pago, aparecerá aquí.'}
           </div>

@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { COOKIE_CLUB_ACTIVO } from '../../../lib/cookies';
 import { requerirSesion } from '../../../lib/sesion';
 import { obtenerCategoriasClub, obtenerMisClubes } from '../../acciones/clubes';
-import { obtenerEstadisticasPagos, obtenerPagosClub, obtenerResumenTasas } from '../../acciones/pagos';
+import { obtenerConceptosClub, obtenerEstadisticasPagos, obtenerPagosClub, obtenerResumenTasas } from '../../acciones/pagos';
 import { GestorPagos } from './gestor-pagos';
 
 export const metadata: Metadata = {
@@ -28,11 +28,12 @@ export default async function PaginaPagos() {
   // Dinero y comprobantes: solo administración y tesorería.
   if (!puedeGestionar) redirect('/');
 
-  const [estadisticas, pagos, tasas, categorias] = await Promise.all([
+  const [estadisticas, pagos, tasas, categorias, conceptos] = await Promise.all([
     obtenerEstadisticasPagos(clubActivo.id),
     obtenerPagosClub(clubActivo.id, { porPagina: 10 }),
     obtenerResumenTasas(clubActivo.id),
     obtenerCategoriasClub(clubActivo.id),
+    obtenerConceptosClub(clubActivo.id),
   ]);
 
   return (
@@ -43,6 +44,7 @@ export default async function PaginaPagos() {
         pagosIniciales={pagos}
         tasas={tasas}
         categorias={categorias}
+        conceptos={conceptos}
       />
     </main>
   );
