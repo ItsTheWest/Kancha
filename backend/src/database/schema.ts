@@ -521,3 +521,118 @@ export const registrosAuditoria = pgTable('registros_auditoria', {
   detalle: jsonb('detalle').$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
   creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
 });
+
+// ============================================================================
+// Torneos (Competencias, equipos existentes/temporales, fixture y llaves)
+// ============================================================================
+
+export type ModalidadTorneo = 'liga' | 'eliminatoria' | 'grupos_eliminatoria';
+export type EstadoTorneo = 'borrador' | 'inscripcion' | 'en_curso' | 'finalizado';
+export type FasePartido =
+  | 'liga'
+  | 'grupos'
+  | 'dieciseisavos'
+  | 'octavos'
+  | 'cuartos'
+  | 'semis'
+  | 'tercer_puesto'
+  | 'final';
+export type EstadoPartido = 'programado' | 'en_juego' | 'finalizado' | 'suspendido';
+export type CriterioDesempate = 'puntos' | 'diferencia' | 'favor' | 'directo';
+
+export interface JugadorTemporalTorneo {
+  nombre: string;
+  dorsal?: number;
+  posicion?: string;
+}
+
+export interface DetalleMarcadorTorneo {
+  penalesLocal?: number;
+  penalesVisita?: number;
+  sets?: Array<{ local: number; visita: number }>;
+  notas?: string;
+}
+
+export const torneos = pgTable('torneos', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  clubOrganizadorId: uuid('club_organizador_id')
+    .notNull()
+    .references(() => clubes.id, { onDelete: 'cascade' }),
+  nombre: text('nombre').notNull(),
+  descripcion: text('descripcion'),
+  deporte: text('deporte').notNull().default('futbol'),
+  modalidad: text('modalidad').$type<ModalidadTorneo>().notNull(),
+  cantidadEquipos: smallint('cantidad_equipos').notNull(),
+  numGrupos: smallint('num_grupos'),
+  clasificanPorGrupo: smallint('clasifican_por_grupo'),
+  idaYVuelta: boolean('ida_y_vuelta').notNull().default(false),
+  tercerPuesto: boolean('tercer_puesto').notNull().default(false),
+  ptsVictoria: smallint('pts_victoria').notNull().default(3),
+  ptsEmpate: smallint('pts_empate').notNull().default(1),
+  ptsDerrota: smallint('pts_derrota').notNull().default(0),
+  criteriosDesempate: text('criterios_desempate')
+    .array()
+    .$type<CriterioDesempate[]>()
+    .notNull()
+    .default(sql`ARRAY['puntos', 'diferencia', 'favor', 'directo']::text[]`),
+  estado: text('estado').$type<EstadoTorneo>().notNull().default('borrador'),
+  fechaInicio: date('fecha_inicio'),
+  creadoPor: uuid('creado_por').references(() => usuarios.id, { onDelete: 'set null' }),
+  creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
+  actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const torneoEquipos = pgTable('torneo_equipos', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  torneoId: uuid('torneo_id')
+    .notNull()
+    .references(() => torneos.id, { onDelete: 'cascade' }),
+  esTemporal: boolean('es_temporal').notNull().default(false),
+  clubId: uuid('club_id').references(() => clubes.id, { onDelete: 'set null' }),
+  categoriaId: uuid('categoria_id').references(() => categorias.id, { onDelete: 'set null' }),
+  nombre: text('nombre').notNull(),
+  siglas: text('siglas'),
+  colorPrimario: text('color_primario').notNull().default('#3ecf8e'),
+  logoUrl: text('logo_url'),
+  contactoDelegado: text('contacto_delegado'),
+  grupo: text('grupo'),
+  semilla: smallint('semilla'),
+  jugadoresTemporales: jsonb('jugadores_temporales')
+    .$type<JugadorTemporalTorneo[]>()
+    .notNull()
+    .default(sql`'[]'::jsonb`),
+  creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
+  actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const torneoPartidos = pgTable('torneo_partidos', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  torneoId: uuid('torneo_id')
+    .notNull()
+    .references(() => torneos.id, { onDelete: 'cascade' }),
+  fase: text('fase').$type<FasePartido>().notNull(),
+  grupo: text('grupo'),
+  jornada: smallint('jornada').notNull().default(1),
+  ordenLlave: smallint('orden_llave'),
+  localEquipoId: uuid('local_equipo_id').references(() => torneoEquipos.id, { onDelete: 'set null' }),
+  visitaEquipoId: uuid('visita_equipo_id').references(() => torneoEquipos.id, { onDelete: 'set null' }),
+  siguientePartidoId: uuid('siguiente_partido_id').references((): AnyPgColumn => torneoPartidos.id, {
+    onDelete: 'set null',
+  }),
+  slotSiguiente: text('slot_siguiente', { enum: ['local', 'visita'] }),
+  origenLocalTexto: text('origen_local_texto'),
+  origenVisitaTexto: text('origen_visita_texto'),
+  marcadorLocal: integer('marcador_local'),
+  marcadorVisita: integer('marcador_visita'),
+  detalleMarcador: jsonb('detalle_marcador')
+    .$type<DetalleMarcadorTorneo>()
+    .notNull()
+    .default(sql`'{}'::jsonb`),
+  ganadorEquipoId: uuid('ganador_equipo_id').references(() => torneoEquipos.id, { onDelete: 'set null' }),
+  esBye: boolean('es_bye').notNull().default(false),
+  fechaHora: timestamp('fecha_hora', { withTimezone: true }),
+  cancha: text('cancha'),
+  estado: text('estado').$type<EstadoPartido>().notNull().default('programado'),
+  creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
+  actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
+});

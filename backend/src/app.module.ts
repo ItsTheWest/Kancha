@@ -7,6 +7,7 @@ import { PagosModule } from './pagos/pagos.module';
 import { PerfilModule } from './perfil/perfil.module';
 import { RedisModule } from './redis/redis.module';
 import { StorageModule } from './storage/storage.module';
+import { TorneosModule } from './torneos/torneos.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { StorageModule } from './storage/storage.module';
     StorageModule,
     PerfilModule,
     PagosModule,
+    TorneosModule,
   ],
   controllers: [HealthController],
 })

@@ -612,7 +612,7 @@ a {
 }
 
 .kancha-toast__titulo {
-  font-family: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
+  font-family: var(--font-display), 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
   font-size: 0.78rem;
   font-weight: 800;
   font-style: italic;
