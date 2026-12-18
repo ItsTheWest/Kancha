@@ -1,13 +1,16 @@
 import type { Metadata, Viewport } from 'next';
-import { Barlow_Condensed } from 'next/font/google';
+import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 import { ProveedorToast } from './componentes/ui/toast-deportivo';
 import './globals.css';
 
-const barlowCondensed = Barlow_Condensed({
-  subsets: ['latin'],
-  weight: ['700', '800'],
-  style: ['normal', 'italic'],
+const barlowCondensed = localFont({
+  src: [
+    { path: './fuentes/barlow-condensed-700.woff2', weight: '700', style: 'normal' },
+    { path: './fuentes/barlow-condensed-800.woff2', weight: '800', style: 'normal' },
+    { path: './fuentes/barlow-condensed-700-italic.woff2', weight: '700', style: 'italic' },
+    { path: './fuentes/barlow-condensed-800-italic.woff2', weight: '800', style: 'italic' },
+  ],
   variable: '--font-display',
   display: 'swap',
 });

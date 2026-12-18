@@ -5,7 +5,9 @@ import {
   date,
   integer,
   jsonb,
+  numeric,
   pgTable,
+  smallint,
   primaryKey,
   text,
   timestamp,
@@ -185,6 +187,7 @@ export const miembrosClub = pgTable(
     telefonoContacto: text('telefono_contacto'),
     cedulaReferencia: text('cedula_referencia'),
     codigoVinculacion: text('codigo_vinculacion'),
+    fotoArchivoId: uuid('foto_archivo_id').references((): AnyPgColumn => archivos.id, { onDelete: 'set null' }),
     estado: text('estado', { enum: ['activo', 'invitado', 'inactivo', 'suspendido'] }).notNull().default('activo'),
     creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
     actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
@@ -254,6 +257,10 @@ export const archivos = pgTable('archivos', {
   proposito: text('proposito').notNull(),
   hashSha256: text('hash_sha256'),
   datosOcr: jsonb('datos_ocr').$type<DatosOcr>(),
+  clubId: uuid('club_id').references(() => clubes.id, { onDelete: 'cascade' }),
+  miembroId: uuid('miembro_id').references(() => miembrosClub.id, { onDelete: 'cascade' }),
+  carpeta: text('carpeta', { enum: ['documentos', 'comprobantes'] }),
+  nombreOriginal: text('nombre_original'),
   creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -305,3 +312,327 @@ export const alineacionJugadores = pgTable(
   },
   (t) => [unique('alineacion_jugadores_unico_miembro').on(t.alineacionId, t.miembroId)],
 );
+
+// ============================================================================
+// Pagos: configuración, tasas, conceptos, cargos, pagos parciales y gastos (migración 013)
+// ============================================================================
+
+export type MonedaBase = 'USD' | 'EUR';
+export type MonedaPago = 'VES' | 'USD' | 'EUR';
+export type MetodoPago = 'pago_movil' | 'transferencia' | 'zelle' | 'efectivo' | 'otro';
+
+export const configuracionCobrosClub = pgTable('configuracion_cobros_club', {
+  clubId: uuid('club_id')
+    .primaryKey()
+    .references(() => clubes.id, { onDelete: 'cascade' }),
+  monedaCobro: text('moneda_cobro').$type<MonedaBase>().notNull().default('USD'),
+  tipoTasa: text('tipo_tasa').$type<'bcv' | 'personalizada'>().notNull().default('bcv'),
+  creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
+  actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const tasasCambio = pgTable('tasas_cambio', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  clubId: uuid('club_id').references(() => clubes.id, { onDelete: 'cascade' }),
+  moneda: text('moneda').$type<MonedaBase>().notNull(),
+  fuente: text('fuente').$type<'oficial' | 'personalizada'>().notNull(),
+  nombre: text('nombre'),
+  compra: numeric('compra', { precision: 18, scale: 6 }),
+  venta: numeric('venta', { precision: 18, scale: 6 }),
+  promedio: numeric('promedio', { precision: 18, scale: 6 }).notNull(),
+  vigenteDesde: timestamp('vigente_desde', { withTimezone: true }).notNull(),
+  obtenidaEn: timestamp('obtenida_en', { withTimezone: true }).notNull().defaultNow(),
+  creadoPor: uuid('creado_por').references(() => usuarios.id, { onDelete: 'set null' }),
+});
+
+export const cuentasCobro = pgTable('cuentas_cobro', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  clubId: uuid('club_id')
+    .notNull()
+    .references(() => clubes.id, { onDelete: 'cascade' }),
+  metodo: text('metodo').$type<MetodoPago>().notNull(),
+  titular: text('titular').notNull(),
+  banco: text('banco'),
+  identificador: text('identificador').notNull(),
+  documentoTitular: text('documento_titular'),
+  instrucciones: text('instrucciones'),
+  activa: boolean('activa').notNull().default(true),
+  creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
+  actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type Frecuencia = 'unico' | 'semanal' | 'mensual' | 'trimestral' | 'anual';
+export type ModoVencimiento = 'ninguno' | 'dia_fijo' | 'dias_despues' | 'fecha_fija';
+export type TipoConcepto = 'mensualidad' | 'inscripcion' | 'uniforme' | 'arbitraje' | 'torneo' | 'otro';
+
+export const conceptosPago = pgTable('conceptos_pago', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  clubId: uuid('club_id')
+    .notNull()
+    .references(() => clubes.id, { onDelete: 'cascade' }),
+  nombre: text('nombre').notNull(),
+  descripcion: text('descripcion'),
+  tipo: text('tipo').$type<TipoConcepto>().notNull().default('otro'),
+  montoBase: numeric('monto_base', { precision: 12, scale: 2 }).notNull().default('0'),
+  frecuencia: text('frecuencia').$type<Frecuencia>().notNull().default('unico'),
+  diaEmision: smallint('dia_emision'),
+  vencimientoModo: text('vencimiento_modo').$type<ModoVencimiento>().notNull().default('ninguno'),
+  vencimientoValor: smallint('vencimiento_valor'),
+  vencimientoFecha: date('vencimiento_fecha'),
+  alcance: text('alcance').$type<'club' | 'categoria' | 'jugadores'>().notNull().default('club'),
+  categoriaId: uuid('categoria_id').references(() => categorias.id, { onDelete: 'set null' }),
+  activo: boolean('activo').notNull().default(true),
+  esSistema: boolean('es_sistema').notNull().default(false),
+  creadoPor: uuid('creado_por').references(() => usuarios.id, { onDelete: 'set null' }),
+  creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
+  actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const conceptoDestinatarios = pgTable(
+  'concepto_destinatarios',
+  {
+    conceptoId: uuid('concepto_id')
+      .notNull()
+      .references(() => conceptosPago.id, { onDelete: 'cascade' }),
+    miembroId: uuid('miembro_id')
+      .notNull()
+      .references(() => miembrosClub.id, { onDelete: 'cascade' }),
+    descuentoTipo: text('descuento_tipo').$type<'ninguno' | 'porcentaje' | 'monto' | 'fijo'>().notNull().default('ninguno'),
+    descuentoValor: numeric('descuento_valor', { precision: 12, scale: 2 }).notNull().default('0'),
+    motivo: text('motivo'),
+    creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.conceptoId, t.miembroId] })],
+);
+
+export type EstadoCargo = 'pendiente' | 'parcial' | 'pagado' | 'anulado';
+
+export const cargos = pgTable(
+  'cargos',
+  {
+    id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+    clubId: uuid('club_id')
+      .notNull()
+      .references(() => clubes.id, { onDelete: 'cascade' }),
+    conceptoId: uuid('concepto_id')
+      .notNull()
+      .references(() => conceptosPago.id, { onDelete: 'restrict' }),
+    miembroId: uuid('miembro_id')
+      .notNull()
+      .references(() => miembrosClub.id, { onDelete: 'cascade' }),
+    descripcion: text('descripcion').notNull(),
+    periodo: text('periodo').notNull(),
+    moneda: text('moneda').$type<MonedaBase>().notNull(),
+    montoBrutoBase: numeric('monto_bruto_base', { precision: 12, scale: 2 }).notNull(),
+    descuentoBase: numeric('descuento_base', { precision: 12, scale: 2 }).notNull().default('0'),
+    montoBase: numeric('monto_base', { precision: 12, scale: 2 }).notNull(),
+    montoPagadoBase: numeric('monto_pagado_base', { precision: 12, scale: 2 }).notNull().default('0'),
+    emitidoEn: date('emitido_en').notNull().defaultNow(),
+    fechaVencimiento: date('fecha_vencimiento'),
+    notaAjuste: text('nota_ajuste'),
+    estado: text('estado').$type<EstadoCargo>().notNull().default('pendiente'),
+    creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
+    actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique('cargos_unico_por_periodo').on(t.miembroId, t.conceptoId, t.periodo)],
+);
+
+export type EstadoPago = 'pendiente' | 'aprobado' | 'rechazado';
+
+export const pagos = pgTable('pagos', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  clubId: uuid('club_id')
+    .notNull()
+    .references(() => clubes.id, { onDelete: 'cascade' }),
+  miembroId: uuid('miembro_id')
+    .notNull()
+    .references(() => miembrosClub.id, { onDelete: 'cascade' }),
+  registradoPor: uuid('registrado_por').references(() => usuarios.id, { onDelete: 'set null' }),
+  metodo: text('metodo').$type<MetodoPago>().notNull(),
+  monedaPago: text('moneda_pago').$type<MonedaPago>().notNull(),
+  montoPagado: numeric('monto_pagado', { precision: 14, scale: 2 }).notNull(),
+  monedaBase: text('moneda_base').$type<MonedaBase>().notNull(),
+  tasaAplicada: numeric('tasa_aplicada', { precision: 18, scale: 6 }).notNull().default('1'),
+  montoBase: numeric('monto_base', { precision: 12, scale: 2 }).notNull(),
+  referencia: text('referencia'),
+  fechaPago: date('fecha_pago').notNull().defaultNow(),
+  comprobanteArchivoId: uuid('comprobante_archivo_id').references((): AnyPgColumn => archivos.id, {
+    onDelete: 'set null',
+  }),
+  cargoIdsSugeridos: uuid('cargo_ids_sugeridos').array().notNull().default(sql`'{}'`),
+  estado: text('estado').$type<EstadoPago>().notNull().default('pendiente'),
+  motivoRechazo: text('motivo_rechazo'),
+  verificadoPor: uuid('verificado_por').references(() => usuarios.id, { onDelete: 'set null' }),
+  verificadoEn: timestamp('verificado_en', { withTimezone: true }),
+  notas: text('notas'),
+  creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
+  actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const pagoAplicaciones = pgTable(
+  'pago_aplicaciones',
+  {
+    pagoId: uuid('pago_id')
+      .notNull()
+      .references(() => pagos.id, { onDelete: 'cascade' }),
+    cargoId: uuid('cargo_id')
+      .notNull()
+      .references(() => cargos.id, { onDelete: 'cascade' }),
+    montoBase: numeric('monto_base', { precision: 12, scale: 2 }).notNull(),
+    creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.pagoId, t.cargoId] })],
+);
+
+export type CategoriaGasto = 'arbitraje' | 'uniformes' | 'cancha' | 'transporte' | 'torneo' | 'otro';
+
+export const gastosClub = pgTable('gastos_club', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  clubId: uuid('club_id')
+    .notNull()
+    .references(() => clubes.id, { onDelete: 'cascade' }),
+  concepto: text('concepto').notNull(),
+  categoriaGasto: text('categoria_gasto').$type<CategoriaGasto>().notNull().default('otro'),
+  moneda: text('moneda').$type<MonedaPago>().notNull(),
+  monto: numeric('monto', { precision: 14, scale: 2 }).notNull(),
+  monedaBase: text('moneda_base').$type<MonedaBase>().notNull(),
+  tasaAplicada: numeric('tasa_aplicada', { precision: 18, scale: 6 }).notNull().default('1'),
+  montoBase: numeric('monto_base', { precision: 12, scale: 2 }).notNull(),
+  fechaGasto: date('fecha_gasto').notNull().defaultNow(),
+  comprobanteArchivoId: uuid('comprobante_archivo_id').references((): AnyPgColumn => archivos.id, {
+    onDelete: 'set null',
+  }),
+  notas: text('notas'),
+  anulado: boolean('anulado').notNull().default(false),
+  registradoPor: uuid('registrado_por').references(() => usuarios.id, { onDelete: 'set null' }),
+  creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
+  actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const registrosAuditoria = pgTable('registros_auditoria', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  clubId: uuid('club_id')
+    .notNull()
+    .references(() => clubes.id, { onDelete: 'cascade' }),
+  usuarioId: uuid('usuario_id').references(() => usuarios.id, { onDelete: 'set null' }),
+  accion: text('accion').notNull(),
+  entidad: text('entidad').notNull(),
+  entidadId: uuid('entidad_id'),
+  detalle: jsonb('detalle').$type<Record<string, unknown>>().notNull().default(sql`'{}'::jsonb`),
+  creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ============================================================================
+// Torneos (Competencias, equipos existentes/temporales, fixture y llaves)
+// ============================================================================
+
+export type ModalidadTorneo = 'liga' | 'eliminatoria' | 'grupos_eliminatoria';
+export type EstadoTorneo = 'borrador' | 'inscripcion' | 'en_curso' | 'finalizado';
+export type FasePartido =
+  | 'liga'
+  | 'grupos'
+  | 'dieciseisavos'
+  | 'octavos'
+  | 'cuartos'
+  | 'semis'
+  | 'tercer_puesto'
+  | 'final';
+export type EstadoPartido = 'programado' | 'en_juego' | 'finalizado' | 'suspendido';
+export type CriterioDesempate = 'puntos' | 'diferencia' | 'favor' | 'directo';
+
+export interface JugadorTemporalTorneo {
+  nombre: string;
+  dorsal?: number;
+  posicion?: string;
+}
+
+export interface DetalleMarcadorTorneo {
+  penalesLocal?: number;
+  penalesVisita?: number;
+  sets?: Array<{ local: number; visita: number }>;
+  notas?: string;
+}
+
+export const torneos = pgTable('torneos', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  clubOrganizadorId: uuid('club_organizador_id')
+    .notNull()
+    .references(() => clubes.id, { onDelete: 'cascade' }),
+  nombre: text('nombre').notNull(),
+  descripcion: text('descripcion'),
+  deporte: text('deporte').notNull().default('futbol'),
+  modalidad: text('modalidad').$type<ModalidadTorneo>().notNull(),
+  cantidadEquipos: smallint('cantidad_equipos').notNull(),
+  numGrupos: smallint('num_grupos'),
+  clasificanPorGrupo: smallint('clasifican_por_grupo'),
+  idaYVuelta: boolean('ida_y_vuelta').notNull().default(false),
+  tercerPuesto: boolean('tercer_puesto').notNull().default(false),
+  ptsVictoria: smallint('pts_victoria').notNull().default(3),
+  ptsEmpate: smallint('pts_empate').notNull().default(1),
+  ptsDerrota: smallint('pts_derrota').notNull().default(0),
+  criteriosDesempate: text('criterios_desempate')
+    .array()
+    .$type<CriterioDesempate[]>()
+    .notNull()
+    .default(sql`ARRAY['puntos', 'diferencia', 'favor', 'directo']::text[]`),
+  estado: text('estado').$type<EstadoTorneo>().notNull().default('borrador'),
+  fechaInicio: date('fecha_inicio'),
+  creadoPor: uuid('creado_por').references(() => usuarios.id, { onDelete: 'set null' }),
+  creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
+  actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const torneoEquipos = pgTable('torneo_equipos', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  torneoId: uuid('torneo_id')
+    .notNull()
+    .references(() => torneos.id, { onDelete: 'cascade' }),
+  esTemporal: boolean('es_temporal').notNull().default(false),
+  clubId: uuid('club_id').references(() => clubes.id, { onDelete: 'set null' }),
+  categoriaId: uuid('categoria_id').references(() => categorias.id, { onDelete: 'set null' }),
+  nombre: text('nombre').notNull(),
+  siglas: text('siglas'),
+  colorPrimario: text('color_primario').notNull().default('#3ecf8e'),
+  logoUrl: text('logo_url'),
+  contactoDelegado: text('contacto_delegado'),
+  grupo: text('grupo'),
+  semilla: smallint('semilla'),
+  jugadoresTemporales: jsonb('jugadores_temporales')
+    .$type<JugadorTemporalTorneo[]>()
+    .notNull()
+    .default(sql`'[]'::jsonb`),
+  creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
+  actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const torneoPartidos = pgTable('torneo_partidos', {
+  id: uuid('id').primaryKey().default(sql`gen_random_uuid()`),
+  torneoId: uuid('torneo_id')
+    .notNull()
+    .references(() => torneos.id, { onDelete: 'cascade' }),
+  fase: text('fase').$type<FasePartido>().notNull(),
+  grupo: text('grupo'),
+  jornada: smallint('jornada').notNull().default(1),
+  ordenLlave: smallint('orden_llave'),
+  localEquipoId: uuid('local_equipo_id').references(() => torneoEquipos.id, { onDelete: 'set null' }),
+  visitaEquipoId: uuid('visita_equipo_id').references(() => torneoEquipos.id, { onDelete: 'set null' }),
+  siguientePartidoId: uuid('siguiente_partido_id').references((): AnyPgColumn => torneoPartidos.id, {
+    onDelete: 'set null',
+  }),
+  slotSiguiente: text('slot_siguiente', { enum: ['local', 'visita'] }),
+  origenLocalTexto: text('origen_local_texto'),
+  origenVisitaTexto: text('origen_visita_texto'),
+  marcadorLocal: integer('marcador_local'),
+  marcadorVisita: integer('marcador_visita'),
+  detalleMarcador: jsonb('detalle_marcador')
+    .$type<DetalleMarcadorTorneo>()
+    .notNull()
+    .default(sql`'{}'::jsonb`),
+  ganadorEquipoId: uuid('ganador_equipo_id').references(() => torneoEquipos.id, { onDelete: 'set null' }),
+  esBye: boolean('es_bye').notNull().default(false),
+  fechaHora: timestamp('fecha_hora', { withTimezone: true }),
+  cancha: text('cancha'),
+  estado: text('estado').$type<EstadoPartido>().notNull().default('programado'),
+  creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
+  actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
+});

@@ -44,12 +44,14 @@ export async function migrate(databaseUrl: string): Promise<string[]> {
       .sort();
 
     for (const archivo of archivos) {
-      const sql = await readFile(join(MIGRATIONS_DIR, archivo), 'utf8');
+      const rawSql = await readFile(join(MIGRATIONS_DIR, archivo), 'utf8');
+      const sql = rawSql.replace(/\r\n/g, '\n');
       const checksum = sha256(sql);
       const previo = yaAplicadas.get(archivo);
 
       if (previo !== undefined) {
-        if (previo !== checksum) {
+        const checksumCrlf = sha256(sql.replace(/\n/g, '\r\n'));
+        if (previo !== checksum && previo !== checksumCrlf) {
           throw new Error(
             `La migración ${archivo} ya fue aplicada y su contenido cambió. Crea una migración nueva en lugar de editarla.`,
           );

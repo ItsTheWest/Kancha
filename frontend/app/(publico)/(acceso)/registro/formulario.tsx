@@ -9,6 +9,7 @@ import {
   OPCIONES_DOCUMENTO,
   OPCIONES_MESES,
   OPCIONES_TELEFONO,
+  soloDigitos,
 } from '../../../../lib/datos-personales';
 import { BotonDeportivo } from '../../../componentes/ui/boton-deportivo';
 import { CampoPassword } from '../../../componentes/ui/campo-password';
@@ -85,6 +86,9 @@ export function FormularioRegistro() {
             defaultValue={estado?.campos?.nombres}
             maxLength={100}
             required
+            onInput={(e) => {
+              e.currentTarget.value = e.currentTarget.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s'-]/g, '');
+            }}
             className={estado?.errores?.nombres ? 'con-error' : undefined}
           />
           {estado?.errores?.nombres && (
@@ -100,6 +104,9 @@ export function FormularioRegistro() {
             defaultValue={estado?.campos?.apellidos}
             maxLength={100}
             required
+            onInput={(e) => {
+              e.currentTarget.value = e.currentTarget.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\s'-]/g, '');
+            }}
             className={estado?.errores?.apellidos ? 'con-error' : undefined}
           />
           {estado?.errores?.apellidos && (
@@ -141,6 +148,9 @@ export function FormularioRegistro() {
             maxLength={10}
             placeholder="12345678"
             defaultValue={estado?.campos?.numeroDocumento}
+            onInput={(e) => {
+              e.currentTarget.value = soloDigitos(e.currentTarget.value, 10);
+            }}
             className={estado?.errores?.cedula ? 'con-error' : undefined}
           />
         </div>
@@ -210,6 +220,9 @@ export function FormularioRegistro() {
             maxLength={7}
             placeholder="1234567"
             defaultValue={estado?.campos?.numeroTelefono}
+            onInput={(e) => {
+              e.currentTarget.value = soloDigitos(e.currentTarget.value, 7);
+            }}
             className={estado?.errores?.telefono ? 'con-error' : undefined}
           />
         </div>

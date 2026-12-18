@@ -1511,6 +1511,8 @@ export function GestorAlineaciones({
                       alCambiar={agregarSuplente}
                       opciones={opcionesSuplentes}
                       compacto
+                      buscable
+                      placeholderBusqueda="Buscar jugador o dorsal…"
                     />
                   </div>
                 )}
